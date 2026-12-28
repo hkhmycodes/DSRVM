@@ -28,7 +28,6 @@ The runner writes the exact workload JSON, raw result JSON, and a Markdown summa
 - `exp2/fat_tree.py` - deterministic standard k-ary fat-tree generator and update streams.
 - `exp2/incremental.py` - online interval partition, local rule tables, batched updates, Safe-Set caches, optional process-worker orchestration.
 - `exp2/fec.py` - device-local action FEC masks, bit-sliced loop/reachability propagation, and old/new bit-sliced Safe-Set maintenance.
-- `exp2/fec.py` - device-local action FEC masks, bit-sliced loop/reachability propagation, and old/new bit-sliced Safe-Set maintenance.
 - `exp2/rq2_orchestrator.py` - benchmark driver, coordinator, memory sampling, independent graph-walk checker, and timing boundaries.
 - `exp2/run_rq2.py` - CLI that generates and executes a workload.
 - `exp2/test_rq2_orchestrator.py` - topology, correctness, loop lifecycle, Safe-Set, and serial/parallel equivalence tests.
