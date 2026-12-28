@@ -1,0 +1,21 @@
+name: DSRVM RQ2 tests
+
+on:
+  push:
+    branches:
+      - feat/bit-sliced-fec-rq2
+  pull_request:
+    branches:
+      - main
+
+jobs:
+  rq2-tests:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Run Exp2 regression and FEC tests
+        working-directory: DSRVM_RQ2
+        run: python -m unittest discover -s exp2 -p 'test*.py' -v
