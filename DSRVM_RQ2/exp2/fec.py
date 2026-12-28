@@ -187,12 +187,13 @@ class BitSlicedFECModel:
                 action_table.append(action)
             encoded.append(index)
         table = tuple(action_table)
+        fallback = (table, encoded)
         fallback_bytes = (
-            sys.getsizeof(table) + sum(sys.getsizeof(action) for action in table)
-            + sys.getsizeof(encoded)
+            sys.getsizeof(fallback) + sys.getsizeof(table)
+            + sum(sys.getsizeof(action) for action in table) + sys.getsizeof(encoded)
         )
         if fallback_bytes < fec_bytes:
-            return None, (table, encoded)
+            return None, fallback
         return fec, None
 
     def _build_fecs(self):
