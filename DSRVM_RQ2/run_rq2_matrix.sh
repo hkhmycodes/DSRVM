@@ -20,7 +20,7 @@ for k in "${K_VALUES[@]}"; do
       "$PYTHON" exp2/run_rq2.py \
         --k "$k" --batch-size "$batch" --seed "$seed" \
         --workers "${WORKERS[@]}" \
-        --engines rebuild incremental-interval incremental-safe-set incremental-fec \
+        --engines rebuild incremental-interval incremental-safe-set incremental-fec incremental-fec \
         --tracks reach loop --warmups 2 --repeats 10 \
         --out-dir "$run_out"
     done
