@@ -136,7 +136,7 @@ class BitSlicedFECModel:
             self.endpoint_users.update(prefix_bounds(prefix))
         self.boundaries = sorted({0, IPV4_END} | self.endpoint_users.keys())
         self.fecs = self._build_fecs()
-        self.edge_groups = [self._edge_groups(fec) for fec in self.fecs]
+        self.successor_masks = self._edge_masks()
         self.loop_cache = None
         self.reach_cache = None
         self.last_safe_masks = [0] * len(self.names)
@@ -176,21 +176,15 @@ class BitSlicedFECModel:
         ]
 
     @staticmethod
-    def _edge_groups(fec):
+    def _successor_masks_for_fec(fec):
+        """Project local action FECs to successor-labelled class masks."""
         grouped = {}
-        for target, port in fec:
-            grouped.setdefault(target, []).append((target, port))
-        return {target: tuple(actions) for target, actions in grouped.items()}
+        for (target, _port), mask in fec.items():
+            grouped[target] = grouped.get(target, 0) | mask.to_int()
+        return grouped
 
-    def _edge_masks(self, fec_list=None):
-        source = self.fecs if fec_list is None else fec_list
-        output = []
-        for fec in source:
-            grouped = {}
-            for (target, _port), mask in fec.items():
-                grouped[target] = grouped.get(target, 0) | mask.to_int()
-            output.append(grouped)
-        return output
+    def _edge_masks(self):
+        return [self._successor_masks_for_fec(fec) for fec in self.fecs]
 
     def _mask_map_insert(self, mapping, boundary_index, new_count):
         result = {}
@@ -223,7 +217,7 @@ class BitSlicedFECModel:
         self.fecs = [
             self._mask_map_insert(fec, index, new_count) for fec in self.fecs
         ]
-        self.edge_groups = [self._edge_groups(fec) for fec in self.fecs]
+        self.successor_masks = self._edge_masks()
         self._remap_caches_insert(index, new_count)
         self.boundaries.insert(index, boundary)
 
@@ -257,11 +251,8 @@ class BitSlicedFECModel:
                 queued.add(target)
                 queue.append(target)
 
-        for target, actions in self.edge_groups[source].items():
-            bits = 0
-            for action in actions:
-                bits |= self.fecs[source][action].intersect(class_mask)
-            dispatch(target, bits)
+        for target, mask in self.successor_masks[source].items():
+            dispatch(target, mask & class_mask)
 
         while queue:
             device = queue.popleft()
@@ -276,11 +267,8 @@ class BitSlicedFECModel:
             seen[device] |= fresh
             if track == "reach" and device in self.endpoint_ids and device != source:
                 reached[device] = reached.get(device, 0) | fresh
-            for target, actions in self.edge_groups[device].items():
-                bits = 0
-                for action in actions:
-                    bits |= self.fecs[device][action].intersect(fresh)
-                dispatch(target, bits)
+            for target, mask in self.successor_masks[device].items():
+                dispatch(target, mask & fresh)
         return looping, reached
 
     def _build_loop_cache(self):
@@ -393,7 +381,7 @@ class BitSlicedFECModel:
                     raw[action] = encoded
             new_fecs.append(raw)
         self.fecs = new_fecs
-        self.edge_groups = [self._edge_groups(fec) for fec in self.fecs]
+        self.successor_masks = self._edge_masks()
         if self.loop_cache is not None:
             self.loop_cache = [
                 _delete_class_bit(mask, index) for mask in self.loop_cache
@@ -444,7 +432,7 @@ class BitSlicedFECModel:
             return
 
         # Capture the old successor-labelled relation after any interval splits.
-        old_edges = self._edge_masks()
+        old_edges = [edges.copy() for edges in self.successor_masks]
         updates_by_device = {}
         for device, ranges in affected.items():
             ordered = sorted(ranges)
@@ -481,9 +469,9 @@ class BitSlicedFECModel:
                 action: FECMask.from_int(mask, self.classes_count)
                 for action, mask in retained.items() if mask
             }
-            self.edge_groups[device] = self._edge_groups(self.fecs[device])
+            self.successor_masks[device] = self._successor_masks_for_fec(self.fecs[device])
 
-        new_edges = self._edge_masks()
+        new_edges = self.successor_masks
         full = (1 << self.classes_count) - 1
         changed_masks = [0] * len(self.names)
         for device in range(len(self.names)):
