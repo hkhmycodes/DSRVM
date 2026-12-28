@@ -7,6 +7,7 @@ the labelled functional graph; updates maintain the FEC partition and use an
 old/new bit-sliced predecessor closure to refresh only affected source/classes.
 """
 
+from array import array
 from bisect import bisect_left
 from collections import Counter, deque
 import sys
@@ -135,7 +136,7 @@ class BitSlicedFECModel:
             self.tables[device].add(rule_id, prefix, port)
             self.endpoint_users.update(prefix_bounds(prefix))
         self.boundaries = sorted({0, IPV4_END} | self.endpoint_users.keys())
-        self.fecs = self._build_fecs()
+        self.fecs, self.fallback = self._build_fecs()
         self.loop_cache = None
         self.reach_cache = None
         self.last_safe_masks = [0] * len(self.names)
@@ -160,19 +161,51 @@ class BitSlicedFECModel:
         port = self.tables[device].resolve(address)
         return self.links.get((device, port), self.sink), port
 
+    def _make_device_representation(self, actions):
+        """Choose FEC masks or a compact action-ID vector for one device."""
+        groups = {}
+        for class_index, action in enumerate(actions):
+            groups[action] = groups.get(action, 0) | (1 << class_index)
+        fec = {
+            action: FECMask.from_int(mask, len(actions))
+            for action, mask in groups.items()
+        }
+        fec_bytes = (
+            sys.getsizeof(fec)
+            + sum(sys.getsizeof(action) + sys.getsizeof(mask) + mask.storage_bytes
+                  for action, mask in fec.items())
+        )
+
+        action_ids = {}
+        action_table = []
+        encoded = array("I")
+        for action in actions:
+            index = action_ids.get(action)
+            if index is None:
+                index = len(action_table)
+                action_ids[action] = index
+                action_table.append(action)
+            encoded.append(index)
+        table = tuple(action_table)
+        fallback_bytes = (
+            sys.getsizeof(table) + sum(sys.getsizeof(action) for action in table)
+            + sys.getsizeof(encoded)
+        )
+        if fallback_bytes < fec_bytes:
+            return None, (table, encoded)
+        return fec, None
+
     def _build_fecs(self):
-        raw = [dict() for _ in self.names]
-        for class_index, address in enumerate(self.boundaries[:-1]):
-            bit = 1 << class_index
-            for device in range(len(self.names)):
-                action = self._action(device, address)
-                raw[device][action] = raw[device].get(action, 0) | bit
-        nbits = self.classes_count
-        return [
-            {action: FECMask.from_int(mask, nbits)
-             for action, mask in groups.items() if mask}
-            for groups in raw
+        per_device_actions = [
+            [self._action(device, address) for address in self.boundaries[:-1]]
+            for device in range(len(self.names))
         ]
+        representations = [
+            self._make_device_representation(actions)
+            for actions in per_device_actions
+        ]
+        return ([item[0] for item in representations],
+                [item[1] for item in representations])
 
     @staticmethod
     def _successor_masks_for_fec(fec):
@@ -182,10 +215,36 @@ class BitSlicedFECModel:
             grouped[target] = grouped.get(target, 0) | mask.to_int()
         return grouped
 
-    def _edge_masks(self, fec_list=None):
+    def _edge_masks(self):
         """Build temporary successor-labelled masks for update closure only."""
-        source = self.fecs if fec_list is None else fec_list
-        return [self._successor_masks_for_fec(fec) for fec in source]
+        output = []
+        for device, fec in enumerate(self.fecs):
+            if fec is not None:
+                output.append(self._successor_masks_for_fec(fec))
+                continue
+            table, codes = self.fallback[device]
+            grouped = {}
+            for class_index, action_id in enumerate(codes):
+                target = table[action_id][0]
+                grouped[target] = grouped.get(target, 0) | (1 << class_index)
+            output.append(grouped)
+        return output
+
+    def _outgoing_masks(self, device, class_mask):
+        """Yield (successor, class bits) from either per-device representation."""
+        fec = self.fecs[device]
+        if fec is not None:
+            for (target, _port), mask in fec.items():
+                bits = mask.intersect(class_mask)
+                if bits:
+                    yield target, bits
+            return
+        table, codes = self.fallback[device]
+        grouped = {}
+        for class_index in _bits(class_mask):
+            target = table[codes[class_index]][0]
+            grouped[target] = grouped.get(target, 0) | (1 << class_index)
+        yield from grouped.items()
 
     def _mask_map_insert(self, mapping, boundary_index, new_count):
         result = {}
@@ -195,6 +254,13 @@ class BitSlicedFECModel:
             if encoded is not None:
                 result[key] = encoded
         return result
+
+    @staticmethod
+    def _insert_fallback_code(fallback, boundary_index):
+        table, codes = fallback
+        updated = array("I", codes)
+        updated.insert(boundary_index, updated[boundary_index - 1])
+        return table, updated
 
     def _remap_caches_insert(self, boundary_index, new_count):
         if self.loop_cache is not None:
@@ -215,14 +281,24 @@ class BitSlicedFECModel:
         if index == 0 or index >= len(self.boundaries):
             raise ValueError("cannot split outside the IPv4 partition")
         new_count = self.classes_count + 1
-        self.fecs = [
-            self._mask_map_insert(fec, index, new_count) for fec in self.fecs
-        ]
+        for device in range(len(self.names)):
+            if self.fecs[device] is not None:
+                self.fecs[device] = self._mask_map_insert(
+                    self.fecs[device], index, new_count
+                )
+            else:
+                self.fallback[device] = self._insert_fallback_code(
+                    self.fallback[device], index
+                )
         self._remap_caches_insert(index, new_count)
         self.boundaries.insert(index, boundary)
 
     def _action_at(self, device, class_index):
-        for action, mask in self.fecs[device].items():
+        fec = self.fecs[device]
+        if fec is None:
+            table, codes = self.fallback[device]
+            return table[codes[class_index]]
+        for action, mask in fec.items():
             if mask.contains(class_index):
                 return action
         raise AssertionError(
@@ -251,8 +327,8 @@ class BitSlicedFECModel:
                 queued.add(target)
                 queue.append(target)
 
-        for (target, _port), mask in self.fecs[source].items():
-            dispatch(target, mask.intersect(class_mask))
+        for target, bits in self._outgoing_masks(source, class_mask):
+            dispatch(target, bits)
 
         while queue:
             device = queue.popleft()
@@ -267,8 +343,8 @@ class BitSlicedFECModel:
             seen[device] |= fresh
             if track == "reach" and device in self.endpoint_ids and device != source:
                 reached[device] = reached.get(device, 0) | fresh
-            for (target, _port), mask in self.fecs[device].items():
-                dispatch(target, mask.intersect(fresh))
+            for target, bits in self._outgoing_masks(device, fresh):
+                dispatch(target, bits)
         return looping, reached
 
     def _build_loop_cache(self):
@@ -372,7 +448,15 @@ class BitSlicedFECModel:
                 )
         new_count = self.classes_count - 1
         new_fecs = []
-        for fec in self.fecs:
+        new_fallback = list(self.fallback)
+        for device, fec in enumerate(self.fecs):
+            if fec is None:
+                table, codes = self.fallback[device]
+                updated = array("I", codes)
+                updated.pop(index)
+                new_fallback[device] = (table, updated)
+                new_fecs.append(None)
+                continue
             raw = {}
             for action, mask in fec.items():
                 value = _delete_class_bit(mask.to_int(), index)
@@ -381,6 +465,7 @@ class BitSlicedFECModel:
                     raw[action] = encoded
             new_fecs.append(raw)
         self.fecs = new_fecs
+        self.fallback = new_fallback
         if self.loop_cache is not None:
             self.loop_cache = [
                 _delete_class_bit(mask, index) for mask in self.loop_cache
@@ -457,19 +542,18 @@ class BitSlicedFECModel:
                 action = self._action(device, self.boundaries[class_index])
                 new_groups[action] = new_groups.get(action, 0) | bit
 
-            retained = {}
-            for action, mask in self.fecs[device].items():
-                value = mask.to_int() & ~changed_interval_bits
-                if value:
-                    retained[action] = value
-            for action, mask in new_groups.items():
-                retained[action] = retained.get(action, 0) | mask
-            self.fecs[device] = {
-                action: FECMask.from_int(mask, self.classes_count)
-                for action, mask in retained.items() if mask
-            }
-            # The successor-labelled representation is rebuilt transiently
-            # below for the old/new safe-set closure; no duplicate index is retained.
+            # Reuse unchanged class actions from the existing representation and
+            # resolve only the edited intervals. Rebuilding one device's compact
+            # representation lets it switch between FEC and action-ID storage.
+            actions = [self._action_at(device, index)
+                       for index in range(self.classes_count)]
+            for class_index in indices:
+                actions[class_index] = self._action(
+                    device, self.boundaries[class_index]
+                )
+            self.fecs[device], self.fallback[device] = (
+                self._make_device_representation(actions)
+            )
 
         new_edges = self._edge_masks()
         full = (1 << self.classes_count) - 1
@@ -535,15 +619,21 @@ class BitSlicedFECModel:
         return rows
 
     def fec_statistics(self):
-        masks = [mask for device in self.fecs for mask in device.values()]
+        masks = [mask for fec in self.fecs if fec is not None for mask in fec.values()]
         group_count = len(masks)
         payload_bytes = sum(mask.storage_bytes for mask in masks)
         wrapper_bytes = sum(sys.getsizeof(mask) for mask in masks)
         fec_structure_bytes = sum(
-            sys.getsizeof(device_fecs)
+            sys.getsizeof(fec)
             + sum(sys.getsizeof(action) + sys.getsizeof(mask)
-                  + mask.storage_bytes for action, mask in device_fecs.items())
-            for device_fecs in self.fecs
+                  + mask.storage_bytes for action, mask in fec.items())
+            for fec in self.fecs if fec is not None
+        )
+        fallback_bytes = sum(
+            sys.getsizeof(table) + sum(sys.getsizeof(action) for action in table)
+            + sys.getsizeof(codes)
+            for fallback in self.fallback if fallback is not None
+            for table, codes in (fallback,)
         )
         return {
             "fec_group_count": group_count,
@@ -555,8 +645,10 @@ class BitSlicedFECModel:
             "fec_dense_mask_count": sum(mask.encoding == "dense" for mask in masks),
             "fec_mask_payload_bytes": payload_bytes,
             "fec_mask_wrapper_bytes": wrapper_bytes,
-            # Shallow size of each per-device FEC dict, action tuple, mask wrapper,
-            # and underlying mask payload. Rule tables, successor indexes, caches,
-            # and interpreter-wide shared objects are excluded; RSS is authoritative.
-            "fec_structure_bytes": fec_structure_bytes,
+            "fec_fallback_device_count": sum(fec is None for fec in self.fecs),
+            "fec_fallback_bytes": fallback_bytes,
+            # Shallow size of FEC dictionaries, action keys, masks and payloads,
+            # plus fallback action tables and packed class-to-action arrays.
+            # Rule tables and verification caches are excluded; process RSS is authoritative.
+            "fec_structure_bytes": fec_structure_bytes + fallback_bytes,
         }
