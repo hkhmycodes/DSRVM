@@ -1,0 +1,140 @@
+{
+  "part": "A",
+  "seed": 1,
+  "profile": {
+    "dnf_prob": 0.25,
+    "rewrite_prob": 0.25,
+    "ingress": 1
+  },
+  "per_class_target": 2,
+  "n_classes": 8,
+  "n_instances": 16,
+  "n_attempts": 71,
+  "attempts_per_class": {
+    "wrong_next_hop": 19,
+    "blackhole": 3,
+    "waypoint": 20,
+    "priority_shadowing": 4,
+    "rewrite": 5,
+    "loop": 5,
+    "link_failure": 7,
+    "clean_control": 8
+  },
+  "n_instances_with_f_mismatch": 0,
+  "coverage": {
+    "rules": 214,
+    "rules_dnf": 56,
+    "rules_rewrite": 66
+  },
+  "per_class": {
+    "blackhole": {
+      "instances": 2,
+      "f_ok_clean": 2,
+      "f_ok_mut": 2,
+      "n_f_mismatch_states": 0,
+      "oracle_invalid": 2,
+      "dsrvm_invalid": 2,
+      "agree": 2,
+      "witness_ok": 2,
+      "static_missed": 0,
+      "S_size_sum": 43,
+      "S_raw_size_sum": 80
+    },
+    "priority_shadowing": {
+      "instances": 2,
+      "f_ok_clean": 2,
+      "f_ok_mut": 2,
+      "n_f_mismatch_states": 0,
+      "oracle_invalid": 2,
+      "dsrvm_invalid": 2,
+      "agree": 2,
+      "witness_ok": 2,
+      "static_missed": 0,
+      "S_size_sum": 258,
+      "S_raw_size_sum": 272
+    },
+    "rewrite": {
+      "instances": 2,
+      "f_ok_clean": 2,
+      "f_ok_mut": 2,
+      "n_f_mismatch_states": 0,
+      "oracle_invalid": 2,
+      "dsrvm_invalid": 2,
+      "agree": 2,
+      "witness_ok": 2,
+      "static_missed": 0,
+      "S_size_sum": 320,
+      "S_raw_size_sum": 320
+    },
+    "link_failure": {
+      "instances": 2,
+      "f_ok_clean": 2,
+      "f_ok_mut": 2,
+      "n_f_mismatch_states": 0,
+      "oracle_invalid": 2,
+      "dsrvm_invalid": 2,
+      "agree": 2,
+      "witness_ok": 2,
+      "static_missed": 2,
+      "S_size_sum": 26,
+      "S_raw_size_sum": 32
+    },
+    "loop": {
+      "instances": 2,
+      "f_ok_clean": 2,
+      "f_ok_mut": 2,
+      "n_f_mismatch_states": 0,
+      "oracle_invalid": 2,
+      "dsrvm_invalid": 2,
+      "agree": 2,
+      "witness_ok": 2,
+      "static_missed": 0,
+      "S_size_sum": 128,
+      "S_raw_size_sum": 320
+    },
+    "waypoint": {
+      "instances": 2,
+      "f_ok_clean": 2,
+      "f_ok_mut": 2,
+      "n_f_mismatch_states": 0,
+      "oracle_invalid": 2,
+      "dsrvm_invalid": 2,
+      "agree": 2,
+      "witness_ok": 2,
+      "static_missed": 0,
+      "S_size_sum": 232,
+      "S_raw_size_sum": 320
+    },
+    "clean_control": {
+      "instances": 2,
+      "f_ok_clean": 2,
+      "f_ok_mut": 2,
+      "n_f_mismatch_states": 0,
+      "oracle_invalid": 0,
+      "dsrvm_invalid": 0,
+      "agree": 2,
+      "witness_ok": 2,
+      "static_missed": 0,
+      "S_size_sum": 24,
+      "S_raw_size_sum": 32
+    },
+    "wrong_next_hop": {
+      "instances": 2,
+      "f_ok_clean": 2,
+      "f_ok_mut": 2,
+      "n_f_mismatch_states": 0,
+      "oracle_invalid": 2,
+      "dsrvm_invalid": 2,
+      "agree": 2,
+      "witness_ok": 2,
+      "static_missed": 0,
+      "S_size_sum": 128,
+      "S_raw_size_sum": 128
+    }
+  },
+  "disagreements": [],
+  "f_mismatches": [],
+  "invariant_failures": [],
+  "n_witness_failures": 0,
+  "invariants_checked": true
+}

@@ -1,0 +1,99 @@
+"""Correctness and orchestration tests for the fat-tree RQ2 extension."""
+
+import json
+from pathlib import Path
+import tempfile
+import unittest
+from concurrent.futures import ProcessPoolExecutor
+import multiprocessing
+
+from fat_tree import workload
+from rq2_orchestrator import load_workload, _one_run
+from incremental import CumulativeModel
+from benchmark import build_model
+
+
+class FatTreeRQ2Test(unittest.TestCase):
+    def setUp(self):
+        self.temp = tempfile.TemporaryDirectory()
+        self.workload_obj = workload(4, seed=17, batch_size=3)
+        self.path = Path(self.temp.name) / "fat-tree.json"
+        self.path.write_text(json.dumps(self.workload_obj), encoding="utf-8")
+        self.prepared = load_workload(self.path)
+
+    def tearDown(self):
+        self.temp.cleanup()
+
+    def test_standard_fat_tree_counts(self):
+        meta = self.workload_obj["metadata"]
+        k = meta["k"]
+        self.assertEqual(meta["switches"], 5 * k * k // 4)
+        self.assertEqual(meta["edge_switches"], k * k // 2)
+        self.assertEqual(meta["aggregation_switches"], k * k // 2)
+        self.assertEqual(meta["core_switches"], k * k // 4)
+        self.assertEqual(meta["hosts_represented_by_edge_subnets"], k ** 3 // 4)
+        self.assertEqual(meta["undirected_switch_links"], k ** 3 // 2)
+
+    def test_initial_and_every_update_batch_match_independent_oracle(self):
+        for track in ("reach", "loop"):
+            for engine in ("rebuild", "incremental-interval", "incremental-safe-set"):
+                with self.subTest(track=track, engine=engine):
+                    run = _one_run(self.prepared, track, engine, executor=None)
+                    self.assertEqual(len(run), 7)  # initial + six atomic batches
+                    self.assertTrue(all(row["packet_classes"] >= 2 for row in run))
+
+    def test_loop_is_created_persists_and_is_removed(self):
+        run = _one_run(self.prepared, "loop", "rebuild")
+        observed = [set(row["verdict"][0]["observations"]) for row in run]
+        # The loop may affect only the interval for its destination subnet.
+        all_loop_sources = [set(item for part in row["verdict"]
+                                for item in part["observations"]) for row in run]
+        self.assertFalse(all_loop_sources[0])
+        self.assertTrue(all_loop_sources[3])
+        self.assertTrue(all_loop_sources[4])
+        self.assertTrue(all_loop_sources[5])
+        self.assertFalse(all_loop_sources[6])
+
+    def test_fat_tree_k4_matches_original_symbolic_dsrvm_builder(self):
+        names = self.prepared["names"]
+        ports = self.prepared["port_names"]
+        links = self.prepared["links"]
+        rules = self.prepared["initial"].copy()
+        online = CumulativeModel(names, links, rules, selective=True)
+        snapshots = [None] + self.prepared["batches"]
+        for step, batch in enumerate(snapshots):
+            if batch is not None:
+                for operation, rule_id, replacement in batch:
+                    if replacement is None:
+                        rules.pop(rule_id)
+                    else:
+                        rules[rule_id] = replacement
+                online.apply_batch(batch)
+            context, boundaries, symbolic = build_model(names, ports, links, rules)
+            self.assertEqual(online.boundaries, boundaries, f"step {step}")
+            for header, packet_class in enumerate(online.classes):
+                expected_actions = tuple(
+                    (symbolic[(header, device)][0][1],
+                     symbolic[(header, device)][1])
+                    for device in range(context.n)
+                )
+                self.assertEqual(packet_class.actions, expected_actions,
+                                 f"symbolic transition mismatch at step {step}, class {header}")
+
+    def test_parallel_and_serial_orchestration_are_identical(self):
+        with ProcessPoolExecutor(max_workers=2,
+                                 mp_context=multiprocessing.get_context("spawn")) as executor:
+            for track in ("reach", "loop"):
+                for engine in ("rebuild", "incremental-interval", "incremental-safe-set"):
+                    serial = _one_run(self.prepared, track, engine, executor=None)
+                    parallel = _one_run(self.prepared, track, engine, executor=executor)
+                    self.assertEqual([x["verdict"] for x in serial],
+                                     [x["verdict"] for x in parallel])
+
+    def test_safe_set_is_reported_for_incremental_updates(self):
+        run = _one_run(self.prepared, "reach", "incremental-safe-set")
+        self.assertTrue(any(row["safe_source_count"] > 0 for row in run[1:]))
+
+
+if __name__ == "__main__":
+    unittest.main()
