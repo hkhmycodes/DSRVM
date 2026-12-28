@@ -36,6 +36,7 @@ else:
 
 from benchmark import prepare as prepare_flat_workload
 from incremental import CumulativeModel, predecessor_set
+from fec import BitSlicedFECModel
 
 
 def _rank(values, percentile):
@@ -165,8 +166,11 @@ def independent_graph_verdict(boundaries, classes, names, endpoint_names, track)
     endpoint_ids = {names.index(name) for name in endpoint_names}
     ranges = []
     previous = None
-    for start, end, packet_class in zip(boundaries, boundaries[1:], classes):
-        actions = packet_class.actions
+    for class_index, (start, end) in enumerate(zip(boundaries, boundaries[1:])):
+        if hasattr(classes, "actions_at"):
+            actions = classes.actions_at(class_index)
+        else:
+            actions = classes[class_index].actions
         observations = []
         sources = range(len(names)) if track == "loop" else sorted(endpoint_ids)
         for source in sources:
@@ -315,8 +319,10 @@ def _one_run(prepared, track, engine, executor=None):
         delivered = perf_counter_ns()
         maintenance_start = delivered
         old_boundaries = model.boundaries.copy() if model is not None else None
-        old_actions = ([packet_class.actions for packet_class in model.classes]
-                       if model is not None else None)
+        old_actions = (
+            [packet_class.actions for packet_class in model.classes]
+            if model is not None and hasattr(model, "classes") else None
+        )
 
         if engine == "rebuild":
             if batch is not None:
@@ -329,11 +335,23 @@ def _one_run(prepared, track, engine, executor=None):
                                         selective=selective, executor=executor)
             elif batch is not None:
                 model.apply_batch(batch, audit=False, executor=executor)
+        elif engine == "incremental-fec":
+            # The FEC engine is currently single-process.  Its bit-sliced
+            # representation already batches work across packet classes.
+            if model is None:
+                model = BitSlicedFECModel(names, links, rules, endpoints)
+            elif batch is not None:
+                model.apply_batch(batch)
         else:
             raise ValueError(f"unknown engine: {engine}")
 
         maintenance_done = perf_counter_ns()
-        raw_verdict = model.verdict(track, executor=executor)
+        # The FEC model is deliberately serial and exposes verdict(track) without
+        # the ProcessPoolExecutor parameter used by the other engines.
+        raw_verdict = (
+            model.verdict(track) if engine == "incremental-fec"
+            else model.verdict(track, executor=executor)
+        )
         if track == "reach":
             actual = project_endpoint_reach(raw_verdict, endpoints)
         else:
@@ -342,18 +360,24 @@ def _one_run(prepared, track, engine, executor=None):
 
         # The independent walk is deliberately outside the timed interval.
         expected = independent_graph_verdict(
-            model.boundaries, model.classes, names, endpoints, track)
+            model.boundaries,
+            model if isinstance(model, BitSlicedFECModel) else model.classes,
+            names, endpoints, track)
         _compare_verdict(actual, expected, f"{engine}/{track}/{label}")
 
         action_updates = len(batch) if batch is not None else 0
-        impact = _state_change_audit(old_boundaries, old_actions, model, names)
+        impact = (
+            model.last_update_audit if isinstance(model, BitSlicedFECModel)
+            else _state_change_audit(old_boundaries, old_actions, model, names)
+        )
         row = {
             "snapshot": snapshot_index,
             "event": label,
             "event_kind": "initial" if meta is None else meta["kind"],
             "update_count": action_updates,
             "rule_count": len(model.rules),
-            "packet_classes": len(model.classes),
+            "packet_classes": (model.classes_count if isinstance(model, BitSlicedFECModel)
+                               else len(model.classes)),
             **impact,
             "maintenance_ms": (maintenance_done - maintenance_start) / 1e6,
             "verification_ms": (verdict_done - maintenance_done) / 1e6,
@@ -361,6 +385,8 @@ def _one_run(prepared, track, engine, executor=None):
                                      if snapshot_index else None),
             "verdict": actual,
         }
+        if isinstance(model, BitSlicedFECModel):
+            row.update(model.fec_statistics())
         rows.append(row)
     return rows
 
@@ -426,13 +452,26 @@ def _summary_for_engine(prepared, track, engine, workers, warmups, repeats):
         "runs": timing_runs,
         "verdicts": canonical_verdicts,
         "per_snapshot_counts": [
-            {key: row[key] for key in ("snapshot", "event", "event_kind", "update_count",
-                                       "rule_count", "packet_classes", "changed_interval_count",
-                                       "changed_device_count", "safe_source_count",
-                                       "safe_source_class_pairs", "safe_source_fraction",
-                                       "max_safe_sources_per_interval")}
+            {key: row[key] for key in (
+                "snapshot", "event", "event_kind", "update_count",
+                "rule_count", "packet_classes", "changed_interval_count",
+                "changed_device_count", "safe_source_count",
+                "safe_source_class_pairs", "safe_source_fraction",
+                "max_safe_sources_per_interval"
+            )}
             for row in all_rows[:len(timing_runs[0])]
         ] if timing_runs else [],
+        "fec_statistics_by_snapshot": [
+            {key: row[key] for key in (
+                "fec_group_count", "fec_membership_count",
+                "mean_memberships_per_fec", "fec_sparse_mask_count",
+                "fec_dense_mask_count", "fec_mask_payload_bytes",
+                "fec_mask_wrapper_bytes", "fec_fallback_device_count",
+                "fec_fallback_class_assignments", "fec_fallback_bytes",
+                "fec_structure_bytes"
+            )}
+            for row in timing_runs[0]
+        ] if timing_runs and engine == "incremental-fec" else [],
     }
 
 
@@ -443,7 +482,10 @@ def run_experiment(workload_path, *, engines, tracks, worker_counts,
     results = []
     for track in tracks:
         for engine in engines:
-            for workers in worker_counts:
+            # This first FEC implementation is intentionally serial; avoid
+            # presenting duplicate worker-count runs as parallel experiments.
+            selected_workers = [1] if engine == "incremental-fec" else worker_counts
+            for workers in selected_workers:
                 result = _summary_for_engine(
                     prepared, track, engine, workers, warmups, repeats)
                 results.append(result)

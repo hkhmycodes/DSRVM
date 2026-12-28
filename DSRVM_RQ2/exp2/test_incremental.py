@@ -6,6 +6,7 @@ import unittest
 
 from benchmark import build_model, prepare, run_once
 from incremental import CumulativeModel
+from fec import BitSlicedFECModel
 
 
 def make_rule(rule_id, device, prefix, out):
@@ -31,6 +32,7 @@ class CumulativeVerificationTest(unittest.TestCase):
         prepared = prepare(workload)
         names, ports, links, initial, updates = prepared
         cumulative = CumulativeModel(names, links, initial)
+        fec = BitSlicedFECModel(names, links, initial, names)
         rules = initial.copy()
         for step, update in enumerate([None, *updates]):
             old_boundaries = cumulative.boundaries.copy()
@@ -42,6 +44,7 @@ class CumulativeVerificationTest(unittest.TestCase):
                 else:
                     rules[rule_id] = replacement
                 impacts = cumulative.apply(update, audit=True)
+                fec.apply(update)
                 for impact in impacts:
                     address = impact["start"]
                     old_index = bisect_right(old_boundaries, address) - 1
@@ -63,10 +66,17 @@ class CumulativeVerificationTest(unittest.TestCase):
                     self.assertEqual(set(impact["safe_sources"]), expected_sources)
             context, boundaries, expected = build_model(names, ports, links, rules)
             self.assertEqual(cumulative.boundaries, boundaries, f"step {step}")
+            self.assertEqual(fec.boundaries, boundaries, f"FEC boundary mismatch at step {step}")
             for header, packet_class in enumerate(cumulative.classes):
                 actions = tuple((expected[header, device][0][1], expected[header, device][1])
                                 for device in range(context.n))
                 self.assertEqual(packet_class.actions, actions, f"step {step}, class {header}")
+                self.assertEqual(fec.actions_at(header), actions,
+                                 f"FEC action mismatch at step {step}, class {header}")
+
+            for track in ("reach", "loop"):
+                self.assertEqual(fec.verdict(track), cumulative.verdict(track),
+                                 f"FEC {track} mismatch at step {step}")
 
         for track in ("reach", "loop"):
             cumulative_samples = run_once(prepared, track)

@@ -24,8 +24,8 @@ def _markdown(result):
         "",
         "All figures below are measurements from this run only; they are not paper-ready results until the matrix is repeated across independent seeds and machines.",
         "",
-        "| Track | Engine | Workers | Initial build median (ms) | Update-to-verdict median (ms) | P95 (ms) | P99 (ms) | Mean changed intervals | Mean Safe-Set fraction | Peak process-tree RSS (MiB) |",
-        "|---|---|---:|---:|---:|---:|---:|---:|---:|---:|",
+        "| Track | Engine | Workers | Initial build median (ms) | Update-to-verdict median (ms) | P95 (ms) | P99 (ms) | Mean changed intervals | Mean Safe-Set fraction | Peak process-tree RSS (MiB) | Mean FEC groups | Fallback devices | Mean FEC structure bytes |",
+        "|---|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|",
     ]
     for item in result["results"]:
         update = item["update_to_verdict_ms"]
@@ -36,11 +36,28 @@ def _markdown(result):
                         if post else 0.0)
         mean_safe = (sum(row["safe_source_fraction"] for row in post) / len(post)
                      if post else 0.0)
+        fec_rows = item.get("fec_statistics_by_snapshot", [])
+        mean_fec_groups = (
+            sum(row["fec_group_count"] for row in fec_rows) / len(fec_rows)
+            if fec_rows else None
+        )
+        mean_fallback_devices = (
+            sum(row["fec_fallback_device_count"] for row in fec_rows) / len(fec_rows)
+            if fec_rows else None
+        )
+        mean_fec_bytes = (
+            sum(row["fec_structure_bytes"] for row in fec_rows) / len(fec_rows)
+            if fec_rows else None
+        )
+        fec_groups_text = f"{mean_fec_groups:.1f}" if mean_fec_groups is not None else "—"
+        fallback_text = f"{mean_fallback_devices:.1f}" if mean_fallback_devices is not None else "—"
+        fec_bytes_text = f"{mean_fec_bytes:.0f}" if mean_fec_bytes is not None else "—"
         lines.append(
             f"| {item['track']} | {item['engine']} | {item['workers']} | "
             f"{init['median']:.4f} | {update['median']:.4f} | "
             f"{update['p95']:.4f} | {update['p99']:.4f} | "
-            f"{mean_changed:.2f} | {mean_safe:.3f} | {rss:.1f} |"
+            f"{mean_changed:.2f} | {mean_safe:.3f} | {rss:.1f} | "
+            f"{fec_groups_text} | {fallback_text} | {fec_bytes_text} |"
         )
     lines += [
         "",
@@ -49,6 +66,7 @@ def _markdown(result):
         "- `rebuild` reconstructs the interval relation for every post-batch snapshot.",
         "- `incremental-interval` updates only changed device/prefix ranges but re-verifies all sources in affected packet classes.",
         "- `incremental-safe-set` additionally restricts recomputation to reverse-reachable sources in the old and new graphs.",
+        "- `incremental-fec` stores per-device action-equivalence groups as adaptive packet-class masks, verifies the labelled graph with bit-sliced propagation, and incrementally refreshes old/new reverse-reachable source/class pairs. This initial FEC engine is serial; its FEC-structure byte estimate is shallow and excludes successor indexes and verification caches, so sampled process-tree RSS is authoritative.",
         "- Worker counts above one use persistent process workers. Pool startup is reported separately; it is not included in update-to-verdict latency.",
         "- An atomic batch is applied completely before the next verdict is published. Single-rule and multi-device update costs are distinguished in the raw JSON.",
         "- Reachability is measured between edge-switch endpoints (representing attached host subnets), not arbitrary intermediate switches.",
@@ -66,8 +84,9 @@ def main():
     parser.add_argument("--batch-size", type=int, default=4)
     parser.add_argument("--workers", type=int, nargs="+", default=[1, 2, 4])
     parser.add_argument("--engines", nargs="+",
-                        choices=["rebuild", "incremental-interval", "incremental-safe-set"],
-                        default=["rebuild", "incremental-interval", "incremental-safe-set"])
+                        choices=["rebuild", "incremental-interval", "incremental-safe-set",
+                                 "incremental-fec"],
+                        default=["rebuild", "incremental-interval", "incremental-safe-set", "incremental-fec"])
     parser.add_argument("--tracks", nargs="+", choices=["reach", "loop"],
                         default=["reach", "loop"])
     parser.add_argument("--warmups", type=int, default=1)
