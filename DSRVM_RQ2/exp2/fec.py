@@ -1,0 +1,565 @@
+"""Bit-sliced, device-local FEC representation for the RQ2 forwarding fragment.
+
+The model is exact for destination-prefix forwarding with one output per rule,
+unchanged headers, and fixed links.  Each device stores action-equivalence
+classes as adaptive packet-class masks.  Verification propagates masks through
+the labelled functional graph; updates maintain the FEC partition and use an
+old/new bit-sliced predecessor closure to refresh only affected source/classes.
+"""
+
+from bisect import bisect_left
+from collections import Counter, deque
+import sys
+
+from common import DROP
+from incremental import PrefixTable, prefix_bounds, IPV4_END
+
+
+def _bits(mask):
+    while mask:
+        bit = mask & -mask
+        mask ^= bit
+        yield bit.bit_length() - 1
+
+
+class FECMask:
+    """Adaptive immutable mask: Python integer when dense, packed uint32s when sparse."""
+
+    __slots__ = ("nbits", "count", "_dense", "_sparse")
+
+    def __init__(self, nbits, count, dense=None, sparse=None):
+        self.nbits = nbits
+        self.count = count
+        self._dense = dense
+        self._sparse = sparse
+
+    @classmethod
+    def from_int(cls, value, nbits):
+        if value == 0:
+            return None
+        count = value.bit_count()
+        dense_bytes = max(1, (nbits + 7) // 8)
+        sparse_bytes = count * 4
+        if sparse_bytes + 16 < dense_bytes:
+            packed = bytearray()
+            for index in _bits(value):
+                packed.extend(index.to_bytes(4, "little", signed=False))
+            return cls(nbits, count, sparse=bytes(packed))
+        return cls(nbits, count, dense=value)
+
+    @property
+    def encoding(self):
+        return "sparse" if self._sparse is not None else "dense"
+
+    @property
+    def storage_bytes(self):
+        if self._sparse is not None:
+            return sys.getsizeof(self._sparse)
+        return sys.getsizeof(self._dense)
+
+    def to_int(self):
+        if self._sparse is None:
+            return self._dense
+        value = 0
+        for offset in range(0, len(self._sparse), 4):
+            index = int.from_bytes(self._sparse[offset:offset + 4], "little")
+            value |= 1 << index
+        return value
+
+    def intersect(self, bits):
+        if self._sparse is None:
+            return self._dense & bits
+        result = 0
+        for offset in range(0, len(self._sparse), 4):
+            index = int.from_bytes(self._sparse[offset:offset + 4], "little")
+            bit = 1 << index
+            if bits & bit:
+                result |= bit
+        return result
+
+    def contains(self, index):
+        bit = 1 << index
+        if self._sparse is None:
+            return bool(self._dense & bit)
+        lo, hi = 0, self.count
+        while lo < hi:
+            mid = (lo + hi) // 2
+            offset = mid * 4
+            item = int.from_bytes(self._sparse[offset:offset + 4], "little")
+            if item < index:
+                lo = mid + 1
+            else:
+                hi = mid
+        if lo >= self.count:
+            return False
+        offset = lo * 4
+        return int.from_bytes(self._sparse[offset:offset + 4], "little") == index
+
+
+def _insert_class_bit(mask, boundary_index):
+    # A boundary at index i splits old class i-1 into new classes i-1 and i.
+    lower = mask & ((1 << boundary_index) - 1)
+    split_bit = mask & (1 << (boundary_index - 1))
+    upper = mask >> boundary_index
+    return lower | (split_bit << 1) | (upper << (boundary_index + 1))
+
+
+def _delete_class_bit(mask, boundary_index):
+    # Merge old classes i-1 and i; equality is checked before this is called.
+    lower = mask & ((1 << boundary_index) - 1)
+    upper = mask >> (boundary_index + 1)
+    return lower | (upper << boundary_index)
+
+
+class BitSlicedFECModel:
+    """Incremental FEC factorization with bit-sliced loop/reachability verification.
+
+    FEC keys include both next-hop and output port.  The graph projection groups
+    those FECs by next-hop because the RQ2 loop/reachability properties observe
+    forwarding successors.  A port-only change updates FEC storage but does not
+    invalidate those two graph properties.
+    """
+
+    def __init__(self, names, links, initial, endpoint_names):
+        self.names = list(names)
+        self.links = links
+        self.sink = len(names)
+        self.endpoint_names = list(endpoint_names)
+        self.endpoint_ids = {self.names.index(name) for name in self.endpoint_names}
+        self.rules = initial.copy()
+        self.tables = [PrefixTable() for _ in names]
+        self.endpoint_users = Counter()
+        for rule_id, (device, prefix, port) in initial.items():
+            self.tables[device].add(rule_id, prefix, port)
+            self.endpoint_users.update(prefix_bounds(prefix))
+        self.boundaries = sorted({0, IPV4_END} | self.endpoint_users.keys())
+        self.fecs = self._build_fecs()
+        self.edge_groups = [self._edge_groups(fec) for fec in self.fecs]
+        self.loop_cache = None
+        self.reach_cache = None
+        self.last_safe_masks = [0] * len(self.names)
+        self.last_update_audit = self._empty_audit()
+
+    @property
+    def classes_count(self):
+        return len(self.boundaries) - 1
+
+    @staticmethod
+    def _empty_audit():
+        return {
+            "changed_interval_count": 0,
+            "changed_device_count": 0,
+            "safe_source_count": 0,
+            "safe_source_class_pairs": 0,
+            "safe_source_fraction": 0.0,
+            "max_safe_sources_per_interval": 0,
+        }
+
+    def _action(self, device, address):
+        port = self.tables[device].resolve(address)
+        return self.links.get((device, port), self.sink), port
+
+    def _build_fecs(self):
+        raw = [dict() for _ in self.names]
+        for class_index, address in enumerate(self.boundaries[:-1]):
+            bit = 1 << class_index
+            for device in range(len(self.names)):
+                action = self._action(device, address)
+                raw[device][action] = raw[device].get(action, 0) | bit
+        nbits = self.classes_count
+        return [
+            {action: FECMask.from_int(mask, nbits)
+             for action, mask in groups.items() if mask}
+            for groups in raw
+        ]
+
+    @staticmethod
+    def _edge_groups(fec):
+        grouped = {}
+        for target, port in fec:
+            grouped.setdefault(target, []).append((target, port))
+        return {target: tuple(actions) for target, actions in grouped.items()}
+
+    def _edge_masks(self, fec_list=None):
+        source = self.fecs if fec_list is None else fec_list
+        output = []
+        for fec in source:
+            grouped = {}
+            for (target, _port), mask in fec.items():
+                grouped[target] = grouped.get(target, 0) | mask.to_int()
+            output.append(grouped)
+        return output
+
+    def _mask_map_insert(self, mapping, boundary_index, new_count):
+        result = {}
+        for key, mask in mapping.items():
+            value = _insert_class_bit(mask.to_int(), boundary_index)
+            encoded = FECMask.from_int(value, new_count)
+            if encoded is not None:
+                result[key] = encoded
+        return result
+
+    def _remap_caches_insert(self, boundary_index, new_count):
+        if self.loop_cache is not None:
+            self.loop_cache = [
+                _insert_class_bit(mask, boundary_index) for mask in self.loop_cache
+            ]
+        if self.reach_cache is not None:
+            self.reach_cache = [
+                {dest: _insert_class_bit(mask, boundary_index)
+                 for dest, mask in row.items()}
+                for row in self.reach_cache
+            ]
+
+    def _split_at(self, boundary):
+        index = bisect_left(self.boundaries, boundary)
+        if index < len(self.boundaries) and self.boundaries[index] == boundary:
+            return
+        if index == 0 or index >= len(self.boundaries):
+            raise ValueError("cannot split outside the IPv4 partition")
+        new_count = self.classes_count + 1
+        self.fecs = [
+            self._mask_map_insert(fec, index, new_count) for fec in self.fecs
+        ]
+        self.edge_groups = [self._edge_groups(fec) for fec in self.fecs]
+        self._remap_caches_insert(index, new_count)
+        self.boundaries.insert(index, boundary)
+
+    def _action_at(self, device, class_index):
+        for action, mask in self.fecs[device].items():
+            if mask.contains(class_index):
+                return action
+        raise AssertionError(
+            f"device {self.names[device]} has no FEC membership for class {class_index}"
+        )
+
+    def actions_at(self, class_index):
+        """Materialize one class only; used by the independent test oracle."""
+        return tuple(self._action_at(device, class_index)
+                     for device in range(len(self.names)))
+
+    def _walk_source(self, source, class_mask, track):
+        pending = [0] * len(self.names)
+        seen = [0] * len(self.names)
+        seen[source] = class_mask
+        queue = deque()
+        queued = set()
+        looping = 0
+        reached = {}
+
+        def dispatch(target, bits):
+            if not bits or target == self.sink:
+                return
+            pending[target] |= bits
+            if target not in queued:
+                queued.add(target)
+                queue.append(target)
+
+        for target, actions in self.edge_groups[source].items():
+            bits = 0
+            for action in actions:
+                bits |= self.fecs[source][action].intersect(class_mask)
+            dispatch(target, bits)
+
+        while queue:
+            device = queue.popleft()
+            queued.remove(device)
+            incoming = pending[device]
+            pending[device] = 0
+            repeated = incoming & seen[device]
+            looping |= repeated
+            fresh = incoming & ~seen[device]
+            if not fresh:
+                continue
+            seen[device] |= fresh
+            if track == "reach" and device in self.endpoint_ids and device != source:
+                reached[device] = reached.get(device, 0) | fresh
+            for target, actions in self.edge_groups[device].items():
+                bits = 0
+                for action in actions:
+                    bits |= self.fecs[device][action].intersect(fresh)
+                dispatch(target, bits)
+        return looping, reached
+
+    def _build_loop_cache(self):
+        full = (1 << self.classes_count) - 1
+        self.loop_cache = [
+            self._walk_source(source, full, "loop")[0]
+            for source in range(len(self.names))
+        ]
+
+    def _build_reach_cache(self):
+        full = (1 << self.classes_count) - 1
+        cache = [{} for _ in self.names]
+        for source in sorted(self.endpoint_ids):
+            cache[source] = self._walk_source(source, full, "reach")[1]
+        self.reach_cache = cache
+
+    def _update_caches(self, safe_masks):
+        if self.loop_cache is not None:
+            for source, affected in enumerate(safe_masks):
+                if affected:
+                    new_loop = self._walk_source(source, affected, "loop")[0]
+                    self.loop_cache[source] = (
+                        (self.loop_cache[source] & ~affected) | new_loop
+                    )
+        if self.reach_cache is not None:
+            for source in sorted(self.endpoint_ids):
+                affected = safe_masks[source]
+                if not affected:
+                    continue
+                row = self.reach_cache[source]
+                for destination in list(row):
+                    remaining = row[destination] & ~affected
+                    if remaining:
+                        row[destination] = remaining
+                    else:
+                        del row[destination]
+                new_reach = self._walk_source(source, affected, "reach")[1]
+                for destination, mask in new_reach.items():
+                    row[destination] = row.get(destination, 0) | mask
+
+    def _safe_closure(self, changed_masks, old_edges, new_edges):
+        reverse = [[] for _ in self.names]
+        for source in range(len(self.names)):
+            targets = set(old_edges[source]) | set(new_edges[source])
+            for target in targets:
+                if target == self.sink:
+                    continue
+                edge_mask = old_edges[source].get(target, 0) | new_edges[source].get(target, 0)
+                if edge_mask:
+                    reverse[target].append((source, edge_mask))
+        safe = list(changed_masks)
+        queue = deque(source for source, mask in enumerate(safe) if mask)
+        queued = set(queue)
+        while queue:
+            target = queue.popleft()
+            queued.discard(target)
+            target_mask = safe[target]
+            for predecessor, edge_mask in reverse[target]:
+                addition = target_mask & edge_mask
+                delta = addition & ~safe[predecessor]
+                if delta:
+                    safe[predecessor] |= delta
+                    if predecessor not in queued:
+                        queued.add(predecessor)
+                        queue.append(predecessor)
+        return safe
+
+    def _update_audit(self, changed_masks, safe_masks):
+        changed_classes = 0
+        changed_devices = set()
+        for device, mask in enumerate(changed_masks):
+            if mask:
+                changed_devices.add(device)
+                changed_classes |= mask
+        changed_interval_count = changed_classes.bit_count()
+        safe_pairs = sum(mask.bit_count() for mask in safe_masks)
+        safe_union = sum(1 for mask in safe_masks if mask)
+        max_safe = 0
+        for class_index in _bits(changed_classes):
+            bit = 1 << class_index
+            max_safe = max(max_safe, sum(bool(mask & bit) for mask in safe_masks))
+        denominator = changed_interval_count * len(self.names)
+        return {
+            "changed_interval_count": changed_interval_count,
+            "changed_device_count": len(changed_devices),
+            "safe_source_count": safe_union,
+            "safe_source_class_pairs": safe_pairs,
+            "safe_source_fraction": safe_pairs / denominator if denominator else 0.0,
+            "max_safe_sources_per_interval": max_safe,
+        }
+
+    def _delete_boundary(self, boundary):
+        index = bisect_left(self.boundaries, boundary)
+        if index == 0 or index >= len(self.boundaries) - 1:
+            return
+        left, right = index - 1, index
+        for device in range(len(self.names)):
+            if self._action_at(device, left) != self._action_at(device, right):
+                raise AssertionError(
+                    f"cannot merge class boundary {boundary}: actions differ at {self.names[device]}"
+                )
+        new_count = self.classes_count - 1
+        new_fecs = []
+        for fec in self.fecs:
+            raw = {}
+            for action, mask in fec.items():
+                value = _delete_class_bit(mask.to_int(), index)
+                encoded = FECMask.from_int(value, new_count)
+                if encoded is not None:
+                    raw[action] = encoded
+            new_fecs.append(raw)
+        self.fecs = new_fecs
+        self.edge_groups = [self._edge_groups(fec) for fec in self.fecs]
+        if self.loop_cache is not None:
+            self.loop_cache = [
+                _delete_class_bit(mask, index) for mask in self.loop_cache
+            ]
+        if self.reach_cache is not None:
+            self.reach_cache = [
+                {dest: _delete_class_bit(mask, index) for dest, mask in row.items()}
+                for row in self.reach_cache
+            ]
+        self.boundaries.pop(index)
+
+    def apply_batch(self, updates):
+        if not updates:
+            self.last_safe_masks = [0] * len(self.names)
+            self.last_update_audit = self._empty_audit()
+            return
+        seen_rule_ids = set()
+        affected = {}
+        retired_boundaries = set()
+        for _operation, rule_id, replacement in updates:
+            if rule_id in seen_rule_ids:
+                raise ValueError(f"rule {rule_id} occurs more than once in one atomic batch")
+            seen_rule_ids.add(rule_id)
+            previous = self.rules.get(rule_id)
+            if previous == replacement:
+                continue
+            if previous is not None:
+                device, prefix, _port = previous
+                self.tables[device].remove(rule_id, prefix)
+                bounds = prefix_bounds(prefix)
+                self.endpoint_users.subtract(bounds)
+                affected.setdefault(device, []).append(bounds)
+                retired_boundaries.update(bounds)
+                del self.rules[rule_id]
+            if replacement is not None:
+                device, prefix, port = replacement
+                self.tables[device].add(rule_id, prefix, port)
+                bounds = prefix_bounds(prefix)
+                for boundary in bounds:
+                    self._split_at(boundary)
+                self.endpoint_users.update(bounds)
+                affected.setdefault(device, []).append(bounds)
+                self.rules[rule_id] = replacement
+
+        if not affected:
+            self.last_safe_masks = [0] * len(self.names)
+            self.last_update_audit = self._empty_audit()
+            return
+
+        # Capture the old successor-labelled relation after any interval splits.
+        old_edges = self._edge_masks()
+        updates_by_device = {}
+        for device, ranges in affected.items():
+            ordered = sorted(ranges)
+            merged = []
+            for start, end in ordered:
+                if merged and start <= merged[-1][1]:
+                    merged[-1] = (merged[-1][0], max(merged[-1][1], end))
+                else:
+                    merged.append((start, end))
+            indices = set()
+            for start, end in merged:
+                first = bisect_left(self.boundaries, start)
+                last = bisect_left(self.boundaries, end)
+                indices.update(range(first, last))
+            updates_by_device[device] = sorted(indices)
+
+        for device, indices in updates_by_device.items():
+            changed_interval_bits = 0
+            new_groups = {}
+            for class_index in indices:
+                bit = 1 << class_index
+                changed_interval_bits |= bit
+                action = self._action(device, self.boundaries[class_index])
+                new_groups[action] = new_groups.get(action, 0) | bit
+
+            retained = {}
+            for action, mask in self.fecs[device].items():
+                value = mask.to_int() & ~changed_interval_bits
+                if value:
+                    retained[action] = value
+            for action, mask in new_groups.items():
+                retained[action] = retained.get(action, 0) | mask
+            self.fecs[device] = {
+                action: FECMask.from_int(mask, self.classes_count)
+                for action, mask in retained.items() if mask
+            }
+            self.edge_groups[device] = self._edge_groups(self.fecs[device])
+
+        new_edges = self._edge_masks()
+        full = (1 << self.classes_count) - 1
+        changed_masks = [0] * len(self.names)
+        for device in range(len(self.names)):
+            same = 0
+            for target, old_mask in old_edges[device].items():
+                new_mask = new_edges[device].get(target, 0)
+                same |= old_mask & new_mask
+            changed_masks[device] = full & ~same
+
+        safe_masks = self._safe_closure(changed_masks, old_edges, new_edges)
+        self.last_safe_masks = safe_masks
+        self.last_update_audit = self._update_audit(changed_masks, safe_masks)
+        self._update_caches(safe_masks)
+
+        for boundary in sorted(retired_boundaries):
+            if self.endpoint_users[boundary] == 0:
+                self.endpoint_users.pop(boundary, None)
+                self._delete_boundary(boundary)
+
+    def apply(self, update):
+        self.apply_batch([update])
+
+    def verdict(self, track):
+        if track == "loop":
+            if self.loop_cache is None:
+                self._build_loop_cache()
+        elif track == "reach":
+            if self.reach_cache is None:
+                self._build_reach_cache()
+        else:
+            raise ValueError(f"unknown verification track {track!r}")
+
+        rows = []
+        previous = None
+        for class_index, (start, end) in enumerate(
+                zip(self.boundaries, self.boundaries[1:])):
+            bit = 1 << class_index
+            if track == "loop":
+                observations = sorted(
+                    self.names[source] for source, mask in enumerate(self.loop_cache)
+                    if mask & bit
+                )
+            else:
+                observations = []
+                for source in sorted(self.endpoint_ids):
+                    for destination, mask in self.reach_cache[source].items():
+                        if mask & bit:
+                            observations.append([self.names[source], self.names[destination]])
+                observations.sort()
+            frozen = tuple(tuple(item) if isinstance(item, list) else item
+                           for item in observations)
+            if frozen == previous:
+                rows[-1]["end_exclusive"] = end
+            else:
+                rows.append({
+                    "start": start,
+                    "end_exclusive": end,
+                    "observations": (list(observations) if track == "loop" else observations),
+                })
+                previous = frozen
+        return rows
+
+    def fec_statistics(self):
+        masks = [mask for device in self.fecs for mask in device.values()]
+        group_count = len(masks)
+        payload_bytes = sum(mask.storage_bytes for mask in masks)
+        dense_equivalent = group_count * max(1, (self.classes_count + 7) // 8)
+        return {
+            "fec_group_count": group_count,
+            "fec_membership_count": sum(mask.count for mask in masks),
+            "mean_memberships_per_fec": (
+                sum(mask.count for mask in masks) / group_count if group_count else 0.0
+            ),
+            "fec_sparse_mask_count": sum(mask.encoding == "sparse" for mask in masks),
+            "fec_dense_mask_count": sum(mask.encoding == "dense" for mask in masks),
+            "fec_mask_payload_bytes": payload_bytes,
+            "fec_dense_mask_payload_bytes": dense_equivalent,
+            "fec_mask_payload_ratio": (
+                payload_bytes / dense_equivalent if dense_equivalent else 0.0
+            ),
+        }
