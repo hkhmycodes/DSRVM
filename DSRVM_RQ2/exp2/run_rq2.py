@@ -25,7 +25,7 @@ def _markdown(result):
         "All figures below are measurements from this run only; they are not paper-ready results until the matrix is repeated across independent seeds and machines.",
         "",
         "| Track | Engine | Workers | Initial build median (ms) | Update-to-verdict median (ms) | P95 (ms) | P99 (ms) | Mean changed intervals | Mean Safe-Set fraction | Peak process-tree RSS (MiB) | Mean FEC groups | Mean FEC structure bytes |",
-        "|---|---|---:|---:|---:|---:|---:|---:|---:|---:|",
+        "|---|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|",
     ]
     for item in result["results"]:
         update = item["update_to_verdict_ms"]
