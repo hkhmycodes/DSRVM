@@ -346,7 +346,12 @@ def _one_run(prepared, track, engine, executor=None):
             raise ValueError(f"unknown engine: {engine}")
 
         maintenance_done = perf_counter_ns()
-        raw_verdict = model.verdict(track, executor=executor)
+        # The FEC model is deliberately serial and exposes verdict(track) without
+        # the ProcessPoolExecutor parameter used by the other engines.
+        raw_verdict = (
+            model.verdict(track) if engine == "incremental-fec"
+            else model.verdict(track, executor=executor)
+        )
         if track == "reach":
             actual = project_endpoint_reach(raw_verdict, endpoints)
         else:
