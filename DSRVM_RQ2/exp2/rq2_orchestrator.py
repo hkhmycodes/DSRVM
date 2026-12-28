@@ -461,7 +461,9 @@ def _summary_for_engine(prepared, track, engine, workers, warmups, repeats):
                 "fec_group_count", "fec_membership_count",
                 "mean_memberships_per_fec", "fec_sparse_mask_count",
                 "fec_dense_mask_count", "fec_mask_payload_bytes",
-                "fec_mask_wrapper_bytes", "fec_structure_bytes"
+                "fec_mask_wrapper_bytes", "fec_fallback_device_count",
+                "fec_fallback_class_assignments", "fec_fallback_bytes",
+                "fec_structure_bytes"
             )}
             for row in timing_runs[0]
         ] if timing_runs and engine == "incremental-fec" else [],
