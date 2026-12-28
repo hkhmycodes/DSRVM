@@ -8,8 +8,9 @@ from concurrent.futures import ProcessPoolExecutor
 import multiprocessing
 
 from fat_tree import workload
-from rq2_orchestrator import load_workload, _one_run
+from rq2_orchestrator import load_workload, _one_run, independent_graph_verdict
 from incremental import CumulativeModel
+from fec import BitSlicedFECModel
 from benchmark import build_model
 
 
@@ -36,7 +37,7 @@ class FatTreeRQ2Test(unittest.TestCase):
 
     def test_initial_and_every_update_batch_match_independent_oracle(self):
         for track in ("reach", "loop"):
-            for engine in ("rebuild", "incremental-interval", "incremental-safe-set"):
+            for engine in ("rebuild", "incremental-interval", "incremental-safe-set", "incremental-fec"):
                 with self.subTest(track=track, engine=engine):
                     run = _one_run(self.prepared, track, engine, executor=None)
                     self.assertEqual(len(run), 7)  # initial + six atomic batches
@@ -84,11 +85,74 @@ class FatTreeRQ2Test(unittest.TestCase):
         with ProcessPoolExecutor(max_workers=2,
                                  mp_context=multiprocessing.get_context("spawn")) as executor:
             for track in ("reach", "loop"):
-                for engine in ("rebuild", "incremental-interval", "incremental-safe-set"):
+                for engine in ("rebuild", "incremental-interval", "incremental-safe-set", "incremental-fec"):
                     serial = _one_run(self.prepared, track, engine, executor=None)
                     parallel = _one_run(self.prepared, track, engine, executor=executor)
                     self.assertEqual([x["verdict"] for x in serial],
                                      [x["verdict"] for x in parallel])
+
+    def test_fec_masks_match_symbolic_actions_and_verdicts_after_every_batch(self):
+        names = self.prepared["names"]
+        links = self.prepared["links"]
+        rules = self.prepared["initial"].copy()
+        fec = BitSlicedFECModel(
+            names, links, rules, self.workload_obj["destination_edges"]
+        )
+        batches = [None] + self.prepared["batches"]
+        for step, batch in enumerate(batches):
+            if batch is not None:
+                for operation, rule_id, replacement in batch:
+                    if replacement is None:
+                        rules.pop(rule_id)
+                    else:
+                        rules[rule_id] = replacement
+                fec.apply_batch(batch)
+
+            context, boundaries, symbolic = build_model(
+                names, self.prepared["port_names"], links, rules
+            )
+            self.assertEqual(fec.boundaries, boundaries, f"FEC boundaries at step {step}")
+            for class_index in range(fec.classes_count):
+                actions = fec.actions_at(class_index)
+                expected = tuple(
+                    (symbolic[(class_index, device)][0][1],
+                     symbolic[(class_index, device)][1])
+                    for device in range(context.n)
+                )
+                self.assertEqual(actions, expected,
+                                 f"FEC actions at step {step}, class {class_index}")
+
+            for track in ("reach", "loop"):
+                actual = fec.verdict(track)
+                expected = independent_graph_verdict(
+                    fec.boundaries, fec, names,
+                    self.workload_obj["destination_edges"], track
+                )
+                self.assertEqual(actual, expected,
+                                 f"FEC {track} verdict at step {step}")
+
+            stats = fec.fec_statistics()
+            self.assertEqual(stats["fec_membership_count"],
+                             len(names) * fec.classes_count)
+            self.assertEqual(stats["fec_group_count"],
+                             sum(len(device_fecs) for device_fecs in fec.fecs))
+
+    def test_fec_port_only_changes_do_not_invalidate_graph_verdicts(self):
+        # Two distinct output ports may lead to the same successor.  The FEC
+        # action signature changes, but loop/reachability semantics do not.
+        names = ["A", "B", "C"]
+        links = {(0, 0): 1, (0, 1): 1, (1, 0): 2}
+        rules = {
+            0: (0, __import__("ipaddress").IPv4Network("0.0.0.0/0"), 0),
+            1: (1, __import__("ipaddress").IPv4Network("0.0.0.0/0"), 0),
+        }
+        fec = BitSlicedFECModel(names, links, rules, names)
+        before_loop = fec.verdict("loop")
+        before_reach = fec.verdict("reach")
+        replacement = (0, __import__("ipaddress").IPv4Network("0.0.0.0/0"), 1)
+        fec.apply_batch([("replace", 0, replacement)])
+        self.assertEqual(fec.verdict("loop"), before_loop)
+        self.assertEqual(fec.verdict("reach"), before_reach)
 
     def test_safe_set_is_reported_for_incremental_updates(self):
         run = _one_run(self.prepared, "reach", "incremental-safe-set")
