@@ -4,7 +4,7 @@
 
 The previous RQ2 asked how DSRVM compares with public dataplane verifiers in verification cost and supported semantics. The revised evaluation separates that comparison into two experimentally answerable questions:
 
-**RQ2a - execution architecture.** On fat-tree forwarding workloads, what are the correctness, latency, memory, and scaling effects of (i) full relation reconstruction, (ii) device-decomposed parallel construction, (iii) interval-level incremental maintenance, and (iv) Safe-Set selective source re-verification?
+**RQ2a - execution architecture.** On fat-tree forwarding workloads, what are the correctness, latency, memory, and scaling effects of (i) full relation reconstruction, (ii) device-decomposed parallel construction, (iii) interval-level incremental maintenance, (iv) Safe-Set selective source re-verification, and (v) bit-sliced local FEC aggregation?
 
 **RQ2b - external comparison.** On exactly the forwarding fragment and property interfaces shared by each public artifact, how do the best measured DSRVM execution modes compare with Flash, APKeep, and Tulkun?
 
@@ -21,8 +21,25 @@ The package adds a deterministic fat-tree workload generator, device-slice const
 | `rebuild` | Reconstruct all device-local forwarding slices after every event batch | Recompute every packet class |
 | `incremental-interval` | Retain the interval partition and update only affected device/prefix ranges | Recompute all sources in changed packet classes |
 | `incremental-safe-set` | Same incremental relation maintenance, retaining old and new predecessor graphs | Recompute only sources in the old/new reverse-reachable Safe Set |
+| `incremental-fec` | Per-device action FECs encoded as adaptive packet-class masks; successor-labelled edges are obtained by OR-ing action masks with the same next hop | Bit-sliced loop/reachability propagation and old/new source-class Safe-Set refresh |
 
 Every mode accepts `--workers 1 2 4 8 ...`. One worker executes serially. More than one worker uses a persistent `ProcessPoolExecutor` for device-local slice construction/update and independent packet-class graph work. The coordinator is responsible for partition management, merging device slices, calculating the post-batch global graph, and publishing one verdict after the whole batch.
+
+### Bit-sliced FEC representation
+
+For each device \\(v\\), the FEC engine groups packet classes by the complete local action \\((u,o)\\), including next hop \\(u\\) and output port \\(o\\). Each group stores a mask over current interval identifiers. For graph verification, groups are projected to successor-labelled masks by OR-ing action masks that share \\(u\\); this projection is valid for the current loop and reachability properties, while the full action key remains available for forwarding equivalence and audit.
+
+Masks use an adaptive representation: a Python integer for dense memberships and a packed list of 32-bit class indices for sparse memberships. The implementation selects between them using actual Python payload-object sizes. The engine never stores a complete per-class action vector as its persistent primary representation; \\`actions_at(i)\\` materializes one class only for independent checking.
+
+For a source \\(s\\), verification propagates class masks through the labelled graph. \\(seen[v]\\) records classes that have visited \\(v\\); incoming bits intersecting \\(seen[v]\\) identify source-specific cycle re-entry, while fresh bits continue along successor masks. Reachability caches are restricted to configured edge endpoints and store destination-to-class masks for each endpoint source. This avoids retaining all-device reachability pairs.
+
+On an update, the engine first remaps memberships when prefix boundaries split, then updates only the affected device/range masks. It computes changed successor masks \\(C_v\\), and propagates them backwards through old and new labelled edges:
+
+\\[S_u \\leftarrow S_u \\cup ((S_v \\cap B^{old}_{u,v}) \\cup (S_v \\cap B^{new}_{u,v})).\\]
+
+The result is a source-by-class safe set. Only cached source/class pairs in this closure are refreshed. A port-only change that preserves the successor changes the action FEC but does not invalidate these two graph properties. Retired boundaries merge only after all devices have identical actions in the adjacent intervals.
+
+This implementation is scoped to the existing Experiment-2 fragment (single next hop, unchanged headers, fixed links). It is an exact representation path to test, not a claim that FEC encoding is universally smaller: sparse/dense membership structure, Python container overhead, and cache costs must be measured using process-tree RSS.
 
 The device decomposition follows the model's structure:
 
@@ -98,7 +115,7 @@ The runner records, per engine, track, worker count, seed, and batch:
 - final verdict/materialisation time;
 - update-to-verdict latency (maintenance plus verdict);
 - worker-pool startup time separately;
-- packet-class count, rule count, batch size, changed devices, changed intervals, Safe-Set size, and Safe-Set fraction;
+- packet-class count, rule count, batch size, changed devices, changed intervals, Safe-Set size, and Safe-Set fraction; for FEC runs also report FEC groups, membership counts, sparse/dense mask counts, and mask-object bytes;
 - sampled peak RSS for the parent plus live worker processes;
 - raw per-repeat, per-snapshot measurements and workload SHA-256.
 
@@ -114,7 +131,7 @@ A minimum credible matrix is:
 |---|---|
 | Fat-tree size | `k = 4, 8, 12, 16` (add 20 if resources permit) |
 | Update batch size | `B = 1, 4, 8, 16` (and 32 on larger trees) |
-| Engine | `rebuild`, `incremental-interval`, `incremental-safe-set` |
+| Engine | `rebuild`, `incremental-interval`, `incremental-safe-set`, `incremental-fec` |
 | Worker count | `1, 2, 4, 8`, subject to available physical cores |
 | Verification track | endpoint reachability, loop verification |
 | Independent workload seeds | at least 5 |
@@ -163,7 +180,8 @@ From the project root:
 python3 -m unittest discover -s exp2 -p 'test*.py' -v
 
 python3 exp2/run_rq2.py --k 4 --batch-size 1 --seed 1 \
-  --workers 1 2 4 --warmups 2 --repeats 10
+  --workers 1 --engines rebuild incremental-interval incremental-safe-set incremental-fec \
+  --warmups 2 --repeats 10
 
 python3 exp2/run_rq2.py --k 8 --batch-size 8 --seed 1 \
   --workers 1 2 4 8 --warmups 2 --repeats 10
