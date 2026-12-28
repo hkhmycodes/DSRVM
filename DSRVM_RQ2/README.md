@@ -4,7 +4,7 @@ This bundle preserves the original `exp1/` semantic-consistency experiment and `
 
 ## Quick start
 
-Requirements: Python 3.9+ (Linux recommended; sampled process-tree RSS uses `/proc`). The experiment code uses the Python standard library only.
+Requirements: Python 3.10+ (Linux recommended; sampled process-tree RSS uses `/proc`). The experiment code uses the Python standard library only.
 
 ```bash
 # Run the previous incremental regression tests and the new orchestration tests.
