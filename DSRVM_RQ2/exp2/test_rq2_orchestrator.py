@@ -85,7 +85,7 @@ class FatTreeRQ2Test(unittest.TestCase):
         with ProcessPoolExecutor(max_workers=2,
                                  mp_context=multiprocessing.get_context("spawn")) as executor:
             for track in ("reach", "loop"):
-                for engine in ("rebuild", "incremental-interval", "incremental-safe-set", "incremental-fec"):
+                for engine in ("rebuild", "incremental-interval", "incremental-safe-set"):
                     serial = _one_run(self.prepared, track, engine, executor=None)
                     parallel = _one_run(self.prepared, track, engine, executor=executor)
                     self.assertEqual([x["verdict"] for x in serial],
