@@ -10,7 +10,7 @@ import multiprocessing
 from fat_tree import workload
 from rq2_orchestrator import load_workload, _one_run, independent_graph_verdict
 from incremental import CumulativeModel
-from fec import BitSlicedFECModel
+from fec import BitSlicedFECModel, FECMask
 from benchmark import build_model
 
 
@@ -136,6 +136,21 @@ class FatTreeRQ2Test(unittest.TestCase):
                              len(names) * fec.classes_count)
             self.assertEqual(stats["fec_group_count"],
                              sum(len(device_fecs) for device_fecs in fec.fecs))
+
+    def test_fec_sparse_and_dense_masks_round_trip(self):
+        dense_value = sum(1 << index for index in range(64))
+        sparse_value = (1 << 3) | (1 << 1024) | (1 << 4095)
+        dense = FECMask.from_int(dense_value, 64)
+        sparse = FECMask.from_int(sparse_value, 4096)
+        self.assertIsNotNone(dense)
+        self.assertIsNotNone(sparse)
+        self.assertEqual(dense.to_int(), dense_value)
+        self.assertEqual(sparse.to_int(), sparse_value)
+        self.assertEqual(dense.count, 64)
+        self.assertEqual(sparse.count, 3)
+        self.assertEqual(sparse.intersect(1 << 1024), 1 << 1024)
+        self.assertFalse(sparse.contains(1023))
+        self.assertTrue(sparse.contains(4095))
 
     def test_fec_port_only_changes_do_not_invalidate_graph_verdicts(self):
         # Two distinct output ports may lead to the same successor.  The FEC
