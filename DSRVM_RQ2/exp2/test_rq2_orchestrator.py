@@ -132,10 +132,15 @@ class FatTreeRQ2Test(unittest.TestCase):
                                  f"FEC {track} verdict at step {step}")
 
             stats = fec.fec_statistics()
-            self.assertEqual(stats["fec_membership_count"],
-                             len(names) * fec.classes_count)
-            self.assertEqual(stats["fec_group_count"],
-                             sum(len(device_fecs) for device_fecs in fec.fecs))
+            self.assertEqual(
+                stats["fec_membership_count"] + stats["fec_fallback_class_assignments"],
+                len(names) * fec.classes_count
+            )
+            self.assertEqual(
+                stats["fec_group_count"],
+                sum(len(device_fecs) for device_fecs in fec.fecs
+                    if device_fecs is not None)
+            )
 
     def test_fec_sparse_and_dense_masks_round_trip(self):
         dense_value = sum(1 << index for index in range(64))
@@ -181,6 +186,7 @@ class FatTreeRQ2Test(unittest.TestCase):
         # exercises fallback action-ID insertion/removal and cache remapping.
         split = (0, IPv4Network("0.0.0.0/4"), 0)
         fec.apply_batch([("replace", 0, split)])
+        self.assertIn(1 << 28, fec.boundaries)
         self.assertEqual(fec.boundaries, sorted(set(fec.boundaries)))
         assert_oracle()
         fec.apply_batch([("remove", 0, None)])
