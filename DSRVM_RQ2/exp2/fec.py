@@ -136,7 +136,6 @@ class BitSlicedFECModel:
             self.endpoint_users.update(prefix_bounds(prefix))
         self.boundaries = sorted({0, IPV4_END} | self.endpoint_users.keys())
         self.fecs = self._build_fecs()
-        self.successor_masks = self._edge_masks()
         self.loop_cache = None
         self.reach_cache = None
         self.last_safe_masks = [0] * len(self.names)
@@ -183,8 +182,10 @@ class BitSlicedFECModel:
             grouped[target] = grouped.get(target, 0) | mask.to_int()
         return grouped
 
-    def _edge_masks(self):
-        return [self._successor_masks_for_fec(fec) for fec in self.fecs]
+    def _edge_masks(self, fec_list=None):
+        """Build temporary successor-labelled masks for update closure only."""
+        source = self.fecs if fec_list is None else fec_list
+        return [self._successor_masks_for_fec(fec) for fec in source]
 
     def _mask_map_insert(self, mapping, boundary_index, new_count):
         result = {}
@@ -217,7 +218,6 @@ class BitSlicedFECModel:
         self.fecs = [
             self._mask_map_insert(fec, index, new_count) for fec in self.fecs
         ]
-        self.successor_masks = self._edge_masks()
         self._remap_caches_insert(index, new_count)
         self.boundaries.insert(index, boundary)
 
@@ -251,8 +251,8 @@ class BitSlicedFECModel:
                 queued.add(target)
                 queue.append(target)
 
-        for target, mask in self.successor_masks[source].items():
-            dispatch(target, mask & class_mask)
+        for (target, _port), mask in self.fecs[source].items():
+            dispatch(target, mask.intersect(class_mask))
 
         while queue:
             device = queue.popleft()
@@ -267,8 +267,8 @@ class BitSlicedFECModel:
             seen[device] |= fresh
             if track == "reach" and device in self.endpoint_ids and device != source:
                 reached[device] = reached.get(device, 0) | fresh
-            for target, mask in self.successor_masks[device].items():
-                dispatch(target, mask & fresh)
+            for (target, _port), mask in self.fecs[device].items():
+                dispatch(target, mask.intersect(fresh))
         return looping, reached
 
     def _build_loop_cache(self):
@@ -381,7 +381,6 @@ class BitSlicedFECModel:
                     raw[action] = encoded
             new_fecs.append(raw)
         self.fecs = new_fecs
-        self.successor_masks = self._edge_masks()
         if self.loop_cache is not None:
             self.loop_cache = [
                 _delete_class_bit(mask, index) for mask in self.loop_cache
@@ -432,7 +431,7 @@ class BitSlicedFECModel:
             return
 
         # Capture the old successor-labelled relation after any interval splits.
-        old_edges = [edges.copy() for edges in self.successor_masks]
+        old_edges = self._edge_masks()
         updates_by_device = {}
         for device, ranges in affected.items():
             ordered = sorted(ranges)
@@ -469,9 +468,10 @@ class BitSlicedFECModel:
                 action: FECMask.from_int(mask, self.classes_count)
                 for action, mask in retained.items() if mask
             }
-            self.successor_masks[device] = self._successor_masks_for_fec(self.fecs[device])
+            # The successor-labelled representation is rebuilt transiently
+            # below for the old/new safe-set closure; no duplicate index is retained.
 
-        new_edges = self.successor_masks
+        new_edges = self._edge_masks()
         full = (1 << self.classes_count) - 1
         changed_masks = [0] * len(self.names)
         for device in range(len(self.names)):
