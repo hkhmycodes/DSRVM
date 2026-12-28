@@ -38,13 +38,15 @@ class FECMask:
         if value == 0:
             return None
         count = value.bit_count()
-        dense_bytes = max(1, (nbits + 7) // 8)
-        sparse_bytes = count * 4
-        if sparse_bytes + 16 < dense_bytes:
-            packed = bytearray()
-            for index in _bits(value):
-                packed.extend(index.to_bytes(4, "little", signed=False))
-            return cls(nbits, count, sparse=bytes(packed))
+        packed = bytearray()
+        for index in _bits(value):
+            packed.extend(index.to_bytes(4, "little", signed=False))
+        sparse = bytes(packed)
+        # Compare actual Python payload-object sizes (including object headers),
+        # not an idealized bit count.  The enclosing dict/key overhead is
+        # common to both alternatives and is measured separately by process RSS.
+        if sys.getsizeof(sparse) < sys.getsizeof(value):
+            return cls(nbits, count, sparse=sparse)
         return cls(nbits, count, dense=value)
 
     @property
@@ -548,18 +550,16 @@ class BitSlicedFECModel:
         masks = [mask for device in self.fecs for mask in device.values()]
         group_count = len(masks)
         payload_bytes = sum(mask.storage_bytes for mask in masks)
-        dense_equivalent = group_count * max(1, (self.classes_count + 7) // 8)
         return {
             "fec_group_count": group_count,
+            # This is the exact sum of Python mask payload objects only. It excludes
+            # dictionaries, action tuple keys, lists, rule tables, and cache objects;
+            # sampled process-tree RSS remains the authoritative memory metric.
             "fec_membership_count": sum(mask.count for mask in masks),
             "mean_memberships_per_fec": (
                 sum(mask.count for mask in masks) / group_count if group_count else 0.0
             ),
             "fec_sparse_mask_count": sum(mask.encoding == "sparse" for mask in masks),
             "fec_dense_mask_count": sum(mask.encoding == "dense" for mask in masks),
-            "fec_mask_payload_bytes": payload_bytes,
-            "fec_dense_mask_payload_bytes": dense_equivalent,
-            "fec_mask_payload_ratio": (
-                payload_bytes / dense_equivalent if dense_equivalent else 0.0
-            ),
+            "fec_mask_object_bytes": payload_bytes,
         }
