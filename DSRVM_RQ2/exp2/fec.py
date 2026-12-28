@@ -196,16 +196,31 @@ class BitSlicedFECModel:
         return fec, None
 
     def _build_fecs(self):
-        per_device_actions = [
-            [self._action(device, address) for address in self.boundaries[:-1]]
-            for device in range(len(self.names))
-        ]
-        representations = [
-            self._make_device_representation(actions)
-            for actions in per_device_actions
-        ]
-        return ([item[0] for item in representations],
-                [item[1] for item in representations])
+        # Process one device at a time: do not materialize an N-by-K action
+        # matrix even transiently while constructing the factorized model.
+        fecs, fallbacks = [], []
+        addresses = self.boundaries[:-1]
+        for device in range(len(self.names)):
+            actions = [self._action(device, address) for address in addresses]
+            fec, fallback = self._make_device_representation(actions)
+            fecs.append(fec)
+            fallbacks.append(fallback)
+            del actions
+        return fecs, fallbacks
+
+    def _device_actions(self, device):
+        """Expand one device only, in O(K) membership work, for a local update."""
+        fec = self.fecs[device]
+        if fec is None:
+            table, codes = self.fallback[device]
+            return [table[index] for index in codes]
+        actions = [None] * self.classes_count
+        for action, mask in fec.items():
+            for class_index in _bits(mask.to_int()):
+                actions[class_index] = action
+        if any(action is None for action in actions):
+            raise AssertionError(f"incomplete FEC partition at {self.names[device]}")
+        return actions
 
     @staticmethod
     def _successor_masks_for_fec(fec):
@@ -545,8 +560,7 @@ class BitSlicedFECModel:
             # Reuse unchanged class actions from the existing representation and
             # resolve only the edited intervals. Rebuilding one device's compact
             # representation lets it switch between FEC and action-ID storage.
-            actions = [self._action_at(device, index)
-                       for index in range(self.classes_count)]
+            actions = self._device_actions(device)
             for class_index in indices:
                 actions[class_index] = self._action(
                     device, self.boundaries[class_index]
