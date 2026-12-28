@@ -550,14 +550,6 @@ class BitSlicedFECModel:
             updates_by_device[device] = sorted(indices)
 
         for device, indices in updates_by_device.items():
-            changed_interval_bits = 0
-            new_groups = {}
-            for class_index in indices:
-                bit = 1 << class_index
-                changed_interval_bits |= bit
-                action = self._action(device, self.boundaries[class_index])
-                new_groups[action] = new_groups.get(action, 0) | bit
-
             # Reuse unchanged class actions from the existing representation and
             # resolve only the edited intervals. Rebuilding one device's compact
             # representation lets it switch between FEC and action-ID storage.
