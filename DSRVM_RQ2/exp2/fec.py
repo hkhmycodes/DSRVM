@@ -644,8 +644,8 @@ class BitSlicedFECModel:
             for fec in self.fecs if fec is not None
         )
         fallback_bytes = sum(
-            sys.getsizeof(table) + sum(sys.getsizeof(action) for action in table)
-            + sys.getsizeof(codes)
+            sys.getsizeof(fallback) + sys.getsizeof(table)
+            + sum(sys.getsizeof(action) for action in table) + sys.getsizeof(codes)
             for fallback in self.fallback if fallback is not None
             for table, codes in (fallback,)
         )
@@ -660,6 +660,10 @@ class BitSlicedFECModel:
             "fec_mask_payload_bytes": payload_bytes,
             "fec_mask_wrapper_bytes": wrapper_bytes,
             "fec_fallback_device_count": sum(fec is None for fec in self.fecs),
+            "fec_fallback_class_assignments": sum(
+                len(codes) for fallback in self.fallback if fallback is not None
+                for _table, codes in (fallback,)
+            ),
             "fec_fallback_bytes": fallback_bytes,
             # Shallow size of FEC dictionaries, action keys, masks and payloads,
             # plus fallback action tables and packed class-to-action arrays.
