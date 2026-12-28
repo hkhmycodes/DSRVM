@@ -24,8 +24,8 @@ def _markdown(result):
         "",
         "All figures below are measurements from this run only; they are not paper-ready results until the matrix is repeated across independent seeds and machines.",
         "",
-        "| Track | Engine | Workers | Initial build median (ms) | Update-to-verdict median (ms) | P95 (ms) | P99 (ms) | Mean changed intervals | Mean Safe-Set fraction | Peak process-tree RSS (MiB) | Mean FEC groups | Mean FEC structure bytes |",
-        "|---|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|",
+        "| Track | Engine | Workers | Initial build median (ms) | Update-to-verdict median (ms) | P95 (ms) | P99 (ms) | Mean changed intervals | Mean Safe-Set fraction | Peak process-tree RSS (MiB) | Mean FEC groups | Fallback devices | Mean FEC structure bytes |",
+        "|---|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|",
     ]
     for item in result["results"]:
         update = item["update_to_verdict_ms"]
@@ -41,18 +41,23 @@ def _markdown(result):
             sum(row["fec_group_count"] for row in fec_rows) / len(fec_rows)
             if fec_rows else None
         )
+        mean_fallback_devices = (
+            sum(row["fec_fallback_device_count"] for row in fec_rows) / len(fec_rows)
+            if fec_rows else None
+        )
         mean_fec_bytes = (
             sum(row["fec_structure_bytes"] for row in fec_rows) / len(fec_rows)
             if fec_rows else None
         )
         fec_groups_text = f"{mean_fec_groups:.1f}" if mean_fec_groups is not None else "—"
+        fallback_text = f"{mean_fallback_devices:.1f}" if mean_fallback_devices is not None else "—"
         fec_bytes_text = f"{mean_fec_bytes:.0f}" if mean_fec_bytes is not None else "—"
         lines.append(
             f"| {item['track']} | {item['engine']} | {item['workers']} | "
             f"{init['median']:.4f} | {update['median']:.4f} | "
             f"{update['p95']:.4f} | {update['p99']:.4f} | "
             f"{mean_changed:.2f} | {mean_safe:.3f} | {rss:.1f} | "
-            f"{fec_groups_text} | {fec_bytes_text} |"
+            f"{fec_groups_text} | {fallback_text} | {fec_bytes_text} |"
         )
     lines += [
         "",
