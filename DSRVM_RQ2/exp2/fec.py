@@ -114,6 +114,17 @@ def _delete_class_bit(mask, boundary_index):
     return lower | (upper << boundary_index)
 
 
+def _merge_class_bit_or(mask, boundary_index):
+    # Audit masks use OR so that a merged class is counted changed/safe if
+    # either child interval was changed/safe before the final partition merge.
+    left = bool(mask & (1 << (boundary_index - 1)))
+    right = bool(mask & (1 << boundary_index))
+    merged = _delete_class_bit(mask, boundary_index)
+    if left or right:
+        merged |= 1 << (boundary_index - 1)
+    return merged
+
+
 class BitSlicedFECModel:
     """Incremental FEC factorization with bit-sliced loop/reachability verification.
 
@@ -573,14 +584,26 @@ class BitSlicedFECModel:
             changed_masks[device] = full & ~same
 
         safe_masks = self._safe_closure(changed_masks, old_edges, new_edges)
-        self.last_safe_masks = safe_masks
-        self.last_update_audit = self._update_audit(changed_masks, safe_masks)
         self._update_caches(safe_masks)
 
+        # Keep the audit aligned with the final interval partition.  If an
+        # obsolete boundary is merged, a class remains changed/safe when
+        # either of its two pre-merge child classes was changed/safe.
         for boundary in sorted(retired_boundaries):
             if self.endpoint_users[boundary] == 0:
                 self.endpoint_users.pop(boundary, None)
+                index = bisect_left(self.boundaries, boundary)
+                if 0 < index < len(self.boundaries) - 1:
+                    changed_masks = [
+                        _merge_class_bit_or(mask, index) for mask in changed_masks
+                    ]
+                    safe_masks = [
+                        _merge_class_bit_or(mask, index) for mask in safe_masks
+                    ]
                 self._delete_boundary(boundary)
+
+        self.last_safe_masks = safe_masks
+        self.last_update_audit = self._update_audit(changed_masks, safe_masks)
 
     def apply(self, update):
         self.apply_batch([update])
