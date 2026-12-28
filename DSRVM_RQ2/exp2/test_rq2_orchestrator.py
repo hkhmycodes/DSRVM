@@ -152,6 +152,41 @@ class FatTreeRQ2Test(unittest.TestCase):
         self.assertFalse(sparse.contains(1023))
         self.assertTrue(sparse.contains(4095))
 
+    def test_fec_uses_compact_fallback_for_low_aggregation_and_updates_it(self):
+        from ipaddress import IPv4Network
+
+        names = ["A"] + [f"B{i}" for i in range(8)]
+        links = {(0, i): i + 1 for i in range(8)}
+        initial = {
+            index: (0, IPv4Network((index << 29, 3)), index)
+            for index in range(8)
+        }
+        fec = BitSlicedFECModel(names, links, initial, names)
+        stats = fec.fec_statistics()
+        self.assertGreaterEqual(stats["fec_fallback_device_count"], 1)
+        self.assertEqual(stats["fec_fallback_class_assignments"],
+                         stats["fec_fallback_device_count"] * fec.classes_count)
+
+        def assert_oracle():
+            for track in ("reach", "loop"):
+                self.assertEqual(
+                    fec.verdict(track),
+                    independent_graph_verdict(
+                        fec.boundaries, fec, names, names, track
+                    ),
+                )
+
+        assert_oracle()
+        # Split one destination class and then retire the new boundary.  This
+        # exercises fallback action-ID insertion/removal and cache remapping.
+        split = (0, IPv4Network("0.0.0.0/4"), 0)
+        fec.apply_batch([("replace", 0, split)])
+        self.assertEqual(fec.boundaries, sorted(set(fec.boundaries)))
+        assert_oracle()
+        fec.apply_batch([("remove", 0, None)])
+        self.assertNotIn(1 << 28, fec.boundaries)
+        assert_oracle()
+
     def test_fec_port_only_changes_do_not_invalidate_graph_verdicts(self):
         # Two distinct output ports may lead to the same successor.  The FEC
         # action signature changes, but loop/reachability semantics do not.
