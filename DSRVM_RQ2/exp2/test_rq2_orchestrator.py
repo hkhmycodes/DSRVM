@@ -161,9 +161,10 @@ class FatTreeRQ2Test(unittest.TestCase):
         from ipaddress import IPv4Network
 
         names = ["A"] + [f"B{i}" for i in range(8)]
-        links = {(0, i): i + 1 for i in range(8)}
+        # Port zero is reserved for the table-miss/drop action in DSRVM.
+        links = {(0, i + 1): i + 1 for i in range(8)}
         initial = {
-            index: (0, IPv4Network((index << 29, 3)), index)
+            index: (0, IPv4Network((index << 29, 3)), index + 1)
             for index in range(8)
         }
         fec = BitSlicedFECModel(names, links, initial, names)
@@ -197,15 +198,15 @@ class FatTreeRQ2Test(unittest.TestCase):
         # Two distinct output ports may lead to the same successor.  The FEC
         # action signature changes, but loop/reachability semantics do not.
         names = ["A", "B", "C"]
-        links = {(0, 0): 1, (0, 1): 1, (1, 0): 2}
+        links = {(0, 1): 1, (0, 2): 1, (1, 1): 2}
         rules = {
-            0: (0, __import__("ipaddress").IPv4Network("0.0.0.0/0"), 0),
-            1: (1, __import__("ipaddress").IPv4Network("0.0.0.0/0"), 0),
+            0: (0, __import__("ipaddress").IPv4Network("0.0.0.0/0"), 1),
+            1: (1, __import__("ipaddress").IPv4Network("0.0.0.0/0"), 1),
         }
         fec = BitSlicedFECModel(names, links, rules, names)
         before_loop = fec.verdict("loop")
         before_reach = fec.verdict("reach")
-        replacement = (0, __import__("ipaddress").IPv4Network("0.0.0.0/0"), 1)
+        replacement = (0, __import__("ipaddress").IPv4Network("0.0.0.0/0"), 2)
         fec.apply_batch([("replace", 0, replacement)])
         self.assertEqual(fec.verdict("loop"), before_loop)
         self.assertEqual(fec.verdict("reach"), before_reach)
