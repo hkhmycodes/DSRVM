@@ -538,16 +538,25 @@ class BitSlicedFECModel:
         masks = [mask for device in self.fecs for mask in device.values()]
         group_count = len(masks)
         payload_bytes = sum(mask.storage_bytes for mask in masks)
+        wrapper_bytes = sum(sys.getsizeof(mask) for mask in masks)
+        fec_structure_bytes = sum(
+            sys.getsizeof(device_fecs)
+            + sum(sys.getsizeof(action) + sys.getsizeof(mask)
+                  + mask.storage_bytes for action, mask in device_fecs.items())
+            for device_fecs in self.fecs
+        )
         return {
             "fec_group_count": group_count,
-            # This is the exact sum of Python mask payload objects only. It excludes
-            # dictionaries, action tuple keys, lists, rule tables, and cache objects;
-            # sampled process-tree RSS remains the authoritative memory metric.
             "fec_membership_count": sum(mask.count for mask in masks),
             "mean_memberships_per_fec": (
                 sum(mask.count for mask in masks) / group_count if group_count else 0.0
             ),
             "fec_sparse_mask_count": sum(mask.encoding == "sparse" for mask in masks),
             "fec_dense_mask_count": sum(mask.encoding == "dense" for mask in masks),
-            "fec_mask_object_bytes": payload_bytes,
+            "fec_mask_payload_bytes": payload_bytes,
+            "fec_mask_wrapper_bytes": wrapper_bytes,
+            # Shallow size of each per-device FEC dict, action tuple, mask wrapper,
+            # and underlying mask payload. Rule tables, successor indexes, caches,
+            # and interpreter-wide shared objects are excluded; RSS is authoritative.
+            "fec_structure_bytes": fec_structure_bytes,
         }
