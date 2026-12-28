@@ -115,7 +115,7 @@ The runner records, per engine, track, worker count, seed, and batch:
 - final verdict/materialisation time;
 - update-to-verdict latency (maintenance plus verdict);
 - worker-pool startup time separately;
-- packet-class count, rule count, batch size, changed devices, changed intervals, Safe-Set size, and Safe-Set fraction; for FEC runs also report FEC groups, membership counts, sparse/dense mask counts, and mask-object bytes;
+- packet-class count, rule count, batch size, changed devices, changed intervals, Safe-Set size, and Safe-Set fraction; for FEC runs also report FEC groups, membership counts, sparse/dense mask counts, fallback-device counts, estimated FEC structure bytes, and sampled process-tree RSS;
 - sampled peak RSS for the parent plus live worker processes;
 - raw per-repeat, per-snapshot measurements and workload SHA-256.
 
