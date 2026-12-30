@@ -32,10 +32,18 @@ def _markdown(result):
         init = item["initial_construction_ms"]
         rss = item["peak_process_tree_rss_kib_sampled"] / 1024
         post = item.get("per_snapshot_counts", [])[1:]
-        mean_changed = (sum(row["changed_interval_count"] for row in post) / len(post)
-                        if post else 0.0)
-        mean_safe = (sum(row["safe_source_fraction"] for row in post) / len(post)
-                     if post else 0.0)
+        changed_values = [row.get("changed_interval_count") for row in post]
+        safe_values = [row.get("safe_source_fraction") for row in post]
+        mean_changed = (
+            sum(changed_values) / len(changed_values)
+            if changed_values and all(value is not None for value in changed_values) else None
+        )
+        mean_safe = (
+            sum(safe_values) / len(safe_values)
+            if safe_values and all(value is not None for value in safe_values) else None
+        )
+        mean_changed_text = f"{mean_changed:.2f}" if mean_changed is not None else "—"
+        mean_safe_text = f"{mean_safe:.3f}" if mean_safe is not None else "—"
         fec_rows = item.get("fec_statistics_by_snapshot", [])
         mean_fec_groups = (
             sum(row["fec_group_count"] for row in fec_rows) / len(fec_rows)
@@ -75,7 +83,7 @@ def _markdown(result):
             f"| {item['track']} | {item['engine']} | {item['workers']} | "
             f"{fec_saving_text} | {init['median']:.4f} | {update['median']:.4f} | "
             f"{update['p95']:.4f} | {update['p99']:.4f} | "
-            f"{mean_changed:.2f} | {mean_safe:.3f} | {rss:.1f} | "
+            f"{mean_changed_text} | {mean_safe_text} | {rss:.1f} | "
             f"{fec_groups_text} | {fallback_text} | {mask_bytes_text} | "
             f"{fallback_bytes_text} | {successor_bytes_text} | {fec_bytes_text} |"
         )
@@ -120,6 +128,10 @@ def main():
     )
     parser.add_argument("--workload-json", type=Path, default=None,
                         help="use an existing canonical workload JSON instead of generating one")
+    parser.add_argument(
+        "--no-audit-metrics", dest="audit_metrics", action="store_false", default=True,
+        help="omit full-state diagnostic snapshots from timed/resource measurements",
+    )
     parser.add_argument("--out-dir", type=Path, default=Path("exp2/output/rq2"))
     args = parser.parse_args()
     if args.k < 4 or args.k % 2:
@@ -168,6 +180,7 @@ def main():
         warmups=args.warmups,
         repeats=args.repeats,
         fec_min_savings=args.fec_min_savings,
+        audit_metrics=args.audit_metrics,
     )
     result["run_parameters"] = {
         "k": args.k, "seed": args.seed, "batch_size": args.batch_size,
@@ -176,6 +189,7 @@ def main():
         "fec_min_savings": sorted(set(args.fec_min_savings)),
         "workload_json": None if args.workload_json is None else str(args.workload_json),
         "prefixes_per_edge": generated.get("metadata", {}).get("prefixes_per_edge", 1),
+        "audit_metrics": args.audit_metrics,
     }
     result_path.write_text(json.dumps(result, indent=2) + "\n", encoding="utf-8")
     report_path.write_text(_markdown(result), encoding="utf-8")
