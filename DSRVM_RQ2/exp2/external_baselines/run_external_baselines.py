@@ -304,7 +304,9 @@ def run_flash(workload: dict[str, Any], *, out_dir: Path, warmups: int,
     for pos in range(len(repetitions[0]["snapshots"])):
         rows = [r["snapshots"][pos] for r in repetitions]
         if len({r["loop"] for r in rows}) != 1:
-            raise AssertionError(f"Flash loop verdict varies between repeats at snapshot {pos}")
+            raise AssertionError(f"Flash full-snapshot loop verdict varies between repeats at snapshot {pos}")
+        if len({r["early_loop_detected"] for r in rows}) != 1:
+            raise AssertionError(f"Flash EarlyDetector result varies between repeats at snapshot {pos}")
         summary.append({
             "index": pos, "event": rows[0]["event"], "loop": rows[0]["loop"],
             "maintenance_ms": summarize([r["maintenance_ms"] for r in rows]),
@@ -393,6 +395,12 @@ def run_apkeep(workload: dict[str, Any], *, out_dir: Path, warmups: int,
     reps = [one_run(f"repeat-{i+1}") for i in range(repeats)]
     event_summary = []
     for pos in range(1, event_count + 1):
+        loop_counts = {r["parsed"]["loop_witness_count"][pos] for r in reps}
+        if len(loop_counts) != 1:
+            raise AssertionError(
+                f"APKeep affected-update loop witness count varies at primitive event {pos}: "
+                f"{sorted(loop_counts)}"
+            )
         event_summary.append({
             "index": pos,
             "native_average_update_us": summarize([
