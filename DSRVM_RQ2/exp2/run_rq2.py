@@ -24,8 +24,8 @@ def _markdown(result):
         "",
         "All figures below are measurements from this run only; they are not paper-ready results until the matrix is repeated across independent seeds and machines.",
         "",
-        "| Track | Engine | Workers | Initial build median (ms) | Update-to-verdict median (ms) | P95 (ms) | P99 (ms) | Mean changed intervals | Mean Safe-Set fraction | Peak process-tree RSS (MiB) | Mean FEC groups | Fallback devices | FEC mask bytes | Fallback bytes | Successor-index bytes | Mean FEC structure bytes |",
-        "|---|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|",
+        "| Track | Engine | Workers | FEC minimum saving | Initial build median (ms) | Update-to-verdict median (ms) | P95 (ms) | P99 (ms) | Mean changed intervals | Mean Safe-Set fraction | Peak process-tree RSS (MiB) | Mean FEC groups | Fallback devices | FEC mask bytes | Fallback bytes | Successor-index bytes | Mean FEC structure bytes |",
+        "|---|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|",
     ]
     for item in result["results"]:
         update = item["update_to_verdict_ms"]
@@ -69,6 +69,8 @@ def _markdown(result):
         successor_bytes_text = f"{mean_successor_bytes:.0f}" if mean_successor_bytes is not None else "—"
         lines.append(
             f"| {item['track']} | {item['engine']} | {item['workers']} | "
+            f"{item['fec_min_saving']:.2f} | " if item["fec_min_saving"] is not None else
+            f"| {item['track']} | {item['engine']} | {item['workers']} | — | "
             f"{init['median']:.4f} | {update['median']:.4f} | "
             f"{update['p95']:.4f} | {update['p99']:.4f} | "
             f"{mean_changed:.2f} | {mean_safe:.3f} | {rss:.1f} | "
@@ -82,7 +84,8 @@ def _markdown(result):
         "- `rebuild` reconstructs the interval relation for every post-batch snapshot.",
         "- `incremental-interval` updates only changed device/prefix ranges but re-verifies all sources in affected packet classes.",
         "- `incremental-safe-set` additionally restricts recomputation to reverse-reachable sources in the old and new graphs.",
-        "- `incremental-fec` chooses between packed action-equivalence masks and compact action-ID arrays per device, then maintains a packed successor-to-class index for bit-sliced traversal and old/new reverse-reachable source/class updates. The engine is serial. The structure estimate reports mask, fallback, and successor-index storage; process-tree RSS remains the authority for total memory.",
+        "- `incremental-fec` chooses between packed action-equivalence masks and compact action-ID arrays per device. Its `--fec-min-savings` sweep requires a minimum estimated memory saving before selecting packed FEC; compare thresholds on identical workloads rather than treating one as optimal. The engine is serial. The structure estimate reports mask, fallback, and successor-index storage; process-tree RSS remains the authority for total memory.
+- The FEC update path merges sorted old/new successor indexes and batches packet-class partition remapping for newly introduced and retired boundaries.",
         "- Worker counts above one use persistent process workers. Pool startup is reported separately; it is not included in update-to-verdict latency.",
         "- An atomic batch is applied completely before the next verdict is published. Single-rule and multi-device update costs are distinguished in the raw JSON.",
         "- Reachability is measured between edge-switch endpoints (representing attached host subnets), not arbitrary intermediate switches.",
@@ -107,12 +110,21 @@ def main():
                         default=["reach", "loop"])
     parser.add_argument("--warmups", type=int, default=1)
     parser.add_argument("--repeats", type=int, default=5)
+    parser.add_argument(
+        "--fec-min-savings", type=float, nargs="+",
+        default=[0.0, 0.10, 0.20, 0.30, 0.40, 0.50],
+        help="minimum estimated relative FEC memory saving thresholds to benchmark",
+    )
     parser.add_argument("--out-dir", type=Path, default=Path("exp2/output/rq2"))
     args = parser.parse_args()
     if args.k < 4 or args.k % 2:
         parser.error("--k must be an even integer >= 4")
     if args.warmups < 0 or args.repeats < 1:
         parser.error("warmups must be >=0 and repeats must be >=1")
+    if not args.fec_min_savings or any(
+        value < 0.0 or value > 1.0 for value in args.fec_min_savings
+    ):
+        parser.error("--fec-min-savings values must be between 0.0 and 1.0")
     if any(worker < 1 for worker in args.workers):
         parser.error("all worker counts must be >=1")
 
@@ -131,11 +143,13 @@ def main():
         worker_counts=sorted(set(args.workers)),
         warmups=args.warmups,
         repeats=args.repeats,
+        fec_min_savings=args.fec_min_savings,
     )
     result["run_parameters"] = {
         "k": args.k, "seed": args.seed, "batch_size": args.batch_size,
         "workers": sorted(set(args.workers)), "engines": args.engines,
         "tracks": args.tracks, "warmups": args.warmups, "repeats": args.repeats,
+        "fec_min_savings": sorted(set(args.fec_min_savings)),
     }
     result_path.write_text(json.dumps(result, indent=2) + "\n", encoding="utf-8")
     report_path.write_text(_markdown(result), encoding="utf-8")
