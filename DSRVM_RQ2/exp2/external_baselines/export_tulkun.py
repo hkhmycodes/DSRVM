@@ -190,12 +190,32 @@ def main():
 
         planner = Planner()
         planner.read_topology_from_file(str(config_dir / "topology"))
+        adjacency = {device: set() for device in devices}
+        for left, right in link_pairs:
+            adjacency[left].add(right)
+            adjacency[right].add(left)
+
+        def shortest_distance(source, destination):
+            queue = [(source, 0)]
+            visited = {source}
+            while queue:
+                current, distance = queue.pop(0)
+                if current == destination:
+                    return distance
+                for neighbor in adjacency[current]:
+                    if neighbor not in visited:
+                        visited.add(neighbor)
+                        queue.append((neighbor, distance + 1))
+            raise RuntimeError(f"no topology path between {source} and {destination}")
+
         pair_rows = []
-        length_slack = len(devices)
+        max_simple_path = len(devices) - 1
         for source in endpoints:
             for destination in endpoints:
                 if source == destination:
                     continue
+                distance = shortest_distance(source, destination)
+                length_slack = max_simple_path - distance
                 behavior = (
                     f"(exist >= 1, (`{source}`.*`{destination}` , "
                     f"(<= shortest+{length_slack})))"
@@ -219,7 +239,7 @@ def main():
             "endpoint_count": len(endpoints),
             "reachability_invariants": len(pair_rows),
             "sequential_events": len(data["event_batches"]),
-            "path_length_bound": f"shortest + {length_slack} (covers every simple path)",
+            "path_length_bound": f"at most {max_simple_path} hops (simple paths only)",
             "property_scope": "ordered edge-switch source/destination pairs, destination-edge subnet",
         }
         (config_dir / "dsrvm_export_metadata.json").write_text(
