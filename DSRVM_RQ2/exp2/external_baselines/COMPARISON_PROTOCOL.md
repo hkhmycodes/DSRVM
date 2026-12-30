@@ -23,12 +23,17 @@ The comparison runner expects:
   Python 3.9 or newer).
 - util-linux script for APKeep's JLine command interface.
 
-Activate the Python environment used for DSRVM before running. Point the
-baseline runtimes at the installed JDKs if they are not already selected:
+Activate the Python environment used for DSRVM before running. The runner uses
+that interpreter by default for DSRVM subprocesses; set PYTHON_DSRVM explicitly
+when the orchestration interpreter and DSRVM interpreter differ. This is useful
+when the DSRVM environment is Python 3.8 but Tulkun's planner uses a separate
+Python 3.9+ virtual environment. Point the baseline runtimes at the installed
+JDKs if they are not already selected:
 
     export JAVA_HOME_APKEEP=/usr/lib/jvm/java-11-openjdk-amd64
     export JAVA_HOME_FLASH=/usr/lib/jvm/java-17-openjdk-amd64
     export JAVA_HOME_TULKUN=/usr/lib/jvm/java-8-openjdk-amd64
+    export PYTHON_DSRVM="$HOME/venvs/dsrvm-rq2/bin/python"
     export PYTHON_TULKUN="$HOME/DSRVM/DSRVM_RQ2/exp2/vendor/tulkun/.venv/bin/python"
 
 The runner pins Tulkun's thread-pool size to one and sets common BLAS/OpenMP
