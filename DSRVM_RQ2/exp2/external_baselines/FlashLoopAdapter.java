@@ -1,0 +1,239 @@
+package org.dsrvm.external;
+
+import java.io.BufferedReader;
+import java.io.FileReader;
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+
+import org.snlab.flash.ModelManager.ConflictFreeChanges;
+import org.snlab.flash.ModelManager.InverseModel;
+import org.snlab.flash.CE2D.PropertyChecker;
+import org.snlab.network.Device;
+import org.snlab.network.Network;
+import org.snlab.network.Port;
+import org.snlab.network.Rule;
+
+/**
+ * A narrow adapter over the pinned Flash public model API.
+ *
+ * It uses Flash's InverseModel for batched forwarding-table changes and its
+ * PropertyChecker.checkLoop API for a full-model loop-presence check after
+ * every canonical RQ2 snapshot. It deliberately reports a boolean loop
+ * verdict, not per-source/per-class witnesses.
+ */
+public final class FlashLoopAdapter {
+    private static final String DROP = "__DSRVM_DROP__";
+
+    private static final class RuleSpec {
+        final int id;
+        final String device;
+        final long address;
+        final int prefix;
+        final String out;
+
+        RuleSpec(int id, String device, long address, int prefix, String out) {
+            this.id = id;
+            this.device = device;
+            this.address = address;
+            this.prefix = prefix;
+            this.out = out;
+        }
+    }
+
+    private static final class Batch {
+        final String id;
+        final List<String[]> operations = new ArrayList<>();
+        Batch(String id) { this.id = id; }
+    }
+
+    private static Port outputPort(Network network, Map<String, Device> devices, RuleSpec spec) {
+        Device source = devices.get(spec.device);
+        if (source == null) throw new IllegalArgumentException("unknown rule device " + spec.device);
+        if ("__drop__".equals(spec.out)) return source.getPort(DROP);
+        if (!devices.containsKey(spec.out)) {
+            throw new IllegalArgumentException("unknown next-hop device " + spec.out);
+        }
+        return source.getPort(spec.device + ">" + spec.out);
+    }
+
+    private static Rule makeRule(Network network, Map<String, Device> devices, RuleSpec spec) {
+        return new Rule(devices.get(spec.device), spec.address, spec.prefix,
+                outputPort(network, devices, spec));
+    }
+
+    private static RuleSpec parseRule(String[] t, int offset) {
+        return new RuleSpec(
+                Integer.parseInt(t[offset]),
+                t[offset + 1],
+                Long.parseLong(t[offset + 2]),
+                Integer.parseInt(t[offset + 3]),
+                t[offset + 4]);
+    }
+
+    private static Map<String, Object> readWorkload(String filename) throws Exception {
+        List<String> devices = new ArrayList<>();
+        List<String[]> links = new ArrayList<>();
+        Map<Integer, RuleSpec> initial = new HashMap<>();
+        List<Batch> batches = new ArrayList<>();
+        Batch activeBatch = null;
+
+        try (BufferedReader reader = new BufferedReader(new FileReader(filename))) {
+            String line;
+            while ((line = reader.readLine()) != null) {
+                String trimmed = line.trim();
+                if (trimmed.isEmpty() || trimmed.startsWith("#")) continue;
+                String[] t = trimmed.split("\\s+");
+                switch (t[0]) {
+                    case "DEVICE":
+                        devices.add(t[1]);
+                        break;
+                    case "LINK":
+                        links.add(new String[] {t[1], t[2], t[3], t[4]});
+                        break;
+                    case "RULE": {
+                        RuleSpec spec = parseRule(t, 1);
+                        if (initial.put(spec.id, spec) != null) {
+                            throw new IllegalArgumentException("duplicate initial rule " + spec.id);
+                        }
+                        break;
+                    }
+                    case "BATCH":
+                        if (activeBatch != null) throw new IllegalArgumentException("nested batch");
+                        activeBatch = new Batch(t[1]);
+                        batches.add(activeBatch);
+                        break;
+                    case "END":
+                        if (activeBatch == null) throw new IllegalArgumentException("END outside batch");
+                        activeBatch = null;
+                        break;
+                    case "ADD":
+                    case "REPLACE":
+                    case "REMOVE":
+                        if (activeBatch == null) throw new IllegalArgumentException("update outside batch");
+                        activeBatch.operations.add(t);
+                        break;
+                    default:
+                        throw new IllegalArgumentException("unknown input row: " + trimmed);
+                }
+            }
+        }
+        if (activeBatch != null) throw new IllegalArgumentException("unterminated batch");
+        Map<String, Object> out = new HashMap<>();
+        out.put("devices", devices);
+        out.put("links", links);
+        out.put("initial", initial);
+        out.put("batches", batches);
+        return out;
+    }
+
+    @SuppressWarnings("unchecked")
+    public static void main(String[] args) throws Exception {
+        if (args.length != 1) {
+            System.err.println("Usage: FlashLoopAdapter <flash-workload.txt>");
+            System.exit(2);
+        }
+
+        Map<String, Object> workload = readWorkload(args[0]);
+        List<String> names = (List<String>) workload.get("devices");
+        List<String[]> links = (List<String[]>) workload.get("links");
+        Map<Integer, RuleSpec> initial = (Map<Integer, RuleSpec>) workload.get("initial");
+        List<Batch> batches = (List<Batch>) workload.get("batches");
+
+        long buildStart = System.nanoTime();
+        Network network = new Network("DSRVM-RQ2");
+        Map<String, Device> devices = new HashMap<>();
+        for (String name : names) {
+            Device d = network.addDevice(name);
+            devices.put(name, d);
+        }
+        for (String[] link : links) {
+            network.addLink(link[0], link[1], link[2], link[3]);
+        }
+
+        InverseModel model = new InverseModel(network);
+        Map<Integer, Rule> active = new HashMap<>();
+        List<Rule> initialRules = new ArrayList<>();
+        for (RuleSpec spec : initial.values()) {
+            Rule r = makeRule(network, devices, spec);
+            active.put(spec.id, r);
+            initialRules.add(r);
+        }
+        ConflictFreeChanges initialChanges = model.insertMiniBatch(initialRules);
+        model.update(initialChanges);
+        long built = System.nanoTime();
+        long buildMs = built - buildStart;
+
+        PropertyChecker initialChecker = new PropertyChecker();
+        initialChecker.checkLoop(network, model.getPortToPredicate(), null);
+        long initialChecked = System.nanoTime();
+
+        System.out.printf(
+                "BUILD build_ms=%.6f verify_ms=%.6f%n",
+                buildMs / 1e6, (initialChecked - built) / 1e6);
+        System.out.printf(
+                "SNAP index=0 event=initial maintenance_ms=0.000000 verify_ms=%.6f loop=%d%n",
+                (initialChecked - built) / 1e6, initialChecker.hasLoop ? 1 : 0);
+
+        int snapshot = 0;
+        for (Batch batch : batches) {
+            List<Rule> insertions = new ArrayList<>();
+            List<Rule> deletions = new ArrayList<>();
+            for (String[] t : batch.operations) {
+                switch (t[0]) {
+                    case "ADD": {
+                        RuleSpec spec = parseRule(t, 1);
+                        if (active.containsKey(spec.id)) {
+                            throw new IllegalArgumentException("ADD of active rule " + spec.id);
+                        }
+                        Rule r = makeRule(network, devices, spec);
+                        insertions.add(r);
+                        active.put(spec.id, r);
+                        break;
+                    }
+                    case "REMOVE": {
+                        int id = Integer.parseInt(t[1]);
+                        Rule old = active.remove(id);
+                        if (old == null) throw new IllegalArgumentException("REMOVE of missing rule " + id);
+                        deletions.add(old);
+                        break;
+                    }
+                    case "REPLACE": {
+                        RuleSpec spec = parseRule(t, 1);
+                        Rule old = active.get(spec.id);
+                        if (old == null) throw new IllegalArgumentException("REPLACE of missing rule " + spec.id);
+                        deletions.add(old);
+                        Rule replacement = makeRule(network, devices, spec);
+                        insertions.add(replacement);
+                        active.put(spec.id, replacement);
+                        break;
+                    }
+                    default:
+                        throw new IllegalArgumentException("unsupported op " + t[0]);
+                }
+            }
+
+            long maintenanceStart = System.nanoTime();
+            ConflictFreeChanges changes = model.miniBatch(insertions, deletions);
+            model.update(changes);
+            long maintained = System.nanoTime();
+
+            // A new checker is used for every snapshot because hasLoop is a
+            // sticky flag within one PropertyChecker instance.
+            PropertyChecker checker = new PropertyChecker();
+            checker.checkLoop(network, model.getPortToPredicate(), null);
+            long checked = System.nanoTime();
+
+            snapshot++;
+            System.out.printf(
+                    "SNAP index=%d event=%s maintenance_ms=%.6f verify_ms=%.6f loop=%d%n",
+                    snapshot, batch.id,
+                    (maintained - maintenanceStart) / 1e6,
+                    (checked - maintained) / 1e6,
+                    checker.hasLoop ? 1 : 0);
+        }
+    }
+}
