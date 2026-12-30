@@ -90,17 +90,29 @@ been reviewed for the k=4 smoke run. The adapter unit tests can be run first:
 
 ### Flash: atomic loop-presence checks
 
-The adapter uses the pinned Flash InverseModel API. All insertions/deletions
-in an original DSRVM event batch are submitted through one miniBatch call. It
-then invokes Flash's native CE2D EarlyDetector on the devices touched by that
-batch, with its single-thread mode enabled. A fresh detector is created for
-each RQ2 batch because the pinned detector's closed-device set is monotonic
-within an epoch. Untouched devices are seeded as already closed and touched
-devices are passed as newly closed. The pinned detector keeps that set private,
-so the adapter seeds it reflectively without modifying the vendored Flash
-source. This is an adapter to Flash's pinned epoch semantics, not an upstream
-command-line mode. The resulting native incremental detection timing is
-reported as update-to-verdict.
+The adapter uses the pinned Flash InverseModel API. For batches without
+rule replacements, all insertions/deletions in the original DSRVM batch are
+submitted through one miniBatch call. The pinned InverseModel implementation
+inserts rules into its per-device overlap index before removing deleted rules.
+For a replacement with the same prefix and priority, this ordering can cause
+the deletion phase to see the replacement as an equal-priority overlap and
+omit the old-action withdrawal. The adapter therefore handles any
+replacement-containing logical batch in two internal phases: withdraw all
+deleted/old rules, then install all inserted/replacement rules. No detector or
+checker runs between these phases; correctness is checked only after the
+entire original batch is installed. Both phases are included in the reported
+batch maintenance and update-to-verdict time. This adapter-specific handling
+does not change the pinned upstream source.
+
+After the complete batch, the adapter invokes Flash's native CE2D
+EarlyDetector on the devices touched by that batch, with its single-thread
+mode enabled. A fresh detector is created for each RQ2 batch because the
+pinned detector's closed-device set is monotonic within an epoch. Untouched
+devices are seeded as already closed and touched devices are passed as newly
+closed. The pinned detector keeps that set private, so the adapter seeds it
+reflectively without modifying the vendored Flash source. This is an adapter
+to Flash's pinned epoch semantics, not an upstream command-line mode. The
+resulting native incremental detection timing is reported as update-to-verdict.
 
 Separately, the adapter runs a fresh predicate-labelled
 PropertyChecker.checkLoop traversal after each batch. This full-snapshot
