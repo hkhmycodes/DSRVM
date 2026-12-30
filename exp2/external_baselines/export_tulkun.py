@@ -192,7 +192,7 @@ def main():
                 if source == destination:
                     continue
                 behavior = (
-                    f"(exist >= 1, (\`{source}\`.*\`{destination}\` , "
+                    f"(exist >= 1, (`{source}`.*`{destination}` , "
                     f"(<= shortest+{length_slack})))"
                 )
                 states = planner.gen(None, destination, [source], behavior)
