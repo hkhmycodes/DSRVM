@@ -39,7 +39,7 @@ def main() -> int:
             if source == destination:
                 continue
             behavior = (
-                f"(exist >= 1, ({tick}{source}{tick}.*{tick}{destination}{tick}, "
+                f"(exist >= 1, ({tick}{source}{tick}.*{tick}{destination}{tick} , "
                 "(<= shortest+2)))"
             )
             states = planner.gen(None, destination, [source], behavior)
