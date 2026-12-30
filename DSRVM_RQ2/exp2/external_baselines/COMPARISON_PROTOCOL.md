@@ -136,6 +136,15 @@ not a general all-path, all-packet-header equivalence test. The runner compares
 the final Tulkun pair results with the DSRVM endpoint-pair reachability for the
 corresponding destination /24.
 
+The pinned upstream revision has a null-collection defect in asynchronous
+update propagation. The build applies the repository patch
+`patches/tulkun-null-cib-guard.patch` only while packaging the JAR and restores
+the original source afterward. The runner verifies the patch marker and hash,
+captures asynchronous task exceptions from stderr, and refuses to classify a
+run as completed when any such exception is present. A complete smoke run must
+have all expected endpoint-pair results, stable outputs across repeats, all
+22 per-event task times, and no asynchronous exceptions.
+
 Tulkun's timing includes its event-propagation/simulation machinery. It must
 not be described as a centralized verifier-only latency. Its result is reported
 separately from Flash/APKeep and DSRVM's update-to-verdict timings.
