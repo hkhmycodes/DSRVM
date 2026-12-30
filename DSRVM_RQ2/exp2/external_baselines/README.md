@@ -58,7 +58,7 @@ For example, on an Ubuntu VM the paths may be under `/usr/lib/jvm/`; verify the 
 The APKeep build helper applies two local build-only compatibility settings: its POM's `JDD` artifact spelling is changed to Maven Central's lowercase `jdd`, and its unspecified compiler defaults are overridden to Java 8 source/target so the pinned source builds on JDK 11. Both are applied only during the local build; the original POM is restored even if Maven fails, and no upstream source file is changed. Preserve the original pinned commit in your experiment records.
 
 
-### Tulkun compatibility patch (v3)
+### Tulkun compatibility patch (v4)
 
 The pinned Tulkun revision has two update-path defects that affect this
 workload.
@@ -163,7 +163,7 @@ with:
 
 ```bash
 export JAVA_HOME_TULKUN=/usr/lib/jvm/java-8-openjdk-amd64
-bash build_tulkun_compat.sh
+bash patch_tulkun_v4_local.sh
 ```
 
 This avoids rebuilding APKeep and Flash when only Tulkun's compatibility
