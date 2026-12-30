@@ -245,5 +245,40 @@ class FatTreeRQ2Test(unittest.TestCase):
         self.assertTrue(any(row["safe_source_count"] > 0 for row in run[1:]))
 
 
+    def test_packed_fec_and_successor_indexes_round_trip(self):
+        from fec import PackedFEC, PackedSuccessorIndex
+
+        mapping = {
+            (1, 2): (1 << 0) | (1 << 7) | (1 << 12),
+            (3, 4): (1 << 2) | (1 << 11),
+        }
+        packed = PackedFEC.from_mapping(mapping, 13)
+        self.assertEqual(dict(packed.items()), mapping)
+        self.assertEqual(sum(mask.bit_count() for mask in packed.values()), 5)
+        self.assertLess(
+            packed.storage_bytes,
+            sum(
+                __import__("sys").getsizeof(key)
+                + __import__("sys").getsizeof(mask)
+                for key, mask in mapping.items()
+            ) + __import__("sys").getsizeof(mapping),
+        )
+
+        successors = {1: (1 << 0) | (1 << 4), 5: (1 << 2) | (1 << 12)}
+        index = PackedSuccessorIndex.from_mapping(successors, 13)
+        self.assertEqual(dict(index.items()), successors)
+        self.assertEqual(index.get(1), successors[1])
+        self.assertEqual(index.get(9), 0)
+        self.assertIn(5, index)
+        inserted = index.insert_class_bit(4, 14)
+        self.assertEqual(
+            dict(inserted.items()),
+            {1: (1 << 0) | (1 << 5), 5: (1 << 2) | (1 << 13)},
+        )
+        deleted = inserted.delete_class_bit(4, 13)
+        self.assertEqual(dict(deleted.items()), successors)
+
+
+
 if __name__ == "__main__":
     unittest.main()
