@@ -44,7 +44,7 @@ java -version
 echo "=== Maven ==="
 mvn -version
 
-rm -f "$MARKER"
+rm -f "$MARKER" "$VENDOR/Tulkun.jar" "$VENDOR/target/Tulkun.jar"
 source_backup="$(mktemp)"
 cp "$SOURCE" "$source_backup"
 restore_source() {
