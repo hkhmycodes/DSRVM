@@ -626,10 +626,9 @@ class BitSlicedFECModel:
             (targets[index], ports[index]) for index in range(len(targets))
         ]
         action_ids = {action: index for index, action in enumerate(action_table)}
-        updated_codes = (
-            bytearray(codes) if isinstance(codes, bytearray)
-            else array(codes.typecode, codes)
-        )
+        # The compact code vector is private to this device; update it in place
+        # rather than copying O(K) bytes for a small number of changed classes.
+        updated_codes = codes
         table_changed = False
         code_updates = {}
         for class_index, action in effective.items():
