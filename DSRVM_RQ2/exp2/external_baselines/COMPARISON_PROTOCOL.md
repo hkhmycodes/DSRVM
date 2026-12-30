@@ -77,8 +77,14 @@ been reviewed for the k=4 smoke run. The adapter unit tests can be run first:
 The adapter uses the pinned Flash InverseModel API. All insertions/deletions
 in an original DSRVM event batch are submitted through one miniBatch call. It
 then invokes Flash's native CE2D EarlyDetector on the devices touched by that
-batch, with its single-thread mode enabled. This is the native incremental
-detection timing reported as update-to-verdict.
+batch, with its single-thread mode enabled. A fresh detector is created for
+each RQ2 batch because the pinned detector's closed-device set is monotonic
+within an epoch. Untouched devices are seeded as already closed and touched
+devices are passed as newly closed. The pinned detector keeps that set private,
+so the adapter seeds it reflectively without modifying the vendored Flash
+source. This is an adapter to Flash's pinned epoch semantics, not an upstream
+command-line mode. The resulting native incremental detection timing is
+reported as update-to-verdict.
 
 Separately, the adapter runs a fresh predicate-labelled
 PropertyChecker.checkLoop traversal after each batch. This full-snapshot
