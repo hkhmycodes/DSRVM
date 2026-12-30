@@ -141,8 +141,11 @@ def run_dsrvm(workload_path: Path, *, k: int, seed: int, batch_size: int,
               fec_min_saving: float, timeout: int) -> dict[str, Any]:
     """Run the repository's actual harness on a protocol-specific workload."""
     out_dir.mkdir(parents=True, exist_ok=True)
+    dsrvm_python = Path(os.environ.get("PYTHON_DSRVM", sys.executable))
+    if not dsrvm_python.is_file():
+        raise FileNotFoundError(f"DSRVM Python interpreter not found: {dsrvm_python}")
     command = [
-        sys.executable, str(EXP2 / "run_rq2.py"),
+        str(dsrvm_python), str(EXP2 / "run_rq2.py"),
         "--k", str(k), "--seed", str(seed), "--batch-size", str(batch_size),
         "--workers", "1",
         "--engines", "incremental-safe-set", "incremental-fec",
