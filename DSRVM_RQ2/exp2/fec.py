@@ -122,7 +122,9 @@ def _uint_array(values):
 def _code_array(values, code_count):
     """Pack action IDs in one byte whenever the device has at most 256 actions."""
     if code_count <= 256:
-        return bytearray(values)
+        # array('I') exposes a raw byte buffer to bytearray(); iterate explicitly
+        # so one action ID becomes exactly one byte rather than four.
+        return bytearray(int(value) for value in values)
     return _uint_array(values)
 
 
