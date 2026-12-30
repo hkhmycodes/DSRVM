@@ -596,7 +596,7 @@ def markdown_summary(result: dict[str, Any]) -> str:
         "| Tool | Property | Update unit | Verdict scope |",
         "|---|---|---|---|",
         "| DSRVM | Loop + reachability | Atomic batch or one rule, matching each derived workload | Full per-class; endpoint reachability projected to edge switches |",
-        "| Flash | Loop | Atomic multi-rule batch | Boolean loop presence over predicate-labelled forwarding graph |",
+        "| Flash | Loop | Atomic multi-rule batch | Native EarlyDetector event detection plus full-snapshot boolean oracle |",
         "| Tulkun | Reachability | One rule; native modify for replacement | Ordered edge-pair queries, destination /24, shortest+2 path bound |",
         "| APKeep | Loop detection | Primitive one-rule events; replace split remove/add | Affected-update loop witnesses, not a full-state snapshot API |",
         "",
@@ -638,7 +638,7 @@ def markdown_summary(result: dict[str, Any]) -> str:
     lines += [
         "", "## Interpretation guardrails", "",
         "- Compare DSRVM atomic-batch measurements only with tools using the same batch boundary.",
-        "- Flash uses the pinned InverseModel miniBatch API and PropertyChecker.checkLoop; its output is a boolean verdict, not per-source witnesses.",
+        "- Flash uses InverseModel miniBatch and the native CE2D EarlyDetector. A separate PropertyChecker pass supplies the full-snapshot boolean oracle; its time is not counted as native early-detection latency.",
         "- Tulkun uses edge-to-edge destination-specific packet spaces and the upstream Planner's shortest+2 path query convention.",
         "- APKeep's public text interface lacks an atomic modify command. A replacement is two independently verified primitive operations.",
         "- Sampled RSS uses process-tree resident memory at 10 ms intervals and can miss shorter peaks.",
