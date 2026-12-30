@@ -58,8 +58,7 @@ echo "Building APKeep (upstream documents JDK 11 / Maven 3.9.x)..."
   trap - EXIT
 )
 
-# Allow validating APKeep independently before installing the JDKs required by
-# Flash and Tulkun. Invoke with: bash build_external_baselines.sh --apkeep-only
+# Allow validating APKeep independently before installing the JDK required by Flash. Invoke with: bash build_external_baselines.sh --apkeep-only
 if [[ "${1:-}" == "--apkeep-only" ]]; then
   echo "APKeep build completed. Flash and Tulkun were intentionally skipped."
   exit 0
@@ -172,27 +171,7 @@ PYFLASH
   fi
 )
 
-echo "Preparing Tulkun planner environment (Python 3.9+)..."
-(
-  if [[ -n "${JAVA_HOME_TULKUN:-}" ]]; then
-    [[ -x "$JAVA_HOME_TULKUN/bin/java" ]] || {
-      echo "Invalid JAVA_HOME_TULKUN: $JAVA_HOME_TULKUN" >&2
-      exit 1
-    }
-    export JAVA_HOME="$JAVA_HOME_TULKUN"
-    export PATH="$JAVA_HOME/bin:$PATH"
-  fi
-  show_java "Tulkun"
-  cd "$VENDOR/tulkun"
-  python3 -c 'import sys; assert sys.version_info >= (3, 9), "Tulkun planner requires Python 3.9+"'
-  python3 -m venv .venv
-  .venv/bin/python -m pip install --upgrade pip
-  .venv/bin/python -m pip install -r scripts/requirements.txt
-
-  bash "$HERE/patch_tulkun_v4_local.sh"
-)
-
 echo
-echo "Pinned verifier builds completed. Run the external-baseline smoke tests"
-echo "and inspect correctness validation before starting the full matrix."
-echo "See external_baselines/README.md for versions, launch points, and caveats."
+echo "Active APKeep and Flash baseline builds completed."
+echo "Tulkun is excluded from the active baseline set; its diagnostic source patch and"
+echo "smoke-test artifacts are retained under external_baselines/ and output/."
