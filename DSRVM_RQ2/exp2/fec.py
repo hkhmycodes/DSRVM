@@ -287,6 +287,32 @@ class PackedSuccessorIndex:
                 left += 1
                 right += 1
 
+    def replace_class_targets(self, replacements):
+        """Move selected class bits between successor rows without rebuilding per class."""
+        if not replacements:
+            return self
+        remapped = dict(self.items())
+        changed = False
+        for class_index, (old_target, new_target) in replacements.items():
+            if old_target == new_target:
+                continue
+            if class_index < 0 or class_index >= self.nbits:
+                raise IndexError(f"class index out of range: {class_index}")
+            bit = 1 << class_index
+            old_mask = remapped.get(old_target, 0)
+            if not old_mask & bit:
+                raise AssertionError(
+                    f"successor index has no edge {old_target} for class {class_index}"
+                )
+            old_mask &= ~bit
+            if old_mask:
+                remapped[old_target] = old_mask
+            else:
+                remapped.pop(old_target, None)
+            remapped[new_target] = remapped.get(new_target, 0) | bit
+            changed = True
+        return type(self).from_mapping(remapped, self.nbits) if changed else self
+
     def expand_classes(self, starts, lengths, new_count):
         remapped = {
             target: _expand_class_mask(mask, starts, lengths)
@@ -294,9 +320,9 @@ class PackedSuccessorIndex:
         }
         return type(self).from_mapping(remapped, new_count)
 
-    def collapse_classes(self, group_masks, new_count):
+    def collapse_classes(self, old_to_new, new_count):
         remapped = {
-            target: _collapse_class_mask(mask, group_masks)
+            target: _collapse_class_mask(mask, old_to_new)
             for target, mask in self.items()
         }
         return type(self).from_mapping(remapped, new_count)
@@ -351,12 +377,40 @@ def _expand_class_mask(mask, starts, lengths):
     return expanded
 
 
-def _collapse_class_mask(mask, group_masks):
-    """OR old class bits into the new class formed by each group."""
+def _collapse_class_map(groups, old_count):
+    """Build one old-class to new-class map for a batched partition collapse."""
+    old_to_new = [0] * old_count
+    for new_index, (first, past_last) in enumerate(groups):
+        for old_index in range(first, past_last):
+            old_to_new[old_index] = new_index
+    return old_to_new
+
+
+def _collapse_class_mask(mask, old_to_new):
+    """Collapse set bits by visiting memberships, not every possible new class."""
     collapsed = 0
-    for new_index, old_group_mask in enumerate(group_masks):
-        if mask & old_group_mask:
-            collapsed |= 1 << new_index
+    while mask:
+        bit = mask & -mask
+        old_index = bit.bit_length() - 1
+        collapsed |= 1 << old_to_new[old_index]
+        mask ^= bit
+    return collapsed
+
+
+def _expand_codes(codes, lengths):
+    """Expand action IDs with native slice repetition instead of a Python generator."""
+    expanded = bytearray() if isinstance(codes, bytearray) else array(codes.typecode)
+    for old_index, count in enumerate(lengths):
+        if count:
+            expanded.extend(codes[old_index:old_index + 1] * count)
+    return expanded
+
+
+def _collapse_codes(codes, groups):
+    """Keep one action ID per merged group using compact native-array slices."""
+    collapsed = bytearray() if isinstance(codes, bytearray) else array(codes.typecode)
+    for first, _past_last in groups:
+        collapsed.extend(codes[first:first + 1])
     return collapsed
 
 
@@ -509,6 +563,92 @@ class BitSlicedFECModel:
         action_id = codes[class_index]
         return targets[action_id], ports[action_id]
 
+    def _replace_device_classes(self, device, action_updates):
+        """Update only selected class memberships/codes for one device.
+
+        The representation type is kept stable during ordinary rule updates.
+        This avoids expanding all K actions and re-running representation
+        selection when only a small subset of classes has changed.
+        """
+        if not action_updates:
+            return {}
+
+        fec = self.fecs[device]
+        if fec is not None:
+            requested_mask = 0
+            for class_index in action_updates:
+                requested_mask |= 1 << class_index
+
+            old_actions = {}
+            for action, mask in fec.items():
+                hits = mask & requested_mask
+                while hits:
+                    bit = hits & -hits
+                    old_actions[bit.bit_length() - 1] = action
+                    hits ^= bit
+
+            effective = {
+                index: action for index, action in action_updates.items()
+                if old_actions.get(index) != action
+            }
+            if not effective:
+                return {}
+
+            changed_mask = 0
+            for class_index in effective:
+                changed_mask |= 1 << class_index
+            remapped = {}
+            for action, mask in fec.items():
+                remaining = mask & ~changed_mask
+                if remaining:
+                    remapped[action] = remaining
+            for class_index, action in effective.items():
+                remapped[action] = remapped.get(action, 0) | (1 << class_index)
+
+            self.fecs[device] = PackedFEC.from_mapping(
+                remapped, self.classes_count
+            )
+            return {index: old_actions[index] for index in effective}
+
+        targets, ports, codes = self.fallback[device]
+        old_actions = {
+            index: (targets[codes[index]], ports[codes[index]])
+            for index in action_updates
+        }
+        effective = {
+            index: action for index, action in action_updates.items()
+            if old_actions[index] != action
+        }
+        if not effective:
+            return {}
+
+        action_table = [
+            (targets[index], ports[index]) for index in range(len(targets))
+        ]
+        action_ids = {action: index for index, action in enumerate(action_table)}
+        updated_codes = (
+            bytearray(codes) if isinstance(codes, bytearray)
+            else array(codes.typecode, codes)
+        )
+        table_changed = False
+        for class_index, action in effective.items():
+            action_id = action_ids.get(action)
+            if action_id is None:
+                action_id = len(action_table)
+                action_ids[action] = action_id
+                action_table.append(action)
+                table_changed = True
+            updated_codes[class_index] = action_id
+
+        if table_changed:
+            targets = _uint_array(action[0] for action in action_table)
+            ports = _uint_array(action[1] for action in action_table)
+        if isinstance(updated_codes, bytearray) and len(action_table) > 256:
+            updated_codes = _code_array(updated_codes, len(action_table))
+
+        self.fallback[device] = (targets, ports, updated_codes)
+        return {index: old_actions[index] for index in effective}
+
     def _device_successor_masks(self, device):
         """Build one device's successor-to-class index from its action storage."""
         fec = self.fecs[device]
@@ -600,15 +740,7 @@ class BitSlicedFECModel:
                 new_fallback.append(None)
             else:
                 targets, ports, codes = fallback
-                values = (
-                    codes[old_index]
-                    for old_index, count in enumerate(lengths)
-                    for _ in range(count)
-                )
-                expanded = (
-                    bytearray(values) if isinstance(codes, bytearray)
-                    else array(codes.typecode, values)
-                )
+                expanded = _expand_codes(codes, lengths)
                 new_fecs.append(None)
                 new_fallback.append((targets, ports, expanded))
 
@@ -863,60 +995,69 @@ class BitSlicedFECModel:
             first = bisect_left(old_boundaries, start)
             past_last = bisect_left(old_boundaries, end)
             groups.append((first, past_last))
-        group_masks = [
-            ((1 << (past_last - first)) - 1) << first
-            for first, past_last in groups
-        ]
+        old_count = len(old_boundaries) - 1
+        old_to_new = _collapse_class_map(groups, old_count)
         new_count = len(groups)
 
         new_fecs, new_fallback = [], []
         for device, fec in enumerate(self.fecs):
-            actions = self._device_actions(device)
-            for first, past_last in groups:
-                expected = actions[first]
-                if any(actions[index] != expected
-                       for index in range(first + 1, past_last)):
-                    raise AssertionError(
-                        f"cannot merge boundaries {removed}: actions differ at "
-                        f"{self.names[device]}"
-                    )
-
             if fec is None:
                 targets, ports, codes = self.fallback[device]
-                values = (codes[first] for first, _past_last in groups)
-                collapsed = (
-                    bytearray(values) if isinstance(codes, bytearray)
-                    else array(codes.typecode, values)
-                )
+                for first, past_last in groups:
+                    if past_last - first <= 1:
+                        continue
+                    expected = codes[first]
+                    if any(codes[index] != expected
+                           for index in range(first + 1, past_last)):
+                        raise AssertionError(
+                            f"cannot merge boundaries {removed}: actions differ at "
+                            f"{self.names[device]}"
+                        )
+                collapsed = _collapse_codes(codes, groups)
                 new_fecs.append(None)
                 new_fallback.append((targets, ports, collapsed))
             else:
-                remapped = {
-                    action: _collapse_class_mask(mask, group_masks)
-                    for action, mask in fec.items()
-                }
+                fec_items = list(fec.items())
+                for first, past_last in groups:
+                    if past_last - first <= 1:
+                        continue
+                    group_mask = ((1 << (past_last - first)) - 1) << first
+                    if not any(
+                        (mask & group_mask) == group_mask
+                        for _action, mask in fec_items
+                    ):
+                        raise AssertionError(
+                            f"cannot merge boundaries {removed}: actions differ at "
+                            f"{self.names[device]}"
+                        )
+                remapped = {}
+                for action, mask in fec_items:
+                    collapsed = _collapse_class_mask(mask, old_to_new)
+                    if collapsed:
+                        remapped[action] = collapsed
                 new_fecs.append(PackedFEC.from_mapping(remapped, new_count))
                 new_fallback.append(None)
 
         self.fecs, self.fallback = new_fecs, new_fallback
         self.successor_masks = [
-            row.collapse_classes(group_masks, new_count)
+            row.collapse_classes(old_to_new, new_count)
             for row in self.successor_masks
         ]
         if self.loop_cache is not None:
             self.loop_cache = [
-                _collapse_class_mask(mask, group_masks)
+                _collapse_class_mask(mask, old_to_new)
                 for mask in self.loop_cache
             ]
         if self.reach_cache is not None:
             self.reach_cache = [
                 {
-                    destination: _collapse_class_mask(mask, group_masks)
+                    destination: _collapse_class_mask(mask, old_to_new)
                     for destination, mask in row.items()
                 }
                 for row in self.reach_cache
             ]
         self.boundaries = new_boundaries
+        return old_to_new
 
     def _delete_boundary(self, boundary):
         # Retained for single-boundary callers; update batches use _delete_boundaries.
@@ -982,20 +1123,24 @@ class BitSlicedFECModel:
             updates_by_device[device] = sorted(indices)
 
         for device, indices in updates_by_device.items():
-            # Reuse unchanged class actions from the existing representation and
-            # resolve only the edited intervals. Rebuilding one device's compact
-            # representation lets it switch between FEC and action-ID storage.
-            actions = self._device_actions(device)
-            for class_index in indices:
-                actions[class_index] = self._action(
-                    device, self.boundaries[class_index]
+            # Resolve only edited intervals. FEC masks/fallback codes and the
+            # successor projection are updated by moving the corresponding bits.
+            action_updates = {
+                class_index: self._action(device, self.boundaries[class_index])
+                for class_index in indices
+            }
+            old_actions = self._replace_device_classes(device, action_updates)
+            if not old_actions:
+                continue
+            target_updates = {
+                class_index: (old_action[0], action_updates[class_index][0])
+                for class_index, old_action in old_actions.items()
+                if old_action[0] != action_updates[class_index][0]
+            }
+            if target_updates:
+                self.successor_masks[device] = (
+                    self.successor_masks[device].replace_class_targets(target_updates)
                 )
-            self.fecs[device], self.fallback[device] = (
-                self._make_device_representation(actions)
-            )
-            self.successor_masks[device] = PackedSuccessorIndex.from_mapping(
-                self._device_successor_masks(device), self.classes_count
-            )
 
         new_edges = self.successor_masks
         full = (1 << self.classes_count) - 1
@@ -1023,26 +1168,15 @@ class BitSlicedFECModel:
             and 0 < bisect_left(self.boundaries, boundary) < len(self.boundaries) - 1
         )
         if obsolete:
-            removed_set = set(obsolete)
-            remaining = [b for b in self.boundaries if b not in removed_set]
-            groups = []
-            for start, end in zip(remaining, remaining[1:]):
-                first = bisect_left(self.boundaries, start)
-                past_last = bisect_left(self.boundaries, end)
-                groups.append((first, past_last))
-            group_masks = [
-                ((1 << (past_last - first)) - 1) << first
-                for first, past_last in groups
-            ]
-            changed_masks = [
-                _collapse_class_mask(mask, group_masks) for mask in changed_masks
-            ]
-            safe_masks = [
-                _collapse_class_mask(mask, group_masks) for mask in safe_masks
-            ]
             for boundary in obsolete:
                 self.endpoint_users.pop(boundary, None)
-            self._delete_boundaries(obsolete)
+            old_to_new = self._delete_boundaries(obsolete)
+            changed_masks = [
+                _collapse_class_mask(mask, old_to_new) for mask in changed_masks
+            ]
+            safe_masks = [
+                _collapse_class_mask(mask, old_to_new) for mask in safe_masks
+            ]
         self.last_safe_masks = safe_masks
         self.last_update_audit = self._update_audit(changed_masks, safe_masks)
 
