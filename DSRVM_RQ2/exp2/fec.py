@@ -349,7 +349,7 @@ class BitSlicedFECModel:
         return self.links.get((device, port), self.sink), port
 
     def _make_device_representation(self, actions):
-        """Choose FEC masks or a compact action-ID vector for one device.
+        """Choose packed FEC masks or a compact action-ID vector for one device.
 
         Build the action-ID alternative and integer group masks in one pass,
         then estimate the FEC payload before allocating FECMask wrappers and
