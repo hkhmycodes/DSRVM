@@ -9,6 +9,7 @@ on:
   pull_request:
     branches:
       - main
+      - perf/rq2-fec-cached-successors
 
 jobs:
   rq2-tests:
