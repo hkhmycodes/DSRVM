@@ -424,16 +424,7 @@ def run_apkeep(workload: dict[str, Any], *, out_dir: Path, warmups: int,
         "initial_install_total_ms": summarize([
             r["parsed"]["total_ms"][0] for r in reps]),
         "events": event_summary,
-        "final_snapshot_sweep_seconds": summarize([
-            r["final_snapshot_sweep_time_ns"] / 1e9 for r in reps
-            if r["final_snapshot_sweep_time_ns"] is not None
-        ]) if any(r["final_snapshot_sweep_time_ns"] is not None for r in reps) else None,
-        "wall_seconds": summarize([
-            r["wall_seconds_excluding_final_snapshot_sweep"] for r in reps
-        ]),
-        "wall_seconds_including_final_snapshot": summarize([
-            r["wall_seconds"] for r in reps
-        ]),
+        "wall_seconds": summarize([r["wall_seconds"] for r in reps]),
         "peak_rss_mib_sampled": summarize([r["peak_rss_kib"] / 1024 for r in reps]),
         "raw_repetitions": reps,
     }
@@ -765,7 +756,16 @@ def run_tulkun(workload: dict[str, Any], *, out_dir: Path, warmups: int,
         ],
         "final_state_snapshot": final_state_snapshot,
         "time_summaries": [r["time_summaries"] for r in reps],
-        "wall_seconds": summarize([r["wall_seconds"] for r in reps]),
+        "final_snapshot_sweep_seconds": summarize([
+            r["final_snapshot_sweep_time_ns"] / 1e9 for r in reps
+            if r["final_snapshot_sweep_time_ns"] is not None
+        ]) if any(r["final_snapshot_sweep_time_ns"] is not None for r in reps) else None,
+        "wall_seconds": summarize([
+            r["wall_seconds_excluding_final_snapshot_sweep"] for r in reps
+        ]),
+        "wall_seconds_including_final_snapshot": summarize([
+            r["wall_seconds"] for r in reps
+        ]),
         "peak_rss_mib_sampled": summarize([r["peak_rss_kib"] / 1024 for r in reps]),
         "raw_repetitions": reps,
     }
