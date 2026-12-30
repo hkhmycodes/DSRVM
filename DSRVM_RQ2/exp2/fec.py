@@ -643,7 +643,14 @@ class BitSlicedFECModel:
         if table_changed:
             targets = _uint_array(action[0] for action in action_table)
             ports = _uint_array(action[1] for action in action_table)
-        if isinstance(updated_codes, bytearray) and len(action_table) > 256:
+        promote_codes = (
+            isinstance(updated_codes, bytearray) and len(action_table) > 256
+        )
+        if isinstance(updated_codes, array) and code_updates:
+            maximum_code = max(code_updates.values())
+            type_limit = (1 << (8 * updated_codes.itemsize)) - 1
+            promote_codes = promote_codes or maximum_code > type_limit
+        if promote_codes:
             promoted = list(updated_codes)
             for class_index, action_id in code_updates.items():
                 promoted[class_index] = action_id
