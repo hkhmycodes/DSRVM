@@ -873,7 +873,7 @@ def markdown_summary(result: dict[str, Any]) -> str:
         "| Tulkun | Reachability | One rule; replacement split into delete then insert | Ordered edge-pair queries, destination /24, shortest+2 path bound |",
         "| APKeep | Loop detection | Primitive one-rule events; replace split remove/add | Affected-update loop witnesses, not a full-state snapshot API |",
         "",
-        "APKeep witness counts are reported separately and are not used for full-snapshot equality or a direct speed ranking. Tulkun's timing includes its distributed single-machine simulation; it is not treated as a centralized verifier-only latency.",
+        "APKeep witness counts are reported separately and are not used for full-snapshot equality or a direct speed ranking. Tulkun's timing includes its distributed single-machine simulation; it is not treated as a centralized verifier-only latency. The reported Tulkun wall time excludes its read-only final-result sweep, whose duration and raw inclusive wall time are retained separately.",
         "", "## Correctness checks", "",
     ]
     for name, checks in result.get("validation", {}).items():
@@ -926,7 +926,14 @@ def markdown_summary(result: dict[str, Any]) -> str:
                 f"{row['early_loop_detected']} |"
             )
     if "tulkun" in result.get("baselines", {}):
+        tulkun = result["baselines"]["tulkun"]
+        sweep = tulkun.get("final_snapshot_sweep_seconds") or {}
+        raw_wall = tulkun.get("wall_seconds_including_final_snapshot") or {}
         lines += [
+            "",
+            f"- Tulkun read-only final-snapshot sweep median: {sweep.get('median')} s "
+            f"(excluded from reported wall time; raw wall time including sweep: "
+            f"{raw_wall.get('median')} s).",
             "", "## Tulkun native update-task metrics", "",
             "| Primitive event | Median task time (ms) | P95 (ms) |",
             "|---:|---:|---:|",
