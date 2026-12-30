@@ -139,7 +139,10 @@ Use JDK 17 and Maven 3.8 or newer. The commands below use the installed JDK and 
 
 The artifact also writes figures under its own `output/` folder. Preserve the raw timing output and note whether it covers one verifier partition or the whole network.
 
-### Tulkun for Track A
+### Archived Tulkun Track A artifact notes (not an active baseline)
+
+This section preserves instructions for the earlier standalone Track A artifact experiment. Tulkun is not part of the current active external-baseline setup or comparison runner; the active setup script does not clone it.
+
 
 Use JDK 8 for the simulator, Python 3.9 or later for the planner, and Maven 3.9 or later if building from source. The build tool itself may require a newer Java runtime. Use the packaged JAR for a first native run if it is available in the checkout. The planner builds the DPVNet model for Internet2. [Tulkun artifact instructions](https://github.com/sngroup-xmu/ddpv-public)
 
@@ -159,7 +162,7 @@ If using the checked-in JAR, omit `mvn package` and substitute `Tulkun-1.0.0.jar
 
 ## 3. Compare matching runs
 
-Use the same canonical workload JSON for all tools on each track. For Flash, supply the matching topology, prefix updates, and verification query through the artifact's dataset or input interface. For Tulkun, provide the matching topology, forwarding tables, packet-space input, and reachability requirements under its dataset configuration. Use the common set of participating endpoint devices and packet classes for all comparisons. If a tool evaluates only ToR pairs or emits only aggregate timing, record the subset or the unavailable verdict metric.
+Use the same canonical workload JSON for all tools on each track. For Flash, supply the matching topology, prefix updates, and verification query through the artifact's dataset or input interface. For the active external comparison, provide the matching topology, packet-space input, and verification scope for each supported tool. Use the common set of participating endpoint devices and packet classes where the tool exposes equivalent semantics. Record any reduced query scope or unavailable verdict metric. The archived Tulkun artifacts are not included in the current comparisons.
 
 For verdict comparison, export the baseline observations to JSON with a `tool`, the same `track`, the SHA-256 of the common workload bytes as `workload_sha256`, and `verdicts`. For each initial or post-update snapshot, use one array of disjoint ranges that together cover IPv4 from 0 to 4294967296. Each range contains integer `start`, integer `end_exclusive`, and sorted `observations`. Reachability observations are sorted pairs of source and destination names. Loop observations are sorted source names whose forwarding enters a loop. Merge adjacent ranges with equal observations. The comparator expects this common format. Native logs need a dataset-specific export or manual conversion for small cases.
 
@@ -174,7 +177,7 @@ Record each tool's version and commit, topology and rule counts, event count, CP
 
 | Metric | Measurement |
 | --- | --- |
-| Model construction | Start after parsing. Include DSRVM packet classes or Tulkun planning time in model cost. |
+| Model construction | Start after parsing. Include DSRVM packet classes in model cost. Historical Tulkun planning time is excluded from the active comparison. |
 | Initial snapshot verification | Start at model completion and end when the required observations are available. |
 | Update-to-verdict latency | Start on delivery of an update to the tool and end at its verdict. Use matching event or batch boundaries. Report median, p95 and p99. |
 | Memory | Use peak RSS across the same process boundary. DSRVM reports peak RSS for its Python process, including warmups, parsed input, and retained results. For a tool with multiple processes, use the same accounting method. |
