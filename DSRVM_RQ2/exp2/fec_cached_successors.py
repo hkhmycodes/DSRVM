@@ -555,6 +555,7 @@ class BitSlicedFECModel:
         """Discard diagnostic inputs when an audit-free benchmark is requested."""
         self._pending_update_audit = None
         self.last_update_audit = self._empty_audit()
+        self.last_safe_masks = [0] * len(self.names)
 
     def _update_audit(self, changed_masks, safe_masks):
         changed_classes = 0
@@ -630,7 +631,7 @@ class BitSlicedFECModel:
             ]
         self.boundaries.pop(index)
 
-    def apply_batch(self, updates):
+    def apply_batch(self, updates, *, collect_audit=True):
         if not updates:
             self.last_safe_masks = [0] * len(self.names)
             self.last_update_audit = self._empty_audit()
@@ -732,9 +733,13 @@ class BitSlicedFECModel:
                     ]
                 self._delete_boundary(boundary)
 
-        self.last_safe_masks = safe_masks
         self.last_update_audit = self._empty_audit()
-        self._pending_update_audit = (changed_masks, safe_masks)
+        if collect_audit:
+            self.last_safe_masks = safe_masks
+            self._pending_update_audit = (changed_masks, safe_masks)
+        else:
+            self.last_safe_masks = [0] * len(self.names)
+            self._pending_update_audit = None
 
     def apply(self, update):
         self.apply_batch([update])
