@@ -58,7 +58,7 @@ For example, on an Ubuntu VM the paths may be under `/usr/lib/jvm/`; verify the 
 The APKeep build helper applies two local build-only compatibility settings: its POM's `JDD` artifact spelling is changed to Maven Central's lowercase `jdd`, and its unspecified compiler defaults are overridden to Java 8 source/target so the pinned source builds on JDK 11. Both are applied only during the local build; the original POM is restored even if Maven fails, and no upstream source file is changed. Preserve the original pinned commit in your experiment records.
 
 
-### Tulkun compatibility patch (v2)
+### Tulkun compatibility patch (v3)
 
 The pinned Tulkun revision has two update-path defects that affect this
 workload.
@@ -68,40 +68,46 @@ First, asynchronous propagation can throw a `NullPointerException` when
 collection. Its thread-pool wrapper can still return a successful process exit
 code, so exit status alone is not a valid completion check.
 
-Second, a source audit found that the prefix index in `Trie` is
-append-only in the pinned source: `Trie.addAndGetAllOverlappingWith()`
-records inserted rules, but `Device.identifyChangesDelete()` does not remove
-them from the trie. A later insert for the same prefix can therefore consult
-stale deleted rules. The v2 patch adds trie removal on deletion as a
-defensive correction. However, the first smoke run using v2 produced the
-same 14 last-emitted pair-result discrepancies as v1, so this patch has not
-yet been demonstrated to resolve the observed discrepancy.
+Second, a source audit found that the prefix index in `Trie` is append-only
+in the pinned source: `Trie.addAndGetAllOverlappingWith()` records inserted
+rules, but `Device.identifyChangesDelete()` does not remove them from the trie.
+A later insert for the same prefix can therefore consult stale deleted rules.
+The v2 patch added trie removal on deletion as a defensive correction, but
+the v2 smoke run still showed 14 discrepancies in the merged last-emitted
+incremental log. That result did not establish whether the live final state
+was wrong, because Tulkun does not re-emit every invariant after every update.
 
 DSRVM carries the combined patch
-`patches/tulkun-compatibility-v2.patch`. It guards the nullable CIB
-collection and adds prefix-trie removal on deletion. The build helper applies
-the patch only while Maven packages Tulkun, then restores the original
-`Node.java`, `Device.java`, and `Trie.java` byte-for-byte. The vendor
-checkout remains at the pinned upstream commit. A patch marker containing
-the upstream revision and patch SHA-256 is written under
-`vendor/tulkun/target/`; the comparison runner refuses to run Tulkun if
-that marker does not match the checked-in patch.
+`patches/tulkun-compatibility-v3.patch`. It retains the null-CIB guard and
+prefix-trie removal, and adds a read-only final-result sweep to the pinned
+incremental evaluator. After the last primitive update, the patched
+`SimulationRunner` calls `Node.showResult()` for every verifier node between
+the markers `DSRVM_FINAL_INCREMENTAL_SNAPSHOT_BEGIN` and
+`DSRVM_FINAL_INCREMENTAL_SNAPSHOT_END`. The runner parses only the results
+inside this bracket, so all live incremental verdicts come from one coherent
+in-memory state after the final event. The read-only sweep does not modify
+forwarding state and is excluded from per-update timing.
 
-A further validation detail matters: Tulkun's incremental evaluator emits
-the initial invariant results and then emits only results affected by each
-update. Thus, taking the last emitted result for each pair across the whole
-log can combine observations from different update positions; it is not
-necessarily a coherent final-state snapshot. The runner now exports the
-derived final FIB to `rule_final/` and launches a separate `BurstEvaluator`
-(`bs`) check over that FIB. This static check re-evaluates all endpoint
-pairs from a clean verifier state and is the authoritative final-FIB
-correctness comparison. Its runtime is recorded as a correctness diagnostic,
-not included in the incremental performance measurements.
+The exporter also writes the derived final FIB to `rule_final/`. After the
+incremental experiment, the runner launches a separate `BurstEvaluator`
+(`bs`) check over that FIB. This second check validates the final FIB
+translation from a clean verifier state. Both the live incremental final
+snapshot and the static final-FIB check must agree with DSRVM for a full
+correctness pass; the static run's runtime is diagnostic only.
+
+The v3 build helper applies the combined patch only while Maven packages
+Tulkun, then restores the original `Node.java`, `Device.java`, `Trie.java`,
+`SimulationRunner.java`, and `IncrementalEvaluator.java` byte-for-byte.
+The vendor checkout remains at the pinned upstream commit. A patch marker
+containing the upstream revision and patch SHA-256 is written under
+`vendor/tulkun/target/`; the comparison runner refuses to use a JAR whose
+marker does not match the checked-in patch.
 
 This is an explicitly documented local compatibility build, not an upstream
 Tulkun release or an unmodified-upstream measurement. Preserve the patch file,
 its SHA-256, the upstream pin, and the generated JAR build environment with
 any results used in a paper.
+
 
 ### Tulkun repeated-modify and DROP representation workarounds
 
