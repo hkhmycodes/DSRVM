@@ -84,7 +84,7 @@ Run one tool at a time during initial debugging, for example:
 Do not start the full matrix until all tool statuses and semantic checks have
 been reviewed for the k=4 smoke run. The adapter unit tests can be run first:
 
-    python3 -m unittest external_baselines.test_exporters
+    python3 -m unittest external_baselines.test_exporters external_baselines.test_tulkun_snapshot
 
 ## 3. Update protocols and comparability
 
