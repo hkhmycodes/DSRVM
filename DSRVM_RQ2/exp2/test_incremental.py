@@ -6,7 +6,8 @@ import unittest
 
 from benchmark import build_model, prepare, run_once
 from incremental import CumulativeModel
-from fec import BitSlicedFECModel
+from fec import BitSlicedFECModel, PackedSuccessorIndex
+from fec_cached_successors import BitSlicedFECModel as CachedSuccessorFECModel
 
 
 def make_rule(rule_id, device, prefix, out):
@@ -128,6 +129,107 @@ class CumulativeVerificationTest(unittest.TestCase):
                         updates.append({"op": operation, "rule": random_rule(rule_id)})
                         active.add(rule_id)
                 self.assert_matches_rebuild(example(initial, updates))
+
+    def test_fec_policy_threshold_preserves_semantics(self):
+        workload = example([
+            make_rule(0, "A", "0.0.0.0/0", "ab"),
+            make_rule(1, "B", "0.0.0.0/0", "bc"),
+            make_rule(2, "C", "0.0.0.0/0", "ca"),
+            make_rule(3, "A", "128.0.0.0/1", "ac"),
+            make_rule(4, "B", "64.0.0.0/2", None),
+        ], [])
+        names, _ports, links, initial, _updates = prepare(workload)
+        models = [
+            BitSlicedFECModel(names, links, initial, names, fec_min_saving=value)
+            for value in (0.0, 0.20, 0.40, 1.0)
+        ]
+        reference = models[0]
+        group_counts = [
+            model.fec_statistics()["fec_group_count"] for model in models
+        ]
+        fallback_counts = [
+            model.fec_statistics()["fec_fallback_device_count"] for model in models
+        ]
+        self.assertEqual(group_counts, sorted(group_counts, reverse=True))
+        self.assertEqual(fallback_counts, sorted(fallback_counts))
+        for model in models[1:]:
+            self.assertEqual(model.boundaries, reference.boundaries)
+            for class_index in range(model.classes_count):
+                self.assertEqual(model.actions_at(class_index),
+                                 reference.actions_at(class_index))
+            for track in ("reach", "loop"):
+                self.assertEqual(model.verdict(track), reference.verdict(track))
+        self.assertEqual(
+            models[-1].fec_statistics()["fec_fallback_device_count"], len(names)
+        )
+
+    def test_packed_successor_merge_matches_dictionary_union(self):
+        old = PackedSuccessorIndex.from_mapping({1: 0b0011, 4: 0b1100, 9: 0b0101}, 4)
+        new = PackedSuccessorIndex.from_mapping({2: 0b0001, 4: 0b1010, 8: 0b1000}, 4)
+        merged = list(old.iter_merged(new))
+        self.assertEqual(
+            merged,
+            [
+                (1, 0b0011, 0),
+                (2, 0, 0b0001),
+                (4, 0b1100, 0b1010),
+                (8, 0, 0b1000),
+                (9, 0b0101, 0),
+            ],
+        )
+        common = 0
+        for _target, old_mask, new_mask in merged:
+            common |= old_mask & new_mask
+        self.assertEqual(common, 0b1000)
+
+        moved = old.replace_class_targets({0: (1, 4)})
+        self.assertEqual(
+            dict(moved.items()),
+            {1: 0b0010, 4: 0b1101, 9: 0b0101},
+        )
+        self.assertIs(old.replace_class_targets({0: (1, 1)}), old)
+
+    def test_atomic_batch_matches_rebuild_after_multiple_partition_changes(self):
+        initial = [
+            make_rule(0, "A", "0.0.0.0/0", "ab"),
+            make_rule(1, "B", "0.0.0.0/0", "bc"),
+            make_rule(2, "C", "0.0.0.0/0", "ca"),
+        ]
+        updates = [
+            {"op": "add", "rule": make_rule(3, "A", "0.0.0.0/2", "ac")},
+            {"op": "add", "rule": make_rule(4, "B", "128.0.0.0/2", None)},
+            {"op": "add", "rule": make_rule(5, "C", "192.0.0.0/3", "ca")},
+        ]
+        prepared = prepare(example(initial, updates))
+        names, _ports, links, starting_rules, parsed_updates = prepared
+        fec = BitSlicedFECModel(names, links, starting_rules, names)
+        cached = CachedSuccessorFECModel(names, links, starting_rules, names)
+        cumulative = CumulativeModel(names, links, starting_rules)
+        fec.apply_batch(parsed_updates)
+        cached.apply_batch(parsed_updates)
+        cumulative.apply_batch(parsed_updates)
+        self.assertEqual(fec.boundaries, cumulative.boundaries)
+        for class_index, packet_class in enumerate(cumulative.classes):
+            self.assertEqual(fec.actions_at(class_index), packet_class.actions)
+            self.assertEqual(cached.actions_at(class_index), packet_class.actions)
+        for track in ("reach", "loop"):
+            expected = cumulative.verdict(track)
+            self.assertEqual(fec.verdict(track), expected)
+            self.assertEqual(cached.verdict(track), expected)
+
+        # Remove several prefixes in one atomic batch to exercise batched merges.
+        removals = [("remove", 3, None), ("remove", 4, None), ("remove", 5, None)]
+        fec.apply_batch(removals)
+        cached.apply_batch(removals)
+        cumulative.apply_batch(removals)
+        self.assertEqual(fec.boundaries, cumulative.boundaries)
+        for class_index, packet_class in enumerate(cumulative.classes):
+            self.assertEqual(fec.actions_at(class_index), packet_class.actions)
+            self.assertEqual(cached.actions_at(class_index), packet_class.actions)
+        for track in ("reach", "loop"):
+            expected = cumulative.verdict(track)
+            self.assertEqual(fec.verdict(track), expected)
+            self.assertEqual(cached.verdict(track), expected)
 
     def test_verdicts_do_not_share_mutable_observations(self):
         workload = example([make_rule(0, "A", "0.0.0.0/0", "ab")], [])
