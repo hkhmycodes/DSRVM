@@ -510,6 +510,7 @@ def run_tulkun(workload: dict[str, Any], *, out_dir: Path, warmups: int,
         "planner_endpoint_pair_queries": query_count,
         "per_repeat_pair_result_count": [r["pair_result_count"] for r in reps],
         "pair_results_stable_across_repeats": stable,
+        "configuration_path": str(config_dir),
         "final_pair_results": canonical,
         "time_summaries": [r["time_summaries"] for r in reps],
         "wall_seconds": summarize([r["wall_seconds"] for r in reps]),
@@ -711,8 +712,7 @@ def main() -> int:
         result["validation"]["tulkun-vs-dsrvm"] = validate_tulkun(
             tulkun, dsrvm, atomic["destination_edges"])
         result["artifacts"]["per_rule_workload"] = str(rule_path)
-        result["artifacts"]["tulkun_config"] = str(
-            EXP2 / "vendor" / "tulkun" / "config" / f"dsrvm_rq2_{tulkun_dir.name}")
+        result["artifacts"]["tulkun_config"] = tulkun["configuration_path"]
 
     if "apkeep" in args.tools:
         ap_wl = apkeep_workload(atomic)
