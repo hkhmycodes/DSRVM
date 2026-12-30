@@ -424,7 +424,16 @@ def run_apkeep(workload: dict[str, Any], *, out_dir: Path, warmups: int,
         "initial_install_total_ms": summarize([
             r["parsed"]["total_ms"][0] for r in reps]),
         "events": event_summary,
-        "wall_seconds": summarize([r["wall_seconds"] for r in reps]),
+        "final_snapshot_sweep_seconds": summarize([
+            r["final_snapshot_sweep_time_ns"] / 1e9 for r in reps
+            if r["final_snapshot_sweep_time_ns"] is not None
+        ]) if any(r["final_snapshot_sweep_time_ns"] is not None for r in reps) else None,
+        "wall_seconds": summarize([
+            r["wall_seconds_excluding_final_snapshot_sweep"] for r in reps
+        ]),
+        "wall_seconds_including_final_snapshot": summarize([
+            r["wall_seconds"] for r in reps
+        ]),
         "peak_rss_mib_sampled": summarize([r["peak_rss_kib"] / 1024 for r in reps]),
         "raw_repetitions": reps,
     }
@@ -468,6 +477,15 @@ def parse_tulkun_final_snapshot_pairs(stdout: str) -> dict[str, bool]:
         return {}
     section = text.split(begin, 1)[1].split(end, 1)[0]
     return parse_tulkun_pairs(section)
+
+
+def parse_tulkun_final_snapshot_time_ns(stdout: str) -> int | None:
+    """Return the measured duration of the read-only final verdict sweep."""
+    match = re.search(
+        r"DSRVM_FINAL_INCREMENTAL_SNAPSHOT_TIME_NS=(\\d+)",
+        strip_ansi(stdout),
+    )
+    return int(match.group(1)) if match else None
 
 
 def parse_tulkun_times(stdout: str) -> list[dict[str, Any]]:
@@ -589,6 +607,16 @@ def run_tulkun(workload: dict[str, Any], *, out_dir: Path, warmups: int,
                                f"{result['stderr'][-2500:]}")
         pairs = parse_tulkun_final_snapshot_pairs(result["stdout"])
         trace_log_pairs = parse_tulkun_pairs(result["stdout"])
+        final_snapshot_sweep_time_ns = parse_tulkun_final_snapshot_time_ns(
+            result["stdout"]
+        )
+        wall_seconds_excluding_sweep = max(
+            0.0,
+            result["wall_seconds"] - (
+                final_snapshot_sweep_time_ns / 1e9
+                if final_snapshot_sweep_time_ns is not None else 0.0
+            ),
+        )
         time_summaries = parse_tulkun_times(result["stdout"])
         runtime_errors = parse_tulkun_runtime_errors(result["stderr"])
         update_warnings = parse_tulkun_update_warnings(result["stderr"])
@@ -596,11 +624,13 @@ def run_tulkun(workload: dict[str, Any], *, out_dir: Path, warmups: int,
             "pair_results": pairs, "pair_result_count": len(pairs),
             "final_snapshot_marker_present": "DSRVM_FINAL_INCREMENTAL_SNAPSHOT_BEGIN" in result["stdout"]
                 and "DSRVM_FINAL_INCREMENTAL_SNAPSHOT_END" in result["stdout"],
+            "final_snapshot_sweep_time_ns": final_snapshot_sweep_time_ns,
             "trace_log_last_emitted_pair_results": trace_log_pairs,
             "time_summaries": time_summaries,
             "runtime_errors": runtime_errors,
             "update_warnings": update_warnings,
             "wall_seconds": result["wall_seconds"],
+            "wall_seconds_excluding_final_snapshot_sweep": wall_seconds_excluding_sweep,
             "peak_rss_kib": result["peak_rss_kib_sampled"],
         }
 
@@ -657,7 +687,9 @@ def run_tulkun(workload: dict[str, Any], *, out_dir: Path, warmups: int,
     }
 
     complete = all(
-        r["pair_result_count"] == pair_count and r["final_snapshot_marker_present"]
+        r["pair_result_count"] == pair_count
+        and r["final_snapshot_marker_present"]
+        and r["final_snapshot_sweep_time_ns"] is not None
         for r in reps
     )
     canonical = reps[0]["pair_results"]
