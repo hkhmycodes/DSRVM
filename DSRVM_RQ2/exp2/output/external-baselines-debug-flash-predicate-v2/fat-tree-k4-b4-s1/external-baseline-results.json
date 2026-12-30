@@ -1,0 +1,1617 @@
+{
+  "artifacts": {
+    "atomic_workload": "/home/vboxuser/DSRVM/DSRVM_RQ2/exp2/output/external-baselines-debug-flash-predicate-v2/fat-tree-k4-b4-s1/fat-tree-k4-b4-s1.atomic.workload.json",
+    "flash_workload": "/home/vboxuser/DSRVM/DSRVM_RQ2/exp2/output/external-baselines-debug-flash-predicate-v2/fat-tree-k4-b4-s1/flash/flash-workload.txt"
+  },
+  "baseline_revisions": {
+    "flash": "b22993080047daaa3ab8cf8b21ad665b5a10dc86"
+  },
+  "baselines": {
+    "flash": {
+      "early_detector_stable_across_snapshots": true,
+      "initial_build_ms": {
+        "count": 1,
+        "max": 102.306862,
+        "median": 102.306862,
+        "min": 102.306862,
+        "p95": 102.306862,
+        "p99": 102.306862
+      },
+      "initial_verify_ms": {
+        "count": 1,
+        "max": 8.234198,
+        "median": 8.234198,
+        "min": 8.234198,
+        "p95": 8.234198,
+        "p99": 8.234198
+      },
+      "peak_rss_mib_sampled": {
+        "count": 1,
+        "max": 60.3359375,
+        "median": 60.3359375,
+        "min": 60.3359375,
+        "p95": 60.3359375,
+        "p99": 60.3359375
+      },
+      "property": "loop-presence",
+      "raw_repetitions": [
+        {
+          "build": {
+            "build_ms": 102.306862,
+            "verify_ms": 8.234198
+          },
+          "peak_rss_kib": 61784,
+          "snapshots": [
+            {
+              "early_detect_ms": 0.0,
+              "early_loop_detected": false,
+              "event": "initial",
+              "full_snapshot_verify_ms": 8.234198,
+              "index": 0,
+              "loop": false,
+              "maintenance_ms": 0.0,
+              "update_to_detection_ms": 0.0
+            },
+            {
+              "early_detect_ms": 7.505235,
+              "early_loop_detected": false,
+              "event": "impact-drop",
+              "full_snapshot_verify_ms": 1.972188,
+              "index": 1,
+              "loop": false,
+              "maintenance_ms": 1.696772,
+              "update_to_detection_ms": 9.202007
+            },
+            {
+              "early_detect_ms": 1.86615,
+              "early_loop_detected": false,
+              "event": "impact-restore",
+              "full_snapshot_verify_ms": 1.656743,
+              "index": 2,
+              "loop": false,
+              "maintenance_ms": 0.634154,
+              "update_to_detection_ms": 2.500304
+            },
+            {
+              "early_detect_ms": 38.85219,
+              "early_loop_detected": true,
+              "event": "loop-insert",
+              "full_snapshot_verify_ms": 0.338147,
+              "index": 3,
+              "loop": true,
+              "maintenance_ms": 2.224059,
+              "update_to_detection_ms": 41.076249
+            },
+            {
+              "early_detect_ms": 0.809575,
+              "early_loop_detected": true,
+              "event": "unrelated-update",
+              "full_snapshot_verify_ms": 0.266894,
+              "index": 4,
+              "loop": true,
+              "maintenance_ms": 0.587352,
+              "update_to_detection_ms": 1.396927
+            },
+            {
+              "early_detect_ms": 0.779388,
+              "early_loop_detected": true,
+              "event": "unrelated-restore",
+              "full_snapshot_verify_ms": 0.219552,
+              "index": 5,
+              "loop": true,
+              "maintenance_ms": 0.515834,
+              "update_to_detection_ms": 1.2952219999999999
+            },
+            {
+              "early_detect_ms": 1.493031,
+              "early_loop_detected": false,
+              "event": "loop-remove",
+              "full_snapshot_verify_ms": 1.140161,
+              "index": 6,
+              "loop": false,
+              "maintenance_ms": 0.404277,
+              "update_to_detection_ms": 1.897308
+            }
+          ],
+          "wall_seconds": 0.26506478700002845
+        }
+      ],
+      "repeats": 1,
+      "snapshots": [
+        {
+          "early_detect_ms": {
+            "count": 1,
+            "max": 0.0,
+            "median": 0.0,
+            "min": 0.0,
+            "p95": 0.0,
+            "p99": 0.0
+          },
+          "early_detector_stable": true,
+          "early_loop_detected": false,
+          "early_loop_detected_by_repeat": [
+            false
+          ],
+          "event": "initial",
+          "full_snapshot_verify_ms": {
+            "count": 1,
+            "max": 8.234198,
+            "median": 8.234198,
+            "min": 8.234198,
+            "p95": 8.234198,
+            "p99": 8.234198
+          },
+          "index": 0,
+          "loop": false,
+          "maintenance_ms": {
+            "count": 1,
+            "max": 0.0,
+            "median": 0.0,
+            "min": 0.0,
+            "p95": 0.0,
+            "p99": 0.0
+          },
+          "update_to_detection_ms": {
+            "count": 1,
+            "max": 0.0,
+            "median": 0.0,
+            "min": 0.0,
+            "p95": 0.0,
+            "p99": 0.0
+          }
+        },
+        {
+          "early_detect_ms": {
+            "count": 1,
+            "max": 7.505235,
+            "median": 7.505235,
+            "min": 7.505235,
+            "p95": 7.505235,
+            "p99": 7.505235
+          },
+          "early_detector_stable": true,
+          "early_loop_detected": false,
+          "early_loop_detected_by_repeat": [
+            false
+          ],
+          "event": "impact-drop",
+          "full_snapshot_verify_ms": {
+            "count": 1,
+            "max": 1.972188,
+            "median": 1.972188,
+            "min": 1.972188,
+            "p95": 1.972188,
+            "p99": 1.972188
+          },
+          "index": 1,
+          "loop": false,
+          "maintenance_ms": {
+            "count": 1,
+            "max": 1.696772,
+            "median": 1.696772,
+            "min": 1.696772,
+            "p95": 1.696772,
+            "p99": 1.696772
+          },
+          "update_to_detection_ms": {
+            "count": 1,
+            "max": 9.202007,
+            "median": 9.202007,
+            "min": 9.202007,
+            "p95": 9.202007,
+            "p99": 9.202007
+          }
+        },
+        {
+          "early_detect_ms": {
+            "count": 1,
+            "max": 1.86615,
+            "median": 1.86615,
+            "min": 1.86615,
+            "p95": 1.86615,
+            "p99": 1.86615
+          },
+          "early_detector_stable": true,
+          "early_loop_detected": false,
+          "early_loop_detected_by_repeat": [
+            false
+          ],
+          "event": "impact-restore",
+          "full_snapshot_verify_ms": {
+            "count": 1,
+            "max": 1.656743,
+            "median": 1.656743,
+            "min": 1.656743,
+            "p95": 1.656743,
+            "p99": 1.656743
+          },
+          "index": 2,
+          "loop": false,
+          "maintenance_ms": {
+            "count": 1,
+            "max": 0.634154,
+            "median": 0.634154,
+            "min": 0.634154,
+            "p95": 0.634154,
+            "p99": 0.634154
+          },
+          "update_to_detection_ms": {
+            "count": 1,
+            "max": 2.500304,
+            "median": 2.500304,
+            "min": 2.500304,
+            "p95": 2.500304,
+            "p99": 2.500304
+          }
+        },
+        {
+          "early_detect_ms": {
+            "count": 1,
+            "max": 38.85219,
+            "median": 38.85219,
+            "min": 38.85219,
+            "p95": 38.85219,
+            "p99": 38.85219
+          },
+          "early_detector_stable": true,
+          "early_loop_detected": true,
+          "early_loop_detected_by_repeat": [
+            true
+          ],
+          "event": "loop-insert",
+          "full_snapshot_verify_ms": {
+            "count": 1,
+            "max": 0.338147,
+            "median": 0.338147,
+            "min": 0.338147,
+            "p95": 0.338147,
+            "p99": 0.338147
+          },
+          "index": 3,
+          "loop": true,
+          "maintenance_ms": {
+            "count": 1,
+            "max": 2.224059,
+            "median": 2.224059,
+            "min": 2.224059,
+            "p95": 2.224059,
+            "p99": 2.224059
+          },
+          "update_to_detection_ms": {
+            "count": 1,
+            "max": 41.076249,
+            "median": 41.076249,
+            "min": 41.076249,
+            "p95": 41.076249,
+            "p99": 41.076249
+          }
+        },
+        {
+          "early_detect_ms": {
+            "count": 1,
+            "max": 0.809575,
+            "median": 0.809575,
+            "min": 0.809575,
+            "p95": 0.809575,
+            "p99": 0.809575
+          },
+          "early_detector_stable": true,
+          "early_loop_detected": true,
+          "early_loop_detected_by_repeat": [
+            true
+          ],
+          "event": "unrelated-update",
+          "full_snapshot_verify_ms": {
+            "count": 1,
+            "max": 0.266894,
+            "median": 0.266894,
+            "min": 0.266894,
+            "p95": 0.266894,
+            "p99": 0.266894
+          },
+          "index": 4,
+          "loop": true,
+          "maintenance_ms": {
+            "count": 1,
+            "max": 0.587352,
+            "median": 0.587352,
+            "min": 0.587352,
+            "p95": 0.587352,
+            "p99": 0.587352
+          },
+          "update_to_detection_ms": {
+            "count": 1,
+            "max": 1.396927,
+            "median": 1.396927,
+            "min": 1.396927,
+            "p95": 1.396927,
+            "p99": 1.396927
+          }
+        },
+        {
+          "early_detect_ms": {
+            "count": 1,
+            "max": 0.779388,
+            "median": 0.779388,
+            "min": 0.779388,
+            "p95": 0.779388,
+            "p99": 0.779388
+          },
+          "early_detector_stable": true,
+          "early_loop_detected": true,
+          "early_loop_detected_by_repeat": [
+            true
+          ],
+          "event": "unrelated-restore",
+          "full_snapshot_verify_ms": {
+            "count": 1,
+            "max": 0.219552,
+            "median": 0.219552,
+            "min": 0.219552,
+            "p95": 0.219552,
+            "p99": 0.219552
+          },
+          "index": 5,
+          "loop": true,
+          "maintenance_ms": {
+            "count": 1,
+            "max": 0.515834,
+            "median": 0.515834,
+            "min": 0.515834,
+            "p95": 0.515834,
+            "p99": 0.515834
+          },
+          "update_to_detection_ms": {
+            "count": 1,
+            "max": 1.2952219999999999,
+            "median": 1.2952219999999999,
+            "min": 1.2952219999999999,
+            "p95": 1.2952219999999999,
+            "p99": 1.2952219999999999
+          }
+        },
+        {
+          "early_detect_ms": {
+            "count": 1,
+            "max": 1.493031,
+            "median": 1.493031,
+            "min": 1.493031,
+            "p95": 1.493031,
+            "p99": 1.493031
+          },
+          "early_detector_stable": true,
+          "early_loop_detected": false,
+          "early_loop_detected_by_repeat": [
+            false
+          ],
+          "event": "loop-remove",
+          "full_snapshot_verify_ms": {
+            "count": 1,
+            "max": 1.140161,
+            "median": 1.140161,
+            "min": 1.140161,
+            "p95": 1.140161,
+            "p99": 1.140161
+          },
+          "index": 6,
+          "loop": false,
+          "maintenance_ms": {
+            "count": 1,
+            "max": 0.404277,
+            "median": 0.404277,
+            "min": 0.404277,
+            "p95": 0.404277,
+            "p99": 0.404277
+          },
+          "update_to_detection_ms": {
+            "count": 1,
+            "max": 1.897308,
+            "median": 1.897308,
+            "min": 1.897308,
+            "p95": 1.897308,
+            "p99": 1.897308
+          }
+        }
+      ],
+      "status": "completed",
+      "update_protocol": "atomic multi-rule miniBatch followed by one loop check",
+      "verification_scope": "Flash InverseModel plus predicate-labelled full-network loop traversal; boolean snapshot verdict",
+      "wall_seconds": {
+        "count": 1,
+        "max": 0.26506478700002845,
+        "median": 0.26506478700002845,
+        "min": 0.26506478700002845,
+        "p95": 0.26506478700002845,
+        "p99": 0.26506478700002845
+      },
+      "warmups": 0
+    }
+  },
+  "created_utc": "2026-12-30T19:59:41Z",
+  "dsrvm": {
+    "atomic-loop": {
+      "_result_path": "/home/vboxuser/DSRVM/DSRVM_RQ2/exp2/output/external-baselines-debug-flash-predicate-v2/fat-tree-k4-b4-s1/dsrvm-atomic-loop/fat-tree-k4-b4-s1.results.json",
+      "experiment": "DSRVM-RQ2-fat-tree-orchestrated",
+      "host": {
+        "logical_cpus": 4,
+        "machine": "x86_64",
+        "platform": "Linux-5.15.0-139-generic-x86_64-with-glibc2.29",
+        "python": "3.8.10"
+      },
+      "method": {
+        "diagnostic_audit_metrics": "disabled; full-state audit snapshots excluded from timing and RSS",
+        "engines": [
+          "incremental-safe-set",
+          "incremental-fec"
+        ],
+        "fec_min_savings": [
+          0.2
+        ],
+        "independent_validation": "post-timing graph walk over every packet-class transition and every measured source",
+        "memory_boundary": "sampled parent plus live process-pool children; sampling interval 10 ms",
+        "parallelism": "device-local prefix-table workers + packet-class graph/cache workers; coordinator merges slices and commits one verdict per atomic batch",
+        "timing_boundary": "update delivered to post-batch verdict; pool startup reported separately; input parsing excluded",
+        "tracks": [
+          "loop"
+        ],
+        "worker_counts": [
+          1
+        ]
+      },
+      "results": [
+        {
+          "engine": "incremental-safe-set",
+          "fec_min_saving": null,
+          "fec_statistics_by_snapshot": [],
+          "initial_construction_ms": {
+            "count": 1,
+            "max": 2.484017,
+            "median": 2.484017,
+            "min": 2.484017,
+            "p95": 2.484017,
+            "p99": 2.484017
+          },
+          "initial_verification_ms": {
+            "count": 1,
+            "max": 0.267535,
+            "median": 0.267535,
+            "min": 0.267535,
+            "p95": 0.267535,
+            "p99": 0.267535
+          },
+          "parallel_backend": "serial",
+          "peak_parent_rss_kib_sampled": 17740,
+          "peak_process_tree_rss_kib_sampled": 17740,
+          "peak_worker_rss_kib_sampled": 0,
+          "per_snapshot_counts": [
+            {
+              "changed_device_count": null,
+              "changed_interval_count": null,
+              "event": "initial",
+              "event_kind": "initial",
+              "max_safe_sources_per_interval": null,
+              "packet_classes": 10,
+              "rule_count": 152,
+              "safe_source_class_pairs": null,
+              "safe_source_count": null,
+              "safe_source_fraction": null,
+              "snapshot": 0,
+              "update_count": 0
+            },
+            {
+              "changed_device_count": null,
+              "changed_interval_count": null,
+              "event": "impact-drop",
+              "event_kind": "multi-device-blackhole",
+              "max_safe_sources_per_interval": null,
+              "packet_classes": 10,
+              "rule_count": 152,
+              "safe_source_class_pairs": null,
+              "safe_source_count": null,
+              "safe_source_fraction": null,
+              "snapshot": 1,
+              "update_count": 4
+            },
+            {
+              "changed_device_count": null,
+              "changed_interval_count": null,
+              "event": "impact-restore",
+              "event_kind": "multi-device-restore",
+              "max_safe_sources_per_interval": null,
+              "packet_classes": 10,
+              "rule_count": 152,
+              "safe_source_class_pairs": null,
+              "safe_source_count": null,
+              "safe_source_fraction": null,
+              "snapshot": 2,
+              "update_count": 4
+            },
+            {
+              "changed_device_count": null,
+              "changed_interval_count": null,
+              "event": "loop-insert",
+              "event_kind": "positive-loop-insertion",
+              "max_safe_sources_per_interval": null,
+              "packet_classes": 10,
+              "rule_count": 153,
+              "safe_source_class_pairs": null,
+              "safe_source_count": null,
+              "safe_source_fraction": null,
+              "snapshot": 3,
+              "update_count": 3
+            },
+            {
+              "changed_device_count": null,
+              "changed_interval_count": null,
+              "event": "unrelated-update",
+              "event_kind": "unrelated-batch-during-loop",
+              "max_safe_sources_per_interval": null,
+              "packet_classes": 10,
+              "rule_count": 153,
+              "safe_source_class_pairs": null,
+              "safe_source_count": null,
+              "safe_source_fraction": null,
+              "snapshot": 4,
+              "update_count": 4
+            },
+            {
+              "changed_device_count": null,
+              "changed_interval_count": null,
+              "event": "unrelated-restore",
+              "event_kind": "unrelated-restore-during-loop",
+              "max_safe_sources_per_interval": null,
+              "packet_classes": 10,
+              "rule_count": 153,
+              "safe_source_class_pairs": null,
+              "safe_source_count": null,
+              "safe_source_fraction": null,
+              "snapshot": 5,
+              "update_count": 4
+            },
+            {
+              "changed_device_count": null,
+              "changed_interval_count": null,
+              "event": "loop-remove",
+              "event_kind": "positive-loop-removal",
+              "max_safe_sources_per_interval": null,
+              "packet_classes": 10,
+              "rule_count": 152,
+              "safe_source_class_pairs": null,
+              "safe_source_count": null,
+              "safe_source_fraction": null,
+              "snapshot": 6,
+              "update_count": 3
+            }
+          ],
+          "repeats": 1,
+          "runs": [
+            [
+              {
+                "changed_device_count": null,
+                "changed_interval_count": null,
+                "event": "initial",
+                "event_kind": "initial",
+                "maintenance_ms": 2.484017,
+                "max_safe_sources_per_interval": null,
+                "packet_classes": 10,
+                "rule_count": 152,
+                "safe_source_class_pairs": null,
+                "safe_source_count": null,
+                "safe_source_fraction": null,
+                "snapshot": 0,
+                "update_count": 0,
+                "update_to_verdict_ms": null,
+                "verification_ms": 0.267535
+              },
+              {
+                "changed_device_count": null,
+                "changed_interval_count": null,
+                "event": "impact-drop",
+                "event_kind": "multi-device-blackhole",
+                "maintenance_ms": 0.406064,
+                "max_safe_sources_per_interval": null,
+                "packet_classes": 10,
+                "rule_count": 152,
+                "safe_source_class_pairs": null,
+                "safe_source_count": null,
+                "safe_source_fraction": null,
+                "snapshot": 1,
+                "update_count": 4,
+                "update_to_verdict_ms": 0.417626,
+                "verification_ms": 0.011562
+              },
+              {
+                "changed_device_count": null,
+                "changed_interval_count": null,
+                "event": "impact-restore",
+                "event_kind": "multi-device-restore",
+                "maintenance_ms": 0.526665,
+                "max_safe_sources_per_interval": null,
+                "packet_classes": 10,
+                "rule_count": 152,
+                "safe_source_class_pairs": null,
+                "safe_source_count": null,
+                "safe_source_fraction": null,
+                "snapshot": 2,
+                "update_count": 4,
+                "update_to_verdict_ms": 0.538412,
+                "verification_ms": 0.011747
+              },
+              {
+                "changed_device_count": null,
+                "changed_interval_count": null,
+                "event": "loop-insert",
+                "event_kind": "positive-loop-insertion",
+                "maintenance_ms": 0.249726,
+                "max_safe_sources_per_interval": null,
+                "packet_classes": 10,
+                "rule_count": 153,
+                "safe_source_class_pairs": null,
+                "safe_source_count": null,
+                "safe_source_fraction": null,
+                "snapshot": 3,
+                "update_count": 3,
+                "update_to_verdict_ms": 0.288749,
+                "verification_ms": 0.039023
+              },
+              {
+                "changed_device_count": null,
+                "changed_interval_count": null,
+                "event": "unrelated-update",
+                "event_kind": "unrelated-batch-during-loop",
+                "maintenance_ms": 0.253885,
+                "max_safe_sources_per_interval": null,
+                "packet_classes": 10,
+                "rule_count": 153,
+                "safe_source_class_pairs": null,
+                "safe_source_count": null,
+                "safe_source_fraction": null,
+                "snapshot": 4,
+                "update_count": 4,
+                "update_to_verdict_ms": 0.266495,
+                "verification_ms": 0.01261
+              },
+              {
+                "changed_device_count": null,
+                "changed_interval_count": null,
+                "event": "unrelated-restore",
+                "event_kind": "unrelated-restore-during-loop",
+                "maintenance_ms": 0.293512,
+                "max_safe_sources_per_interval": null,
+                "packet_classes": 10,
+                "rule_count": 153,
+                "safe_source_class_pairs": null,
+                "safe_source_count": null,
+                "safe_source_fraction": null,
+                "snapshot": 5,
+                "update_count": 4,
+                "update_to_verdict_ms": 0.306154,
+                "verification_ms": 0.012642
+              },
+              {
+                "changed_device_count": null,
+                "changed_interval_count": null,
+                "event": "loop-remove",
+                "event_kind": "positive-loop-removal",
+                "maintenance_ms": 0.21759,
+                "max_safe_sources_per_interval": null,
+                "packet_classes": 10,
+                "rule_count": 152,
+                "safe_source_class_pairs": null,
+                "safe_source_count": null,
+                "safe_source_fraction": null,
+                "snapshot": 6,
+                "update_count": 3,
+                "update_to_verdict_ms": 0.238851,
+                "verification_ms": 0.021261
+              }
+            ]
+          ],
+          "track": "loop",
+          "update_maintenance_ms": {
+            "count": 6,
+            "max": 0.526665,
+            "median": 0.2736985,
+            "min": 0.21759,
+            "p95": 0.526665,
+            "p99": 0.526665
+          },
+          "update_to_verdict_ms": {
+            "count": 6,
+            "max": 0.538412,
+            "median": 0.2974515,
+            "min": 0.238851,
+            "p95": 0.538412,
+            "p99": 0.538412
+          },
+          "update_verification_ms": {
+            "count": 6,
+            "max": 0.039023,
+            "median": 0.012626,
+            "min": 0.011562,
+            "p95": 0.039023,
+            "p99": 0.039023
+          },
+          "verdicts": [
+            [
+              {
+                "end_exclusive": 4294967296,
+                "observations": [],
+                "start": 0
+              }
+            ],
+            [
+              {
+                "end_exclusive": 4294967296,
+                "observations": [],
+                "start": 0
+              }
+            ],
+            [
+              {
+                "end_exclusive": 4294967296,
+                "observations": [],
+                "start": 0
+              }
+            ],
+            [
+              {
+                "end_exclusive": 167772160,
+                "observations": [],
+                "start": 0
+              },
+              {
+                "end_exclusive": 167772416,
+                "observations": [
+                  "agg-0-0",
+                  "agg-0-1",
+                  "agg-1-0",
+                  "agg-1-1",
+                  "agg-2-0",
+                  "agg-2-1",
+                  "agg-3-0",
+                  "agg-3-1",
+                  "core-0-0",
+                  "core-0-1",
+                  "core-1-0",
+                  "core-1-1",
+                  "edge-0-0",
+                  "edge-0-1",
+                  "edge-1-0",
+                  "edge-1-1",
+                  "edge-2-0",
+                  "edge-2-1",
+                  "edge-3-0",
+                  "edge-3-1"
+                ],
+                "start": 167772160
+              },
+              {
+                "end_exclusive": 4294967296,
+                "observations": [],
+                "start": 167772416
+              }
+            ],
+            [
+              {
+                "end_exclusive": 167772160,
+                "observations": [],
+                "start": 0
+              },
+              {
+                "end_exclusive": 167772416,
+                "observations": [
+                  "agg-0-0",
+                  "agg-0-1",
+                  "agg-1-0",
+                  "agg-1-1",
+                  "agg-2-0",
+                  "agg-2-1",
+                  "agg-3-0",
+                  "agg-3-1",
+                  "core-0-0",
+                  "core-0-1",
+                  "core-1-0",
+                  "core-1-1",
+                  "edge-0-0",
+                  "edge-0-1",
+                  "edge-1-0",
+                  "edge-1-1",
+                  "edge-2-0",
+                  "edge-2-1",
+                  "edge-3-0",
+                  "edge-3-1"
+                ],
+                "start": 167772160
+              },
+              {
+                "end_exclusive": 4294967296,
+                "observations": [],
+                "start": 167772416
+              }
+            ],
+            [
+              {
+                "end_exclusive": 167772160,
+                "observations": [],
+                "start": 0
+              },
+              {
+                "end_exclusive": 167772416,
+                "observations": [
+                  "agg-0-0",
+                  "agg-0-1",
+                  "agg-1-0",
+                  "agg-1-1",
+                  "agg-2-0",
+                  "agg-2-1",
+                  "agg-3-0",
+                  "agg-3-1",
+                  "core-0-0",
+                  "core-0-1",
+                  "core-1-0",
+                  "core-1-1",
+                  "edge-0-0",
+                  "edge-0-1",
+                  "edge-1-0",
+                  "edge-1-1",
+                  "edge-2-0",
+                  "edge-2-1",
+                  "edge-3-0",
+                  "edge-3-1"
+                ],
+                "start": 167772160
+              },
+              {
+                "end_exclusive": 4294967296,
+                "observations": [],
+                "start": 167772416
+              }
+            ],
+            [
+              {
+                "end_exclusive": 4294967296,
+                "observations": [],
+                "start": 0
+              }
+            ]
+          ],
+          "warmups": 0,
+          "worker_pool_startup_ms": 0.0,
+          "workers": 1
+        },
+        {
+          "engine": "incremental-fec",
+          "fec_min_saving": 0.2,
+          "fec_statistics_by_snapshot": [
+            {
+              "fec_dense_mask_count": 0,
+              "fec_fallback_bytes": 5336,
+              "fec_fallback_class_assignments": 200,
+              "fec_fallback_device_count": 20,
+              "fec_group_count": 0,
+              "fec_mask_payload_bytes": 0,
+              "fec_mask_wrapper_bytes": 0,
+              "fec_membership_count": 0,
+              "fec_min_saving": 0.2,
+              "fec_packed_mask_count": 0,
+              "fec_sparse_mask_count": 0,
+              "fec_structure_bytes": 9224,
+              "fec_successor_index_bytes": 3888,
+              "mean_memberships_per_fec": 0.0
+            },
+            {
+              "fec_dense_mask_count": 0,
+              "fec_fallback_bytes": 5336,
+              "fec_fallback_class_assignments": 200,
+              "fec_fallback_device_count": 20,
+              "fec_group_count": 0,
+              "fec_mask_payload_bytes": 0,
+              "fec_mask_wrapper_bytes": 0,
+              "fec_membership_count": 0,
+              "fec_min_saving": 0.2,
+              "fec_packed_mask_count": 0,
+              "fec_sparse_mask_count": 0,
+              "fec_structure_bytes": 9221,
+              "fec_successor_index_bytes": 3885,
+              "mean_memberships_per_fec": 0.0
+            },
+            {
+              "fec_dense_mask_count": 0,
+              "fec_fallback_bytes": 5336,
+              "fec_fallback_class_assignments": 200,
+              "fec_fallback_device_count": 20,
+              "fec_group_count": 0,
+              "fec_mask_payload_bytes": 0,
+              "fec_mask_wrapper_bytes": 0,
+              "fec_membership_count": 0,
+              "fec_min_saving": 0.2,
+              "fec_packed_mask_count": 0,
+              "fec_sparse_mask_count": 0,
+              "fec_structure_bytes": 9224,
+              "fec_successor_index_bytes": 3888,
+              "mean_memberships_per_fec": 0.0
+            },
+            {
+              "fec_dense_mask_count": 0,
+              "fec_fallback_bytes": 5338,
+              "fec_fallback_class_assignments": 200,
+              "fec_fallback_device_count": 20,
+              "fec_group_count": 0,
+              "fec_mask_payload_bytes": 0,
+              "fec_mask_wrapper_bytes": 0,
+              "fec_membership_count": 0,
+              "fec_min_saving": 0.2,
+              "fec_packed_mask_count": 0,
+              "fec_sparse_mask_count": 0,
+              "fec_structure_bytes": 9226,
+              "fec_successor_index_bytes": 3888,
+              "mean_memberships_per_fec": 0.0
+            },
+            {
+              "fec_dense_mask_count": 0,
+              "fec_fallback_bytes": 5338,
+              "fec_fallback_class_assignments": 200,
+              "fec_fallback_device_count": 20,
+              "fec_group_count": 0,
+              "fec_mask_payload_bytes": 0,
+              "fec_mask_wrapper_bytes": 0,
+              "fec_membership_count": 0,
+              "fec_min_saving": 0.2,
+              "fec_packed_mask_count": 0,
+              "fec_sparse_mask_count": 0,
+              "fec_structure_bytes": 9226,
+              "fec_successor_index_bytes": 3888,
+              "mean_memberships_per_fec": 0.0
+            },
+            {
+              "fec_dense_mask_count": 0,
+              "fec_fallback_bytes": 5338,
+              "fec_fallback_class_assignments": 200,
+              "fec_fallback_device_count": 20,
+              "fec_group_count": 0,
+              "fec_mask_payload_bytes": 0,
+              "fec_mask_wrapper_bytes": 0,
+              "fec_membership_count": 0,
+              "fec_min_saving": 0.2,
+              "fec_packed_mask_count": 0,
+              "fec_sparse_mask_count": 0,
+              "fec_structure_bytes": 9226,
+              "fec_successor_index_bytes": 3888,
+              "mean_memberships_per_fec": 0.0
+            },
+            {
+              "fec_dense_mask_count": 0,
+              "fec_fallback_bytes": 5338,
+              "fec_fallback_class_assignments": 200,
+              "fec_fallback_device_count": 20,
+              "fec_group_count": 0,
+              "fec_mask_payload_bytes": 0,
+              "fec_mask_wrapper_bytes": 0,
+              "fec_membership_count": 0,
+              "fec_min_saving": 0.2,
+              "fec_packed_mask_count": 0,
+              "fec_sparse_mask_count": 0,
+              "fec_structure_bytes": 9226,
+              "fec_successor_index_bytes": 3888,
+              "mean_memberships_per_fec": 0.0
+            }
+          ],
+          "initial_construction_ms": {
+            "count": 1,
+            "max": 2.084298,
+            "median": 2.084298,
+            "min": 2.084298,
+            "p95": 2.084298,
+            "p99": 2.084298
+          },
+          "initial_verification_ms": {
+            "count": 1,
+            "max": 0.518227,
+            "median": 0.518227,
+            "min": 0.518227,
+            "p95": 0.518227,
+            "p99": 0.518227
+          },
+          "parallel_backend": "serial",
+          "peak_parent_rss_kib_sampled": 18448,
+          "peak_process_tree_rss_kib_sampled": 18448,
+          "peak_worker_rss_kib_sampled": 0,
+          "per_snapshot_counts": [
+            {
+              "changed_device_count": null,
+              "changed_interval_count": null,
+              "event": "initial",
+              "event_kind": "initial",
+              "max_safe_sources_per_interval": null,
+              "packet_classes": 10,
+              "rule_count": 152,
+              "safe_source_class_pairs": null,
+              "safe_source_count": null,
+              "safe_source_fraction": null,
+              "snapshot": 0,
+              "update_count": 0
+            },
+            {
+              "changed_device_count": null,
+              "changed_interval_count": null,
+              "event": "impact-drop",
+              "event_kind": "multi-device-blackhole",
+              "max_safe_sources_per_interval": null,
+              "packet_classes": 10,
+              "rule_count": 152,
+              "safe_source_class_pairs": null,
+              "safe_source_count": null,
+              "safe_source_fraction": null,
+              "snapshot": 1,
+              "update_count": 4
+            },
+            {
+              "changed_device_count": null,
+              "changed_interval_count": null,
+              "event": "impact-restore",
+              "event_kind": "multi-device-restore",
+              "max_safe_sources_per_interval": null,
+              "packet_classes": 10,
+              "rule_count": 152,
+              "safe_source_class_pairs": null,
+              "safe_source_count": null,
+              "safe_source_fraction": null,
+              "snapshot": 2,
+              "update_count": 4
+            },
+            {
+              "changed_device_count": null,
+              "changed_interval_count": null,
+              "event": "loop-insert",
+              "event_kind": "positive-loop-insertion",
+              "max_safe_sources_per_interval": null,
+              "packet_classes": 10,
+              "rule_count": 153,
+              "safe_source_class_pairs": null,
+              "safe_source_count": null,
+              "safe_source_fraction": null,
+              "snapshot": 3,
+              "update_count": 3
+            },
+            {
+              "changed_device_count": null,
+              "changed_interval_count": null,
+              "event": "unrelated-update",
+              "event_kind": "unrelated-batch-during-loop",
+              "max_safe_sources_per_interval": null,
+              "packet_classes": 10,
+              "rule_count": 153,
+              "safe_source_class_pairs": null,
+              "safe_source_count": null,
+              "safe_source_fraction": null,
+              "snapshot": 4,
+              "update_count": 4
+            },
+            {
+              "changed_device_count": null,
+              "changed_interval_count": null,
+              "event": "unrelated-restore",
+              "event_kind": "unrelated-restore-during-loop",
+              "max_safe_sources_per_interval": null,
+              "packet_classes": 10,
+              "rule_count": 153,
+              "safe_source_class_pairs": null,
+              "safe_source_count": null,
+              "safe_source_fraction": null,
+              "snapshot": 5,
+              "update_count": 4
+            },
+            {
+              "changed_device_count": null,
+              "changed_interval_count": null,
+              "event": "loop-remove",
+              "event_kind": "positive-loop-removal",
+              "max_safe_sources_per_interval": null,
+              "packet_classes": 10,
+              "rule_count": 152,
+              "safe_source_class_pairs": null,
+              "safe_source_count": null,
+              "safe_source_fraction": null,
+              "snapshot": 6,
+              "update_count": 3
+            }
+          ],
+          "repeats": 1,
+          "runs": [
+            [
+              {
+                "changed_device_count": null,
+                "changed_interval_count": null,
+                "event": "initial",
+                "event_kind": "initial",
+                "fec_class_successor_bytes": 464,
+                "fec_dense_mask_count": 0,
+                "fec_fallback_bytes": 5336,
+                "fec_fallback_class_assignments": 200,
+                "fec_fallback_device_count": 20,
+                "fec_group_count": 0,
+                "fec_mask_payload_bytes": 0,
+                "fec_mask_wrapper_bytes": 0,
+                "fec_membership_count": 0,
+                "fec_min_saving": 0.2,
+                "fec_packed_mask_count": 0,
+                "fec_sparse_mask_count": 0,
+                "fec_structure_bytes": 9224,
+                "fec_successor_index_bytes": 3888,
+                "maintenance_ms": 2.084298,
+                "max_safe_sources_per_interval": null,
+                "mean_memberships_per_fec": 0.0,
+                "packet_classes": 10,
+                "rule_count": 152,
+                "safe_source_class_pairs": null,
+                "safe_source_count": null,
+                "safe_source_fraction": null,
+                "snapshot": 0,
+                "update_count": 0,
+                "update_to_verdict_ms": null,
+                "verification_ms": 0.518227
+              },
+              {
+                "changed_device_count": null,
+                "changed_interval_count": null,
+                "event": "impact-drop",
+                "event_kind": "multi-device-blackhole",
+                "fec_class_successor_bytes": 464,
+                "fec_dense_mask_count": 0,
+                "fec_fallback_bytes": 5336,
+                "fec_fallback_class_assignments": 200,
+                "fec_fallback_device_count": 20,
+                "fec_group_count": 0,
+                "fec_mask_payload_bytes": 0,
+                "fec_mask_wrapper_bytes": 0,
+                "fec_membership_count": 0,
+                "fec_min_saving": 0.2,
+                "fec_packed_mask_count": 0,
+                "fec_sparse_mask_count": 0,
+                "fec_structure_bytes": 9221,
+                "fec_successor_index_bytes": 3885,
+                "maintenance_ms": 0.573638,
+                "max_safe_sources_per_interval": null,
+                "mean_memberships_per_fec": 0.0,
+                "packet_classes": 10,
+                "rule_count": 152,
+                "safe_source_class_pairs": null,
+                "safe_source_count": null,
+                "safe_source_fraction": null,
+                "snapshot": 1,
+                "update_count": 4,
+                "update_to_verdict_ms": 0.648019,
+                "verification_ms": 0.074381
+              },
+              {
+                "changed_device_count": null,
+                "changed_interval_count": null,
+                "event": "impact-restore",
+                "event_kind": "multi-device-restore",
+                "fec_class_successor_bytes": 464,
+                "fec_dense_mask_count": 0,
+                "fec_fallback_bytes": 5336,
+                "fec_fallback_class_assignments": 200,
+                "fec_fallback_device_count": 20,
+                "fec_group_count": 0,
+                "fec_mask_payload_bytes": 0,
+                "fec_mask_wrapper_bytes": 0,
+                "fec_membership_count": 0,
+                "fec_min_saving": 0.2,
+                "fec_packed_mask_count": 0,
+                "fec_sparse_mask_count": 0,
+                "fec_structure_bytes": 9224,
+                "fec_successor_index_bytes": 3888,
+                "maintenance_ms": 0.438796,
+                "max_safe_sources_per_interval": null,
+                "mean_memberships_per_fec": 0.0,
+                "packet_classes": 10,
+                "rule_count": 152,
+                "safe_source_class_pairs": null,
+                "safe_source_count": null,
+                "safe_source_fraction": null,
+                "snapshot": 2,
+                "update_count": 4,
+                "update_to_verdict_ms": 0.498033,
+                "verification_ms": 0.059237
+              },
+              {
+                "changed_device_count": null,
+                "changed_interval_count": null,
+                "event": "loop-insert",
+                "event_kind": "positive-loop-insertion",
+                "fec_class_successor_bytes": 464,
+                "fec_dense_mask_count": 0,
+                "fec_fallback_bytes": 5338,
+                "fec_fallback_class_assignments": 200,
+                "fec_fallback_device_count": 20,
+                "fec_group_count": 0,
+                "fec_mask_payload_bytes": 0,
+                "fec_mask_wrapper_bytes": 0,
+                "fec_membership_count": 0,
+                "fec_min_saving": 0.2,
+                "fec_packed_mask_count": 0,
+                "fec_sparse_mask_count": 0,
+                "fec_structure_bytes": 9226,
+                "fec_successor_index_bytes": 3888,
+                "maintenance_ms": 0.286218,
+                "max_safe_sources_per_interval": null,
+                "mean_memberships_per_fec": 0.0,
+                "packet_classes": 10,
+                "rule_count": 153,
+                "safe_source_class_pairs": null,
+                "safe_source_count": null,
+                "safe_source_fraction": null,
+                "snapshot": 3,
+                "update_count": 3,
+                "update_to_verdict_ms": 0.354781,
+                "verification_ms": 0.068563
+              },
+              {
+                "changed_device_count": null,
+                "changed_interval_count": null,
+                "event": "unrelated-update",
+                "event_kind": "unrelated-batch-during-loop",
+                "fec_class_successor_bytes": 464,
+                "fec_dense_mask_count": 0,
+                "fec_fallback_bytes": 5338,
+                "fec_fallback_class_assignments": 200,
+                "fec_fallback_device_count": 20,
+                "fec_group_count": 0,
+                "fec_mask_payload_bytes": 0,
+                "fec_mask_wrapper_bytes": 0,
+                "fec_membership_count": 0,
+                "fec_min_saving": 0.2,
+                "fec_packed_mask_count": 0,
+                "fec_sparse_mask_count": 0,
+                "fec_structure_bytes": 9226,
+                "fec_successor_index_bytes": 3888,
+                "maintenance_ms": 0.491796,
+                "max_safe_sources_per_interval": null,
+                "mean_memberships_per_fec": 0.0,
+                "packet_classes": 10,
+                "rule_count": 153,
+                "safe_source_class_pairs": null,
+                "safe_source_count": null,
+                "safe_source_fraction": null,
+                "snapshot": 4,
+                "update_count": 4,
+                "update_to_verdict_ms": 0.560332,
+                "verification_ms": 0.068536
+              },
+              {
+                "changed_device_count": null,
+                "changed_interval_count": null,
+                "event": "unrelated-restore",
+                "event_kind": "unrelated-restore-during-loop",
+                "fec_class_successor_bytes": 464,
+                "fec_dense_mask_count": 0,
+                "fec_fallback_bytes": 5338,
+                "fec_fallback_class_assignments": 200,
+                "fec_fallback_device_count": 20,
+                "fec_group_count": 0,
+                "fec_mask_payload_bytes": 0,
+                "fec_mask_wrapper_bytes": 0,
+                "fec_membership_count": 0,
+                "fec_min_saving": 0.2,
+                "fec_packed_mask_count": 0,
+                "fec_sparse_mask_count": 0,
+                "fec_structure_bytes": 9226,
+                "fec_successor_index_bytes": 3888,
+                "maintenance_ms": 0.406112,
+                "max_safe_sources_per_interval": null,
+                "mean_memberships_per_fec": 0.0,
+                "packet_classes": 10,
+                "rule_count": 153,
+                "safe_source_class_pairs": null,
+                "safe_source_count": null,
+                "safe_source_fraction": null,
+                "snapshot": 5,
+                "update_count": 4,
+                "update_to_verdict_ms": 0.474149,
+                "verification_ms": 0.068037
+              },
+              {
+                "changed_device_count": null,
+                "changed_interval_count": null,
+                "event": "loop-remove",
+                "event_kind": "positive-loop-removal",
+                "fec_class_successor_bytes": 464,
+                "fec_dense_mask_count": 0,
+                "fec_fallback_bytes": 5338,
+                "fec_fallback_class_assignments": 200,
+                "fec_fallback_device_count": 20,
+                "fec_group_count": 0,
+                "fec_mask_payload_bytes": 0,
+                "fec_mask_wrapper_bytes": 0,
+                "fec_membership_count": 0,
+                "fec_min_saving": 0.2,
+                "fec_packed_mask_count": 0,
+                "fec_sparse_mask_count": 0,
+                "fec_structure_bytes": 9226,
+                "fec_successor_index_bytes": 3888,
+                "maintenance_ms": 0.290921,
+                "max_safe_sources_per_interval": null,
+                "mean_memberships_per_fec": 0.0,
+                "packet_classes": 10,
+                "rule_count": 152,
+                "safe_source_class_pairs": null,
+                "safe_source_count": null,
+                "safe_source_fraction": null,
+                "snapshot": 6,
+                "update_count": 3,
+                "update_to_verdict_ms": 0.350195,
+                "verification_ms": 0.059274
+              }
+            ]
+          ],
+          "track": "loop",
+          "update_maintenance_ms": {
+            "count": 6,
+            "max": 0.573638,
+            "median": 0.422454,
+            "min": 0.286218,
+            "p95": 0.573638,
+            "p99": 0.573638
+          },
+          "update_to_verdict_ms": {
+            "count": 6,
+            "max": 0.648019,
+            "median": 0.486091,
+            "min": 0.350195,
+            "p95": 0.648019,
+            "p99": 0.648019
+          },
+          "update_verification_ms": {
+            "count": 6,
+            "max": 0.074381,
+            "median": 0.0682865,
+            "min": 0.059237,
+            "p95": 0.074381,
+            "p99": 0.074381
+          },
+          "verdicts": [
+            [
+              {
+                "end_exclusive": 4294967296,
+                "observations": [],
+                "start": 0
+              }
+            ],
+            [
+              {
+                "end_exclusive": 4294967296,
+                "observations": [],
+                "start": 0
+              }
+            ],
+            [
+              {
+                "end_exclusive": 4294967296,
+                "observations": [],
+                "start": 0
+              }
+            ],
+            [
+              {
+                "end_exclusive": 167772160,
+                "observations": [],
+                "start": 0
+              },
+              {
+                "end_exclusive": 167772416,
+                "observations": [
+                  "agg-0-0",
+                  "agg-0-1",
+                  "agg-1-0",
+                  "agg-1-1",
+                  "agg-2-0",
+                  "agg-2-1",
+                  "agg-3-0",
+                  "agg-3-1",
+                  "core-0-0",
+                  "core-0-1",
+                  "core-1-0",
+                  "core-1-1",
+                  "edge-0-0",
+                  "edge-0-1",
+                  "edge-1-0",
+                  "edge-1-1",
+                  "edge-2-0",
+                  "edge-2-1",
+                  "edge-3-0",
+                  "edge-3-1"
+                ],
+                "start": 167772160
+              },
+              {
+                "end_exclusive": 4294967296,
+                "observations": [],
+                "start": 167772416
+              }
+            ],
+            [
+              {
+                "end_exclusive": 167772160,
+                "observations": [],
+                "start": 0
+              },
+              {
+                "end_exclusive": 167772416,
+                "observations": [
+                  "agg-0-0",
+                  "agg-0-1",
+                  "agg-1-0",
+                  "agg-1-1",
+                  "agg-2-0",
+                  "agg-2-1",
+                  "agg-3-0",
+                  "agg-3-1",
+                  "core-0-0",
+                  "core-0-1",
+                  "core-1-0",
+                  "core-1-1",
+                  "edge-0-0",
+                  "edge-0-1",
+                  "edge-1-0",
+                  "edge-1-1",
+                  "edge-2-0",
+                  "edge-2-1",
+                  "edge-3-0",
+                  "edge-3-1"
+                ],
+                "start": 167772160
+              },
+              {
+                "end_exclusive": 4294967296,
+                "observations": [],
+                "start": 167772416
+              }
+            ],
+            [
+              {
+                "end_exclusive": 167772160,
+                "observations": [],
+                "start": 0
+              },
+              {
+                "end_exclusive": 167772416,
+                "observations": [
+                  "agg-0-0",
+                  "agg-0-1",
+                  "agg-1-0",
+                  "agg-1-1",
+                  "agg-2-0",
+                  "agg-2-1",
+                  "agg-3-0",
+                  "agg-3-1",
+                  "core-0-0",
+                  "core-0-1",
+                  "core-1-0",
+                  "core-1-1",
+                  "edge-0-0",
+                  "edge-0-1",
+                  "edge-1-0",
+                  "edge-1-1",
+                  "edge-2-0",
+                  "edge-2-1",
+                  "edge-3-0",
+                  "edge-3-1"
+                ],
+                "start": 167772160
+              },
+              {
+                "end_exclusive": 4294967296,
+                "observations": [],
+                "start": 167772416
+              }
+            ],
+            [
+              {
+                "end_exclusive": 4294967296,
+                "observations": [],
+                "start": 0
+              }
+            ]
+          ],
+          "warmups": 0,
+          "worker_pool_startup_ms": 0.0,
+          "workers": 1
+        }
+      ],
+      "run_parameters": {
+        "audit_metrics": false,
+        "batch_size": 4,
+        "engines": [
+          "incremental-safe-set",
+          "incremental-fec"
+        ],
+        "fec_min_savings": [
+          0.2
+        ],
+        "k": 4,
+        "prefixes_per_edge": 1,
+        "repeats": 1,
+        "seed": 1,
+        "tracks": [
+          "loop"
+        ],
+        "warmups": 0,
+        "workers": [
+          1
+        ],
+        "workload_json": "/home/vboxuser/DSRVM/DSRVM_RQ2/exp2/output/external-baselines-debug-flash-predicate-v2/fat-tree-k4-b4-s1/fat-tree-k4-b4-s1.atomic.workload.json"
+      },
+      "topology": {
+        "aggregation_switches": 8,
+        "core_switches": 4,
+        "destination_subnets": 8,
+        "directed_switch_links": 64,
+        "edge_switches": 8,
+        "forwarding_fragment": "single-table, one next hop, destination-prefix, unchanged headers, fixed links",
+        "hosts_represented_by_edge_subnets": 16,
+        "impact_batch_size": 4,
+        "k": 4,
+        "loop_destination_edge": "edge-0-0",
+        "loop_update_order": "ingress-safe: redirect edge-0-1, redirect agg-0-0, then add edge-0-0; restore in inverse dependency order",
+        "seed": 1,
+        "switches": 20,
+        "topology": "k-ary-fat-tree",
+        "undirected_switch_links": 32
+      },
+      "workload": "fat-tree-k4-b4-s1.workload.json",
+      "workload_sha256": "55c253236bfb03d096f9effa0d466715d1afdeb61c93f5a95fde55fe976bf9f4"
+    }
+  },
+  "experiment": "DSRVM-RQ2-external-baselines",
+  "host": {
+    "dsrvm_python": "/home/vboxuser/venvs/dsrvm-rq2/bin/python",
+    "java_homes": {
+      "apkeep": "/usr/lib/jvm/java-11-openjdk-amd64",
+      "flash": "/usr/lib/jvm/java-17-openjdk-amd64",
+      "tulkun": "/usr/lib/jvm/java-8-openjdk-amd64"
+    },
+    "logical_cpus": 4,
+    "machine": "x86_64",
+    "orchestrator_python": "/home/vboxuser/venvs/dsrvm-rq2-py315/bin/python",
+    "platform": "Linux-5.15.0-139-generic-x86_64-with-glibc2.31",
+    "python": "3.15.3",
+    "tulkun_planner_python": "/home/vboxuser/DSRVM/DSRVM_RQ2/exp2/vendor/tulkun/.venv/bin/python"
+  },
+  "protocol": {
+    "fec_min_saving": 0.2,
+    "java_heap": "4g",
+    "repeats": 1,
+    "rss_sampling_interval_ms": 10,
+    "single_thread_environment": true,
+    "warmups": 0
+  },
+  "validation": {
+    "flash-vs-dsrvm": {
+      "incremental-fec": {
+        "compared_property": "boolean loop presence",
+        "mismatches": [],
+        "snapshot_count": 7,
+        "status": "match"
+      },
+      "incremental-safe-set": {
+        "compared_property": "boolean loop presence",
+        "mismatches": [],
+        "snapshot_count": 7,
+        "status": "match"
+      }
+    }
+  },
+  "workload": {
+    "atomic_batch_count": 6,
+    "atomic_sha256": "55c253236bfb03d096f9effa0d466715d1afdeb61c93f5a95fde55fe976bf9f4",
+    "atomic_update_count": 22,
+    "batch_size": 4,
+    "device_count": 20,
+    "edge_count": 8,
+    "k": 4,
+    "seed": 1,
+    "topology": "k-ary fat-tree"
+  }
+}
