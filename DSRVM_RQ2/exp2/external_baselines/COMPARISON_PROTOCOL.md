@@ -1,10 +1,6 @@
 # External-baseline comparison protocol
 
-This folder contains the workload adapters and runner for the pinned APKeep,
-Flash, and Tulkun sources installed under exp2/vendor. It is separate from the
-original DSRVM RQ2 benchmark: the runner records the exact protocol used for
-each external system and does not force incompatible interfaces into a single
-performance ranking.
+This folder contains the active workload adapters for APKeep and Flash. The Tulkun source patch, parser, and smoke outputs are retained as an archived diagnostic investigation, not as an active baseline. This protocol is separate from the original DSRVM RQ2 benchmark and does not combine incompatible interfaces into a single performance ranking.
 
 ## 1. Environment
 
@@ -22,38 +18,23 @@ The comparison runner expects:
   to benchmark a different upstream revision.
 - APKeep built at vendor/apkeep/target/apkeep-1.0.0.jar (JDK 11).
 - Flash built at vendor/flash/flash.jar (JDK 17).
-- Tulkun's executable JAR and its Python planner environment (JDK 8 and
-  Python 3.9 or newer).
 - util-linux script for APKeep's JLine command interface.
 
 Activate the Python environment used for DSRVM before running. The runner uses
 that interpreter by default for DSRVM subprocesses; set PYTHON_DSRVM explicitly
-when the orchestration interpreter and DSRVM interpreter differ. This is useful
-when the DSRVM environment is Python 3.8 but Tulkun's planner uses a separate
-Python 3.9+ virtual environment. Point the baseline runtimes at the installed
-JDKs if they are not already selected:
+when the orchestration interpreter and DSRVM interpreter differ. Point the active baseline runtimes at the installed JDKs if they are not already selected:
 
     export JAVA_HOME_APKEEP=/usr/lib/jvm/java-11-openjdk-amd64
     export JAVA_HOME_FLASH=/usr/lib/jvm/java-17-openjdk-amd64
-    export JAVA_HOME_TULKUN=/usr/lib/jvm/java-8-openjdk-amd64
     export PYTHON_DSRVM="$HOME/venvs/dsrvm-rq2/bin/python"
-    export PYTHON_TULKUN="$HOME/DSRVM/DSRVM_RQ2/exp2/vendor/tulkun/.venv/bin/python"
 
-When building Tulkun for the first time, activate the already-installed
-Python 3.9+ environment before running build_external_baselines.sh so its
-planner virtual environment is created from that interpreter. For the
-comparison itself, activate the DSRVM environment (the existing Python 3.8
-environment is sufficient for the current DSRVM harness) and point PYTHON_TULKUN
-at the planner virtual environment. PYTHON_DSRVM can be set to the DSRVM
-interpreter explicitly as shown above.
+For active comparisons, activate the DSRVM environment and set PYTHON_DSRVM when the orchestration and DSRVM interpreters differ. Tulkun's archived planner environment is not required.
 
 Use a different --out-dir for each single-tool debugging run; otherwise a later
 single-tool run with the same k/seed replaces the combined summary JSON from the
 previous run. The full matrix driver keeps each k/seed tuple isolated.
 
-The runner pins Tulkun's thread-pool size to one and sets common BLAS/OpenMP
-thread variables to one. Java heap size defaults to 4 GiB and can be changed
-with --java-heap or the tool-specific *_JAVA_OPTS environment variables.
+Java heap size defaults to 4 GiB and can be changed with --java-heap or the tool-specific *_JAVA_OPTS environment variables.
 
 ## 2. Smoke run
 
@@ -62,7 +43,7 @@ From DSRVM_RQ2/exp2:
     python3 external_baselines/run_external_baselines.py \
       --k 4 --seed 1 --batch-size 4 \
       --warmups 1 --repeats 3 \
-      --tools flash tulkun apkeep
+      --tools flash apkeep
 
 The runner derives a unique output directory for this k/seed/batch tuple:
 
@@ -70,7 +51,7 @@ The runner derives a unique output directory for this k/seed/batch tuple:
 
 It stores:
 - the canonical atomic workload and derived tool-specific workload files;
-- the exact Flash text input and Tulkun generated config;
+- the exact Flash text input;
 - per-repeat stdout/stderr logs;
 - DSRVM reference result JSON for each matching update protocol;
 - external-baseline result JSON and a Markdown summary.
@@ -122,7 +103,16 @@ the same boolean. The full scan's time is recorded separately and is not used
 as Flash's native early-detection latency. Detailed cycle witnesses and
 per-class counts are not claimed to be equivalent.
 
-### Tulkun: endpoint-pair reachability
+### Archived Tulkun diagnostic: endpoint-pair reachability (excluded from active baselines)
+
+**Retirement decision:** Tulkun is not included in the active comparison set or
+full matrix. The v4 ingress-only smoke logs contain exactly 56 unique results
+per run, with no runtime exceptions or rejected updates, but 14 endpoint pairs
+disagree with DSRVM across all three repeats. A separate clean final-FIB run
+matches all 56 pairs. This reproducible live/static discrepancy fails the
+correctness gate. The following notes preserve the adapter and repair history;
+they do not authorize use of Tulkun timings or correctness claims.
+
 
 The runner translates each original rule change into Tulkun-compatible
 sequential primitives and supplies the exact same derived event stream to
@@ -213,9 +203,7 @@ each measured repeat, stable results across repeats, all per-event task times,
 a complete static snapshot, no asynchronous exceptions or rejected-update
 warnings, and matching live and static final-state results.
 
-Tulkun's timing includes its event-propagation/simulation machinery. It must
-not be described as a centralized verifier-only latency. Its result is reported
-separately from Flash/APKeep and DSRVM's update-to-verdict timings.
+Tulkun is excluded from active correctness and performance comparisons. The v4 smoke run produced 14/56 live incremental mismatches in every measured repeat, although the independent clean final-FIB check matched 56/56. Its timing is retained only in the diagnostic smoke artifacts and must not be used in the article.
 
 ### APKeep: sequential primitive loop detection
 
