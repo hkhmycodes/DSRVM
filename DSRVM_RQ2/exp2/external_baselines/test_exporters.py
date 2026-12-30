@@ -102,6 +102,41 @@ class ExternalBaselineExporterTests(unittest.TestCase):
             self.assertIn("BATCH loop-insert", flash_text)
             self.assertIn("END", flash_text)
 
+    def test_loop_updates_avoid_transient_same_link_uturns(self):
+        insert_batch = next(
+            batch for batch in self.workload["event_batches"]
+            if batch["id"] == "loop-insert"
+        )
+        self.assertEqual(
+            [
+                (update["op"], update.get("rule", {}).get("device"),
+                 update.get("rule", {}).get("out"))
+                for update in insert_batch["updates"]
+            ],
+            [
+                ("replace", "edge-0-1", "agg-0-1"),
+                ("replace", "agg-0-0", "edge-0-1"),
+                ("add", "edge-0-0", "agg-0-0"),
+            ],
+        )
+
+        remove_batch = next(
+            batch for batch in self.workload["event_batches"]
+            if batch["id"] == "loop-remove"
+        )
+        self.assertEqual(remove_batch["updates"][0], {"op": "remove", "id": 153})
+        self.assertEqual(
+            [
+                (update["op"], update.get("rule", {}).get("device"),
+                 update.get("rule", {}).get("out"))
+                for update in remove_batch["updates"][1:]
+            ],
+            [
+                ("replace", "agg-0-0", "edge-0-0"),
+                ("replace", "edge-0-1", "agg-0-0"),
+            ],
+        )
+
     def test_tulkun_replacements_use_old_then_new_action(self):
         per_rule = per_rule_workload(self.workload)
         with tempfile.TemporaryDirectory() as directory:
