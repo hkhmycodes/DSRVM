@@ -501,7 +501,7 @@ def run_tulkun(workload: dict[str, Any], *, out_dir: Path, warmups: int,
     if not patch_file.is_file() or not marker.is_file():
         raise RuntimeError(
             "Tulkun compatibility-patched JAR is not built. "
-            "Run: bash build_external_baselines.sh"
+            "Run: bash build_tulkun_compat.sh"
         )
     patch_sha256 = file_sha256(patch_file)
     marker_text = marker.read_text(encoding="utf-8")
