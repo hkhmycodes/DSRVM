@@ -7,6 +7,7 @@ HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 cd "$HERE"
 
 PYTHON="${PYTHON:-python3}"
+echo "Using interpreter: $("$PYTHON" --version 2>&1) ($PYTHON)"
 BATCH_SIZE="${BATCH_SIZE:-4}"
 OUTPUT_DIR="${OUTPUT_DIR:-output/fec-hybrid-sweep}"
 K_VALUES="${K_VALUES:-4 8 16}"
