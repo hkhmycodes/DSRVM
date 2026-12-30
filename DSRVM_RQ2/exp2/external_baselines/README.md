@@ -127,17 +127,16 @@ represented by deleting that specific route; restoring the route is an
 insert. Route-to-route changes remain delete then insert. DSRVM receives the
 identical derived primitive trace, including intermediate states.
 
-The first two smoke runs exposed rejected-update warnings and runtime issues.
-The runner now rejects such warnings and archives the generated Tulkun
-configuration. The v2 smoke completed all 26 primitive events with 56 unique
+The v2 smoke completed all 26 primitive events with 56 unique
 last-emitted pair keys per repeat and no rejected-update warnings or
-asynchronous exceptions. The merged incremental-log output still differs
-from DSRVM on 14 pairs, but because Tulkun emits only changed invariants after
-each update, these last-emitted values may represent different sequence
-positions rather than a single final snapshot. The separate BurstEvaluator
-check over `rule_final/` is now the authoritative final-state comparison.
-Until it completes and matches all 56 DSRVM pairs, do not start the full
-matrix or use Tulkun timings for paper-level claims.
+asynchronous exceptions. Its merged incremental-log output differs from
+DSRVM on 14 pairs, but those values may represent different sequence
+positions rather than one final snapshot. The v3 patch adds a coherent
+read-only sweep of the live incremental verifier after the last event; this
+v3 build has not yet been smoke-validated. Require both the live incremental
+final-snapshot comparison and the separate `BurstEvaluator` check over
+`rule_final/` to match all 56 DSRVM pairs before starting the full matrix or
+using Tulkun timings for paper-level claims.
 
 After the Tulkun planner environment has been installed, rebuild only Tulkun
 with:
@@ -153,7 +152,7 @@ build needs to be refreshed.
 ## Existing integration status
 
 - APKeep's primitive update adapter has passed its k=4 smoke check. Its witnesses remain affected-update scoped, not full-network snapshot verdicts.
-- Flash's k=4 injected-loop smoke check matches both DSRVM engines across all seven snapshots. Tulkun's v2 patch contains a defensive prefix-trie deletion correction, but the observed incremental-log discrepancy persists. The latest run must be assessed using the new independent final-FIB burst check; earlier Tulkun timings are diagnostic only.
+- Flash's k=4 injected-loop smoke check matches both DSRVM engines across all seven snapshots. Tulkun's v3 build adds an in-memory final verdict sweep; it still needs a fresh smoke test. The v2 incremental-log discrepancy is unresolved and its timings are diagnostic only.
 - Cloning or building a tool does not establish a fair comparison. Each adapter must preserve the same topology, forwarding decisions, packet-class scope, event boundaries, and expected verdicts. Unsupported constructs and excluded measurements must be reported explicitly.
 - Do not compare APKeep's per-rule checking directly with DSRVM's atomic four-rule transaction timing. Use a separate sequential-update experiment for APKeep and Tulkun, and retain an atomic-batch experiment only where the external tool exposes equivalent batch semantics.
 - Flash's consistency/early-detection experiments should be reported as a separate experiment unless a matching consistency model and snapshot boundary are implemented for the other tools.
