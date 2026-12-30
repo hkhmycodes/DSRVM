@@ -244,6 +244,10 @@ def workload(k: int, seed: int = 1, batch_size: int = 4):
         "seed": seed,
         "impact_batch_size": batch_size,
         "loop_destination_edge": loop_destination,
+        "loop_update_order": (
+            "ingress-safe: redirect edge-0-1, redirect agg-0-0, then add "
+            "edge-0-0; restore in inverse dependency order"
+        ),
         "forwarding_fragment": "single-table, one next hop, destination-prefix, unchanged headers, fixed links",
     }
     return {
