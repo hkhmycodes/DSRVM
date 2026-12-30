@@ -22,10 +22,10 @@ import org.snlab.network.Rule;
 /**
  * A narrow adapter over the pinned Flash public model API.
  *
- * It uses Flash's InverseModel for batched forwarding-table changes and its
- * PropertyChecker.checkLoop API for a full-model loop-presence check after
- * every canonical RQ2 snapshot. It deliberately reports a boolean loop
- * verdict, not per-source/per-class witnesses.
+ * It uses Flash's InverseModel for batched forwarding-table changes and the
+ * native CE2D EarlyDetector on newly closed devices. A separate
+ * PropertyChecker.checkLoop pass is retained as a full-model snapshot oracle.
+ * The early detector and snapshot oracle are reported separately.
  */
 public final class FlashLoopAdapter {
     private static final String DROP = "__DSRVM_DROP__";
