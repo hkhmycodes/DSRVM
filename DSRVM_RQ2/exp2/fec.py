@@ -631,6 +631,7 @@ class BitSlicedFECModel:
             else array(codes.typecode, codes)
         )
         table_changed = False
+        code_updates = {}
         for class_index, action in effective.items():
             action_id = action_ids.get(action)
             if action_id is None:
@@ -638,13 +639,19 @@ class BitSlicedFECModel:
                 action_ids[action] = action_id
                 action_table.append(action)
                 table_changed = True
-            updated_codes[class_index] = action_id
+            code_updates[class_index] = action_id
 
         if table_changed:
             targets = _uint_array(action[0] for action in action_table)
             ports = _uint_array(action[1] for action in action_table)
         if isinstance(updated_codes, bytearray) and len(action_table) > 256:
-            updated_codes = _code_array(updated_codes, len(action_table))
+            promoted = list(updated_codes)
+            for class_index, action_id in code_updates.items():
+                promoted[class_index] = action_id
+            updated_codes = _code_array(promoted, len(action_table))
+        else:
+            for class_index, action_id in code_updates.items():
+                updated_codes[class_index] = action_id
 
         self.fallback[device] = (targets, ports, updated_codes)
         return {index: old_actions[index] for index in effective}
