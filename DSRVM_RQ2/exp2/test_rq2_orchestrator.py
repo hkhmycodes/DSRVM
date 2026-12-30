@@ -202,17 +202,12 @@ class FatTreeRQ2Test(unittest.TestCase):
         replacement = (0, IPv4Network("0.0.0.0/6"), 2)
         fec.apply_batch([("replace", 0, replacement)])
         self.assertIsNotNone(fec.fecs[0])
+        expected_successors = [{} for _ in names]
         for class_index in range(fec.classes_count):
-            expected = {
-                target: 0 for target in ()
-            }
-            target, _port = fec._action_at(0, class_index)
-            expected[target] = expected.get(target, 0) | (1 << class_index)
-            self.assertEqual(
-                dict(fec.successor_masks[0].items()).get(target, 0)
-                & (1 << class_index),
-                expected[target],
-            )
+            for device, (target, _port) in enumerate(fec.actions_at(class_index)):
+                row = expected_successors[device]
+                row[target] = row.get(target, 0) | (1 << class_index)
+        self.assertEqual(fec.successor_masks, expected_successors)
         for track in ("reach", "loop"):
             self.assertEqual(
                 fec.verdict(track),
