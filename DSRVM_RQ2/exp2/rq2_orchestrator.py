@@ -319,7 +319,8 @@ def _apply_batch_to_rules(rules, batch):
             raise ValueError(f"unknown update operation {operation}")
 
 
-def _one_run(prepared, track, engine, executor=None, fec_min_saving=0.20):
+def _one_run(prepared, track, engine, executor=None, fec_min_saving=0.20,
+             audit_metrics=True):
     names = prepared["names"]
     links = prepared["links"]
     endpoints = prepared["raw"]["destination_edges"]
@@ -330,13 +331,20 @@ def _one_run(prepared, track, engine, executor=None, fec_min_saving=0.20):
     snapshots = [(None, None)] + list(zip(prepared["batch_meta"], prepared["batches"]))
     for snapshot_index, (meta, batch) in enumerate(snapshots):
         label = "initial" if meta is None else meta["id"]
+        # Diagnostic snapshots are prepared before the timed interval.  The
+        # matched baseline matrix can disable them entirely to avoid charging
+        # full-state audit copies to the non-FEC engines or inflating their RSS.
+        if audit_metrics:
+            old_boundaries = model.boundaries.copy() if model is not None else None
+            old_actions = (
+                [packet_class.actions for packet_class in model.classes]
+                if model is not None and hasattr(model, "classes") else None
+            )
+        else:
+            old_boundaries = None
+            old_actions = None
         delivered = perf_counter_ns()
         maintenance_start = delivered
-        old_boundaries = model.boundaries.copy() if model is not None else None
-        old_actions = (
-            [packet_class.actions for packet_class in model.classes]
-            if model is not None and hasattr(model, "classes") else None
-        )
 
         if engine == "rebuild":
             if batch is not None:
@@ -385,10 +393,22 @@ def _one_run(prepared, track, engine, executor=None, fec_min_saving=0.20):
         _compare_verdict(actual, expected, f"{engine}/{track}/{label}")
 
         action_updates = len(batch) if batch is not None else 0
-        impact = (
-            model.last_update_audit if isinstance(model, _FEC_MODELS)
-            else _state_change_audit(old_boundaries, old_actions, model, names)
-        )
+        if audit_metrics:
+            impact = (
+                model.finalize_update_audit() if isinstance(model, _FEC_MODELS)
+                else _state_change_audit(old_boundaries, old_actions, model, names)
+            )
+        else:
+            if isinstance(model, _FEC_MODELS):
+                model.discard_update_audit()
+            impact = {
+                "changed_interval_count": None,
+                "changed_device_count": None,
+                "safe_source_count": None,
+                "safe_source_class_pairs": None,
+                "safe_source_fraction": None,
+                "max_safe_sources_per_interval": None,
+            }
         row = {
             "snapshot": snapshot_index,
             "event": label,
@@ -417,7 +437,8 @@ def _one_run(prepared, track, engine, executor=None, fec_min_saving=0.20):
 
 
 def _summary_for_engine(
-    prepared, track, engine, workers, warmups, repeats, fec_min_saving=None
+    prepared, track, engine, workers, warmups, repeats, fec_min_saving=None,
+    audit_metrics=True,
 ):
     if workers < 1:
         raise ValueError("workers must be >= 1")
@@ -437,6 +458,7 @@ def _summary_for_engine(
             _one_run(
                 prepared, track, engine, executor=executor,
                 fec_min_saving=(0.20 if fec_min_saving is None else fec_min_saving),
+                audit_metrics=audit_metrics,
             )
         timing_runs = []
         canonical_verdicts = None
@@ -444,6 +466,7 @@ def _summary_for_engine(
             run = _one_run(
                 prepared, track, engine, executor=executor,
                 fec_min_saving=(0.20 if fec_min_saving is None else fec_min_saving),
+                audit_metrics=audit_metrics,
             )
             current_verdicts = [row.pop("verdict") for row in run]
             if canonical_verdicts is None:
@@ -511,7 +534,8 @@ def _summary_for_engine(
 
 def run_experiment(
     workload_path, *, engines, tracks, worker_counts,
-    warmups=1, repeats=5, fec_min_savings=(0.0, 0.10, 0.20, 0.30, 0.40, 0.50)
+    warmups=1, repeats=5, fec_min_savings=(0.0, 0.10, 0.20, 0.30, 0.40, 0.50),
+    audit_metrics=True,
 ):
     prepared = load_workload(workload_path)
     metadata = prepared["raw"].get("metadata", {})
@@ -531,6 +555,7 @@ def run_experiment(
                     result = _summary_for_engine(
                         prepared, track, engine, workers, warmups, repeats,
                         fec_min_saving=threshold,
+                        audit_metrics=audit_metrics,
                     )
                     results.append(result)
     return {
@@ -553,6 +578,7 @@ def run_experiment(
             "timing_boundary": "update delivered to post-batch verdict; pool startup reported separately; input parsing excluded",
             "memory_boundary": "sampled parent plus live process-pool children; sampling interval 10 ms",
             "independent_validation": "post-timing graph walk over every packet-class transition and every measured source",
+            "diagnostic_audit_metrics": "enabled" if audit_metrics else "disabled; full-state audit snapshots excluded from timing and RSS",
         },
         "results": results,
     }
