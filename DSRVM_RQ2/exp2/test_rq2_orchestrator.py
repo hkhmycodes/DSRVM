@@ -112,6 +112,7 @@ class FatTreeRQ2Test(unittest.TestCase):
                 names, self.prepared["port_names"], links, rules
             )
             self.assertEqual(fec.boundaries, boundaries, f"FEC boundaries at step {step}")
+            expected_successor_masks = [{} for _ in names]
             for class_index in range(fec.classes_count):
                 actions = fec.actions_at(class_index)
                 expected = tuple(
@@ -121,6 +122,28 @@ class FatTreeRQ2Test(unittest.TestCase):
                 )
                 self.assertEqual(actions, expected,
                                  f"FEC actions at step {step}, class {class_index}")
+                for device, (target, _port) in enumerate(actions):
+                    row = expected_successor_masks[device]
+                    row[target] = row.get(target, 0) | (1 << class_index)
+
+            # The cached graph projection must exactly represent every device's
+            # successor relation after updates, splits, and boundary merges.
+            self.assertEqual(fec.successor_masks, expected_successor_masks)
+            full_mask = (1 << fec.classes_count) - 1
+            alternating_mask = sum(
+                1 << index for index in range(0, fec.classes_count, 2)
+            )
+            for device, row in enumerate(expected_successor_masks):
+                for active in (full_mask, alternating_mask):
+                    expected_outgoing = {
+                        target: bits & active for target, bits in row.items()
+                        if bits & active
+                    }
+                    actual_outgoing = dict(fec._outgoing_masks(device, active))
+                    self.assertEqual(
+                        actual_outgoing, expected_outgoing,
+                        f"cached outgoing masks at step {step}, device {device}",
+                    )
 
             for track in ("reach", "loop"):
                 actual = fec.verdict(track)
@@ -174,6 +197,12 @@ class FatTreeRQ2Test(unittest.TestCase):
                          stats["fec_fallback_device_count"] * fec.classes_count)
 
         def assert_oracle():
+            for device in range(len(names)):
+                expected = {}
+                for class_index in range(fec.classes_count):
+                    target, _port = fec._action_at(device, class_index)
+                    expected[target] = expected.get(target, 0) | (1 << class_index)
+                self.assertEqual(fec.successor_masks[device], expected)
             for track in ("reach", "loop"):
                 self.assertEqual(
                     fec.verdict(track),
