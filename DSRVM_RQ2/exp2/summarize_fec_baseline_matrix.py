@@ -93,7 +93,7 @@ def summarize(records, ks, seeds, tracks):
             for engine in ENGINES:
                 runs = [records[(k, seed, track, engine)]["item"] for seed in seeds]
                 rss = [run["peak_process_tree_rss_kib_sampled"] / 1024.0 for run in runs]
-                structures, safe_fractions, fec_groups = [], [], []
+                structures, fec_groups = [], []
                 for run in runs:
                     for snap in run.get("fec_statistics_by_snapshot", []):
                         value = snap.get("fec_structure_bytes")
@@ -101,10 +101,6 @@ def summarize(records, ks, seeds, tracks):
                             structures.append(float(value) / 1024.0)
                         if snap.get("fec_group_count") is not None:
                             fec_groups.append(float(snap["fec_group_count"]))
-                    safe_fractions.extend(
-                        float(snap.get("safe_source_fraction", 0.0))
-                        for snap in run.get("per_snapshot_counts", [])[1:]
-                    )
                 data = {
                     "k": k,
                     "track": track,
@@ -118,7 +114,6 @@ def summarize(records, ks, seeds, tracks):
                     "peak_rss_mib": mean(rss),
                     "fec_structure_kib": mean(structures),
                     "fec_groups_per_snapshot": mean(fec_groups),
-                    "safe_set_fraction": mean(safe_fractions),
                 }
                 by_engine[engine] = data
             baseline = by_engine[PRIMARY]
@@ -153,19 +148,18 @@ def write_reports(root, rows, ks, seeds, tracks, checked, hashes):
         "",
         "Primary non-FEC comparator: incremental-safe-set. The frozen incremental-fec-cached engine isolates the representation/index optimization. Rebuild and incremental-interval are context baselines.",
         "",
-        "| k | Track | Engine | Seeds | Build (ms) | Initial verify (ms) | Update median (ms) | P95 (ms) | P99 (ms) | Peak RSS (MiB) | FEC structure (KiB) | Median change vs Safe-Set | P95 change vs Safe-Set | Safe-Set fraction |",
+        "| k | Track | Engine | Seeds | Build (ms) | Initial verify (ms) | Update median (ms) | P95 (ms) | P99 (ms) | Peak RSS (MiB) | FEC structure (KiB) | Median change vs Safe-Set | P95 change vs Safe-Set |",
         "|---:|---|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|",
     ]
     for row in rows:
         lines.append(
-            "| {k} | {track} | {engine} | {seeds} | {build} | {verify} | {median} | {p95} | {p99} | {rss} | {structure} | {dm:+.1f}% | {dp:+.1f}% | {safe} |".format(
+            "| {k} | {track} | {engine} | {seeds} | {build} | {verify} | {median} | {p95} | {p99} | {rss} | {structure} | {dm:+.1f}% | {dp:+.1f}% |".format(
                 k=row["k"], track=row["track"], engine=row["engine"], seeds=row["seeds"],
                 build=fmt(row["initial_build_ms"]), verify=fmt(row["initial_verify_ms"]),
                 median=fmt(row["update_median_ms"]), p95=fmt(row["update_p95_ms"]),
                 p99=fmt(row["update_p99_ms"]), rss=fmt(row["peak_rss_mib"], 2),
                 structure=fmt(row["fec_structure_kib"], 1),
                 dm=row["median_change_vs_safe_set_pct"], dp=row["p95_change_vs_safe_set_pct"],
-                safe=fmt(row["safe_set_fraction"], 4),
             )
         )
 
