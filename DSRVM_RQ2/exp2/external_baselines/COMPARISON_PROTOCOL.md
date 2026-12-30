@@ -124,18 +124,26 @@ per-class counts are not claimed to be equivalent.
 
 ### Tulkun: endpoint-pair reachability
 
-The runner converts each original rule replacement into two sequential
-primitive operations: delete the old rule, then insert the replacement. The
-same derived delete/insert trace is supplied to DSRVM, so both systems are
-checked after the same intermediate states. Ordinary additions and removals
-remain single primitive operations. This deliberately avoids Tulkun's native
-`modify` command in the pinned revision: its `Device.modifyRule` removes the
-old rule from the device's rule lookup list, while the replacement is not
-added back to that list. A subsequent modification of the same rule is then
-rejected as nonexistent. The previous smoke run exposed this as warning logs
-and reachability mismatches. The adapter therefore uses only Tulkun's public
-`insert` and `delete` operations for the replacement trace, without changing
-the vendored source.
+The runner translates each original rule change into Tulkun-compatible
+sequential primitives and supplies the exact same derived event stream to
+DSRVM. It avoids Tulkun's native `modify` command in the pinned revision:
+`Device.modifyRule` removes the old rule from the device's rule lookup list,
+but does not add the replacement back. A subsequent modification of the same
+rule is rejected as nonexistent.
+
+The pinned text parser also does not encode an output port named `drop` as a
+DROP action. A line such as `fw 0 0 drop` is parsed as an `ALL` forwarding
+action whose next-hop port is literally `drop`; it is not
+`ForwardAction.getNullAction()`. The adapter therefore omits the explicit
+default-rule line and lets Tulkun's `Device.readRules()` synthesize its real
+implicit DROP default. For this workload, whose forwarding rules are exact
+destination /24s over that default, a replacement with `out=null` is
+represented by deleting the specific route and falling through to implicit
+DROP. Restoring from that absent state is one insert. A route-to-route change
+uses delete followed by insert. The resulting trace has 26 primitive events
+for this k=4 smoke workload, and DSRVM is checked after those same
+intermediate states. This workaround does not alter the vendored upstream
+source.
 
 The generated DPVNet contains ordered pairs of edge switches only. Each
 destination edge is associated with the /24 prefix represented by that edge.
