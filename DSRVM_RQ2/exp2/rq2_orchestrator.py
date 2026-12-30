@@ -480,7 +480,7 @@ def _summary_for_engine(
                 "fec_dense_mask_count", "fec_packed_mask_count", "fec_mask_payload_bytes",
                 "fec_mask_wrapper_bytes", "fec_fallback_device_count",
                 "fec_fallback_class_assignments", "fec_fallback_bytes",
-                "fec_successor_index_bytes", "fec_structure_bytes"
+                "fec_successor_index_bytes", "fec_structure_bytes", "fec_min_saving"
             )}
             for row in timing_runs[0]
         ] if timing_runs and engine == "incremental-fec" else [],
