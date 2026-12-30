@@ -238,10 +238,9 @@ stdout/stderr. DSRVM is run with one worker and the same derived workload,
 using incremental-safe-set and incremental-fec with the selected FEC threshold.
 
 The runner sets BLAS/OpenMP-related thread environment variables to one. It
-also pins Tulkun's thread pool to one. It does not change CPU frequency,
-hypervisor scheduling, or other host-level settings. Keep the VM, CPU quota,
-heap limits, and background load stable across the full matrix, and record any
-changes in experiment notes.
+does not change CPU frequency, hypervisor scheduling, or other host-level
+settings. Keep the VM, CPU quota, heap limits, and background load stable
+across the full matrix, and record any changes in experiment notes.
 
 Sampled RSS is approximate and can miss short-lived peaks. Prefer repeated
 runs and report the sampling method.
@@ -266,9 +265,11 @@ overwritten by subsequent k/seed runs.
 
 A run is not automatically a valid performance comparison merely because a
 baseline process exits successfully. Check the validation status in
-external-baseline-results.json first. Flash and Tulkun may be marked mismatch
-or inconclusive; investigate the specific snapshot/pair differences before
-including timing rows in a paper. APKeep is explicitly scope-limited.
+external-baseline-results.json first. Flash may be marked mismatch
+or inconclusive; investigate the specific snapshot differences before
+including timing rows in a paper. APKeep is explicitly scope-limited. Tulkun is
+excluded from active runs; its v4 diagnostic run failed the live correctness
+gate and its timings are not paper evidence.
 
 These adapters are an experimental integration layer over pinned public
 interfaces. They do not modify the vendored upstream algorithms. Preserve the
