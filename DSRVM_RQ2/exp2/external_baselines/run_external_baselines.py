@@ -506,9 +506,9 @@ def run_tulkun(workload: dict[str, Any], *, out_dir: Path, warmups: int,
     patch_sha256 = file_sha256(patch_file)
     marker_text = marker.read_text(encoding="utf-8")
     required_marker = (
-        f"upstream_revision={EXPECTED_BASELINE_REVISIONS['tulkun']}\\n"
-        f"patch_id={patch_id}\\n"
-        f"patch_sha256={patch_sha256}\\n"
+        f"upstream_revision={EXPECTED_BASELINE_REVISIONS['tulkun']}\n"
+        f"patch_id={patch_id}\n"
+        f"patch_sha256={patch_sha256}\n"
     )
     if marker_text != required_marker:
         raise RuntimeError(
