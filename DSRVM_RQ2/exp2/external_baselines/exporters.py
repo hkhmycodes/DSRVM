@@ -102,17 +102,36 @@ def export_apkeep(workload: dict[str, Any], directory: Path, name: str) -> int:
 
     names, ports, links, initial, updates = prepare(workload)
     flat_ports = [port for group in ports for port in group]
-    encoded_ports = dict(enumerate(flat_ports, start=1))
     reserved = {"self", "__exp2_drop"}
     if any(not token or any(char.isspace() for char in token)
-           for token in [*names, *encoded_ports.values()]):
+           for token in [*names, *flat_ports]):
         raise ValueError("APKeep device and port names must be single tokens")
-    if reserved.intersection(encoded_ports.values()):
+    if reserved.intersection(flat_ports):
         raise ValueError("APKeep export reserves self and __exp2_drop as port names")
+
+    # APKeep positions are device/port pairs, so an identifier must be unique
+    # per local port rather than merely per port-name string.
+    port_ids = {}
+    next_port_id = 1
+    for device_index, group in enumerate(ports):
+        for port in group:
+            key = (device_index, port)
+            if key in port_ids:
+                raise ValueError(f"duplicate APKeep local port {key}")
+            port_ids[key] = next_port_id
+            next_port_id += 1
 
     def format_rule(operation, rule):
         device, prefix, port = rule
-        out = encoded_ports[port] if port else "__exp2_drop"
+        if port:
+            try:
+                out = port_ids[(device, port)]
+            except KeyError as exc:
+                raise ValueError(
+                    f"APKeep rule references unknown local port {names[device]}:{port}"
+                ) from exc
+        else:
+            out = "__exp2_drop"
         return (f"{operation} fwd {names[device]} {int(prefix.network_address)} "
                 f"{prefix.prefixlen} {out} {prefix.prefixlen}")
 
@@ -147,7 +166,7 @@ def export_apkeep(workload: dict[str, Any], directory: Path, name: str) -> int:
     )
     _write_lines(directory / "devices.txt", names)
     _write_lines(directory / "topo.txt", (
-        f"{names[src]} {encoded_ports[port]} {names[dst]} exp2-in-{port}"
+        f"{names[src]} {port_ids[(src, port)]} {names[dst]} exp2-in-{src}-{port_ids[(src, port)]}"
         for (src, port), dst in links.items()
     ))
     _write_lines(directory / "initial", (
