@@ -6,10 +6,12 @@ on:
       - feat/bit-sliced-fec-rq2
       - perf/rq2-fec-cached-successors
       - perf/rq2-fec-compact-memory
+      - perf/rq2-fec-hybrid-fast-index
   pull_request:
     branches:
       - main
       - perf/rq2-fec-cached-successors
+      - perf/rq2-fec-compact-memory
 
 jobs:
   rq2-tests:
