@@ -8,7 +8,7 @@ import statistics
 
 
 def mean(values):
-    return statistics.fmean(values) if values else 0.0
+    return sum(values) / len(values) if values else 0.0
 
 
 def load_rows(root):
