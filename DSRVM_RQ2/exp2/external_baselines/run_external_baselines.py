@@ -242,7 +242,7 @@ def parse_flash(stdout: str) -> tuple[dict[str, float], list[dict[str, Any]]]:
             "early_detect_ms": float(m.group(4)),
             "early_loop_detected": bool(int(m.group(5))),
             "full_snapshot_verify_ms": float(m.group(6)),
-            "update_to_verdict_ms": float(m.group(3)) + float(m.group(4)),
+            "update_to_detection_ms": float(m.group(3)) + float(m.group(4)),
             "loop": bool(int(m.group(7))),
         })
     if not snaps:
@@ -297,7 +297,7 @@ def run_flash(workload: dict[str, Any], *, out_dir: Path, warmups: int,
             "early_detect_ms": summarize([r["early_detect_ms"] for r in rows]),
             "full_snapshot_verify_ms": summarize([r["full_snapshot_verify_ms"] for r in rows]),
             "early_loop_detected": rows[0]["early_loop_detected"],
-            "update_to_verdict_ms": summarize([r["update_to_verdict_ms"] for r in rows]),
+            "update_to_detection_ms": summarize([r["update_to_detection_ms"] for r in rows]),
         })
     return {
         "status": "completed", "property": "loop-presence",
