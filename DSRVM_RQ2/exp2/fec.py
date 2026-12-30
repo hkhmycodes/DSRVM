@@ -16,12 +16,15 @@ from common import DROP
 from incremental import PrefixTable, prefix_bounds, IPV4_END
 
 
-def _bit_count(value):
-    """Count set bits, retaining support for Python versions before 3.10."""
-    native = getattr(int, "bit_count", None)
-    if native is not None:
-        return native(value)
-    return bin(value).count("1")
+_NATIVE_BIT_COUNT = getattr(int, "bit_count", None)
+if _NATIVE_BIT_COUNT is not None:
+    def _bit_count(value):
+        """Use CPython's native population count when available."""
+        return _NATIVE_BIT_COUNT(value)
+else:
+    def _bit_count(value):
+        """Portable population count for Python versions before 3.10."""
+        return bin(value).count("1")
 
 
 def _bits(mask):
