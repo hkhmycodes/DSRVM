@@ -12,30 +12,74 @@ from typing import Any
 
 
 def per_rule_workload(workload: dict[str, Any]) -> dict[str, Any]:
-    """Split every source batch to one rule-level update; keep replace atomic."""
+    """Build Tulkun's sequential primitive trace; replace becomes delete then add.
+
+    The pinned Tulkun modifyRule implementation does not put a replacement back
+    into its rules lookup list. Repeated modifications to the same rule are
+    therefore rejected. Delete/insert primitives avoid that upstream defect;
+    DSRVM is run on this exact same derived trace.
+    """
     result = copy.deepcopy(workload)
+    active = {int(rule["id"]): copy.deepcopy(rule) for rule in result["rules"]}
     events = []
     ordinal = 0
+
+    def append_event(source_batch, suffix, update):
+        nonlocal ordinal
+        ordinal += 1
+        events.append({
+            "id": f"{source_batch['id']}-{ordinal:05d}-{suffix}",
+            "kind": f"tulkun-primitive-{source_batch.get('kind', 'update')}-{suffix}",
+            "source_batch_id": source_batch["id"],
+            "updates": [copy.deepcopy(update)],
+        })
+
     for source_batch in workload["event_batches"]:
         for update in source_batch["updates"]:
-            ordinal += 1
-            events.append({
-                "id": f"{source_batch['id']}-{ordinal:05d}",
-                "kind": f"rule-level-{source_batch.get('kind', 'update')}",
-                "source_batch_id": source_batch["id"],
-                "updates": [copy.deepcopy(update)],
-            })
+            operation = update["op"]
+            if operation == "replace":
+                new_rule = copy.deepcopy(update["rule"])
+                rule_id = int(new_rule["id"])
+                old_rule = active.get(rule_id)
+                if old_rule is None:
+                    raise ValueError(f"Tulkun primitive trace cannot replace inactive rule {rule_id}")
+
+                # Never call Tulkun's native modify command: its pinned
+                # implementation fails to re-register the replacement in
+                # the rules lookup list, so a later modification is rejected.
+                append_event(source_batch, "delete", {"op": "remove", "id": rule_id})
+                append_event(source_batch, "insert", {"op": "add", "rule": new_rule})
+                active[rule_id] = new_rule
+
+            elif operation == "add":
+                rule = copy.deepcopy(update["rule"])
+                rule_id = int(rule["id"])
+                if rule_id in active:
+                    raise ValueError(f"Tulkun primitive trace cannot add active rule {rule_id}")
+                append_event(source_batch, "insert", {"op": "add", "rule": rule})
+                active[rule_id] = rule
+
+            elif operation == "remove":
+                rule_id = int(update["id"])
+                if active.pop(rule_id, None) is None:
+                    raise ValueError(f"Tulkun primitive trace cannot remove inactive rule {rule_id}")
+                append_event(source_batch, "delete", {"op": "remove", "id": rule_id})
+
+            else:
+                raise ValueError(f"unsupported update operation {operation}")
+
     result["event_batches"] = events
     result["updates"] = [
         copy.deepcopy(update)
         for batch in events for update in batch["updates"]
     ]
     result.setdefault("metadata", {})
-    result["metadata"]["update_protocol"] = "sequential-one-rule"
+    result["metadata"]["update_protocol"] = "sequential-tulkun-delete-insert"
     result["metadata"]["sequential_event_count"] = len(events)
-    result["metadata"]["replacement_policy"] = "one atomic native modify per replaced rule"
+    result["metadata"]["replacement_policy"] = (
+        "replace = separately checked delete followed by insert; DSRVM uses the identical trace"
+    )
     return result
-
 
 def apkeep_workload(workload: dict[str, Any]) -> dict[str, Any]:
     """Expand replacements to separate withdrawals and installs for APKeep."""
