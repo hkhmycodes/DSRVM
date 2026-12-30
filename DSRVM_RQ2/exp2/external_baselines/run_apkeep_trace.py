@@ -154,12 +154,18 @@ def run(apkeep_jar, config_dir, output_dir, *, java="java",
 
             loop_output, loop_wall = _command(master, process, "dump loops", timeout)
             full_log.append(loop_output)
+            update_count = _metric(event_output, "Number of updates", int)
+            if update_count != 1:
+                raise RuntimeError(
+                    f"APKeep did not acknowledge exactly one primitive update in {event_file.name}; "
+                    f"reported count: {update_count}. See command output in the run log."
+                )
             records.append({
                 "event_index": index,
                 "event_file": event_file.name,
                 "outer_update_command_wall_ms": event_wall,
                 "outer_dump_command_wall_ms": loop_wall,
-                "apkeep_update_count": _metric(event_output, "Number of updates", int),
+                "apkeep_update_count": update_count,
                 "apkeep_total_update_ms": _metric(event_output, "Total time", float),
                 "apkeep_ppm_update_ms": _metric(event_output, "Update PPM time", float),
                 "apkeep_loop_check_ms": _metric(event_output, "Check property time", float),
@@ -199,6 +205,8 @@ def run(apkeep_jar, config_dir, output_dir, *, java="java",
                 process.wait()
         os.close(master)
 
+    if process.returncode != 0:
+        raise RuntimeError(f"APKeep exited with status {process.returncode}")
     log_path = output_dir / "apkeep.stdout.log"
     log_path.write_text("".join(full_log), encoding="utf-8")
     process_wall_ms = (time.perf_counter_ns() - process_start) / 1e6
