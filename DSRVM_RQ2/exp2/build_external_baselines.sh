@@ -77,7 +77,92 @@ echo "Building Flash (artifact POM targets JDK 17)..."
   fi
   show_java "Flash"
   cd "$VENDOR/flash"
-  mvn -B -DskipTests assembly:assembly
+
+  # Flash's pinned POM keeps the assembly plugin under pluginManagement only
+  # and the old assembly:assembly goal was removed in Assembly Plugin 3.x.
+  # Temporarily activate the configured single goal in the package lifecycle.
+  pom_backup="$(mktemp)"
+  cp pom.xml "$pom_backup"
+  restore_flash_pom() {
+    cp "$pom_backup" pom.xml
+    rm -f "$pom_backup"
+  }
+  trap restore_flash_pom EXIT
+  python3 - <<'PYFLASH'
+import xml.etree.ElementTree as ET
+
+pom = "pom.xml"
+ns = "http://maven.apache.org/POM/4.0.0"
+ET.register_namespace("", ns)
+q = lambda name: f"{{{ns}}}{name}"
+
+tree = ET.parse(pom)
+root = tree.getroot()
+build = root.find(q("build"))
+if build is None:
+    build = ET.SubElement(root, q("build"))
+plugins = build.find(q("plugins"))
+if plugins is None:
+    plugins = ET.SubElement(build, q("plugins"))
+
+plugin = None
+for item in plugins.findall(q("plugin")):
+    if item.findtext(q("artifactId")) == "maven-assembly-plugin":
+        plugin = item
+        break
+if plugin is None:
+    plugin = ET.SubElement(plugins, q("plugin"))
+
+def set_text(parent, tag, value):
+    node = parent.find(q(tag))
+    if node is None:
+        node = ET.SubElement(parent, q(tag))
+    node.text = value
+    return node
+
+set_text(plugin, "groupId", "org.apache.maven.plugins")
+set_text(plugin, "artifactId", "maven-assembly-plugin")
+set_text(plugin, "version", "3.7.1")
+
+configuration = plugin.find(q("configuration"))
+if configuration is None:
+    configuration = ET.SubElement(plugin, q("configuration"))
+archive = configuration.find(q("archive"))
+if archive is None:
+    archive = ET.SubElement(configuration, q("archive"))
+manifest = archive.find(q("manifest"))
+if manifest is None:
+    manifest = ET.SubElement(archive, q("manifest"))
+set_text(manifest, "mainClass", "org.snlab.evaluation.Main")
+descriptor_refs = configuration.find(q("descriptorRefs"))
+if descriptor_refs is None:
+    descriptor_refs = ET.SubElement(configuration, q("descriptorRefs"))
+set_text(descriptor_refs, "descriptorRef", "jar-with-dependencies")
+
+executions = plugin.find(q("executions"))
+if executions is None:
+    executions = ET.SubElement(plugin, q("executions"))
+execution = None
+for item in executions.findall(q("execution")):
+    if item.findtext(q("id")) == "dsrvm-flash-assembly":
+        execution = item
+        break
+if execution is None:
+    execution = ET.SubElement(executions, q("execution"))
+set_text(execution, "id", "dsrvm-flash-assembly")
+set_text(execution, "phase", "package")
+goals = execution.find(q("goals"))
+if goals is None:
+    goals = ET.SubElement(execution, q("goals"))
+if not any(g.text == "single" for g in goals.findall(q("goal"))):
+    ET.SubElement(goals, q("goal")).text = "single"
+
+tree.write(pom, encoding="UTF-8", xml_declaration=True)
+PYFLASH
+
+  mvn -B -DskipTests package
+  restore_flash_pom
+  trap - EXIT
   jar_path="target/flash-public-1.0-SNAPSHOT-jar-with-dependencies.jar"
   if [[ -f "$jar_path" ]]; then
     cp "$jar_path" flash.jar
