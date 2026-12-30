@@ -452,9 +452,9 @@ class BitSlicedFECModel:
             self.endpoint_users.update(prefix_bounds(prefix))
         self.boundaries = sorted({0, IPV4_END} | self.endpoint_users.keys())
         self.fecs, self.fallback = self._build_fecs()
-        # Direct class -> successor rows make functional-graph operations O(1)
-        # per (device, class).  They are compact uint16/uint32 arrays and are
-        # kept alongside the target-labelled masks used by reachability.
+        # A flat direct class -> successor vector makes functional-graph
+        # operations O(1) per (device, class), using uint16/uint32 entries.
+        # It is kept alongside target-labelled masks used by reachability.
         self.class_successors = self._build_class_successors()
         # Successor masks are a graph-oriented index shared by reachability
         # and update closure.  Keep them across batches for grouped traversal.
@@ -539,7 +539,7 @@ class BitSlicedFECModel:
         return fecs, fallbacks
 
     def _build_class_successors(self):
-        """Build a compact direct successor vector for every device.
+        """Build one compact flat direct-successor vector for all devices.
 
         Each device has exactly one forwarding successor per packet class.
         Keeping this functional view avoids scanning every target-labelled mask
@@ -1176,7 +1176,7 @@ class BitSlicedFECModel:
             boundary for boundary in new_boundaries
             if self.endpoint_users[boundary] > 0
         )
-        old_successors = self.class_successors.copy()
+        old_successors = array(self.class_successors.typecode, self.class_successors)
         updates_by_device = {}
         for device, ranges in affected.items():
             ordered = sorted(ranges)
