@@ -193,6 +193,6 @@ echo "Preparing Tulkun planner environment (Python 3.9+)..."
 )
 
 echo
-echo "Builds completed. This prepares the upstream programs; it does not yet"
-echo "translate the DSRVM workload or run the cross-tool benchmark."
+echo "Pinned verifier builds completed. Run the external-baseline smoke tests"
+echo "and inspect correctness validation before starting the full matrix."
 echo "See external_baselines/README.md for versions, launch points, and caveats."
