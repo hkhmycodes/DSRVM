@@ -168,7 +168,7 @@ The v3 build applies the combined repository patch
 restores the original `Node.java`, `Device.java`, `Trie.java`,
 `SimulationRunner.java`, and `IncrementalEvaluator.java` afterward. The
 patch retains the null-CIB guard and prefix-trie removal, and adds a
-read-only final-result sweep. At the end of the sequential update stream,
+non-FIB-mutating final-result sweep. At the end of the sequential update stream,
 `IncrementalEvaluator` prints
 `DSRVM_FINAL_INCREMENTAL_SNAPSHOT_BEGIN`, invokes
 `SimulationRunner.showAllResults()` (which calls `Node.showResult()` for
