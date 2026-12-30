@@ -153,15 +153,32 @@ not a general all-path, all-packet-header equivalence test. The runner compares
 the final Tulkun pair results with DSRVM endpoint-pair reachability for the
 corresponding destination /24.
 
-The pinned upstream revision also has a null-collection defect in asynchronous
-update propagation. The build applies the repository patch
-`patches/tulkun-null-cib-guard.patch` only while packaging the JAR and restores
-the original source afterward. The runner verifies the patch marker and hash,
-captures asynchronous task exceptions and rejected-update warnings from
-stderr, and refuses to classify a run as completed when either occurs. A
-complete smoke run must have all expected endpoint-pair results, stable
-outputs across repeats, all per-event task times for the derived primitive
-trace, no asynchronous exceptions, and no rejected-update warnings.
+The pinned upstream revision has two relevant update-path defects. First,
+asynchronous propagation can dereference a missing null-action CIB collection.
+Second, its prefix trie records inserted rules but is not updated when
+`Device.identifyChangesDelete()` removes a rule from the active rule list.
+Reinserting the same prefix can therefore consult stale deleted rules and
+produce incorrect reachability.
+
+The build applies the combined repository patch
+`patches/tulkun-compatibility-v2.patch` only while packaging the JAR and
+restores the original `Node.java`, `Device.java`, and `Trie.java` afterward.
+The patch guards the nullable CIB collection and removes deleted rules from
+the prefix trie. The runner verifies the v2 patch marker and hash, captures
+asynchronous task exceptions and rejected-update warnings from stderr, and
+refuses to classify a run as completed when either occurs. A complete smoke
+run must have all expected endpoint-pair results, stable outputs across
+repeats, all per-event task times for the derived primitive trace, no
+asynchronous exceptions, no rejected-update warnings, and a DSRVM reachability
+match.
+
+The pre-v2 implicit-DROP smoke completed 26 primitive events and returned 56
+stable pair results per measured repeat, with no asynchronous exceptions or
+rejected-update warnings. However, it still reported 14/56 final
+reachability mismatches, all involving destination prefixes touched by
+delete/reinsert operations. That run is not a correctness pass and its
+timings are diagnostic only. The v2 trie-maintenance patch must be rebuilt
+and validated by a fresh smoke before the full matrix is started.
 
 Tulkun's timing includes its event-propagation/simulation machinery. It must
 not be described as a centralized verifier-only latency. Its result is reported
