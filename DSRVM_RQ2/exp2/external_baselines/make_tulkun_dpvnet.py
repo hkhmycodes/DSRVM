@@ -33,17 +33,16 @@ def main() -> int:
         raise ValueError(f"endpoints missing from Tulkun topology: {missing}")
 
     states_pair = []
+    tick = chr(96)
     for source in endpoints:
         for destination in endpoints:
             if source == destination:
                 continue
             behavior = (
-                f"(exist >= 1, (\`{source}\`.*\`{destination}\`, "
+                f"(exist >= 1, ({tick}{source}{tick}.*{tick}{destination}{tick}, "
                 "(<= shortest+2)))"
             )
-            states = planner.gen(
-                None, destination, [source], behavior
-            )
+            states = planner.gen(None, destination, [source], behavior)
             if states:
                 states_pair.append((
                     destination,
