@@ -1,0 +1,74 @@
+# Pinned external verifier sources
+
+This directory documents the upstream source checkouts used for the DSRVM external-baseline experiments. The full upstream repositories are **not copied into DSRVM**. They are cloned locally into `../vendor/` by `setup_external_baselines.sh`, at fixed commits.
+
+## Immutable source revisions
+
+| Tool | Upstream repository | Ref used | Pinned commit | Upstream license |
+|---|---|---|---|---|
+| APKeep | https://github.com/XJTU-NetVerify/apkeep | `main` | `7b71bff46f247ca623d39ccab65c03c0ec01cb6b` | MIT |
+| Flash | https://github.com/snlab/flash | `sigcomm22-artifact` | `b22993080047daaa3ab8cf8b21ad665b5a10dc86` | GPL-2.0 |
+| Tulkun | https://github.com/sngroup-xmu/ddpv-public | `main` | `e6be5ef0c10c9b3698edd3d1cddd34d8c2fbc326` | GPL-3.0 |
+
+The commits are pinned so that subsequent upstream branch changes do not silently alter the baseline. Update a pin only as an explicit experiment change, then record the new commit and rebuild all relevant results.
+
+For Flash, the pinned artifact POM only lists the assembly plugin under `pluginManagement`, and its old `assembly:assembly` invocation is not supported by Assembly Plugin 3.x. The build helper therefore makes a temporary local POM edit that activates `assembly:single` in the `package` phase (with the upstream `jar-with-dependencies` descriptor and `org.snlab.evaluation.Main` manifest entry). It restores the exact pinned POM on success or failure. This is a build compatibility adjustment only; it does not modify the pinned upstream source or change Flash's verification algorithm.
+
+## Install the source checkouts on the VM
+
+From `DSRVM_RQ2/exp2`:
+
+```bash
+bash setup_external_baselines.sh
+```
+
+The repositories will appear at:
+
+```text
+vendor/apkeep/
+vendor/flash/
+vendor/tulkun/
+```
+
+These directories are ignored by Git. DSRVM stores only the bootstrap scripts, source pins, adapters, and experiment outputs. The original upstream source and license files remain in each checkout.
+
+## Build the upstream programs
+
+Install Git, Maven, the JDKs, and Python locally first. The build helper does not run `apt`, change system profiles, or install Java system-wide.
+
+Documented upstream environments:
+
+| Project | Java | Other requirements |
+|---|---|---|
+| APKeep | JDK 11 (upstream tested with JDK 11) | Maven 3.9.x |
+| Flash artifact | JDK 17 (POM source/target 17) | Maven 3.8+, Python 3.8+ for artifact scripts |
+| Tulkun | JDK 8 as stated in its README; source/target 8 | Maven 3.9+, Python 3.9+ for planner |
+
+When multiple JDKs are installed, select them explicitly:
+
+```bash
+export JAVA_HOME_APKEEP=/path/to/jdk-11
+export JAVA_HOME_FLASH=/path/to/jdk-17
+export JAVA_HOME_TULKUN=/path/to/jdk-8
+bash build_external_baselines.sh
+```
+
+For example, on an Ubuntu VM the paths may be under `/usr/lib/jvm/`; verify the installed names before setting them. If a variable is unset, the build helper uses the currently active Java. Flash must be built with Java 17 because its POM targets Java 17. The build helper creates Tulkun's Python virtual environment at `vendor/tulkun/.venv`.
+
+The APKeep build helper applies two local build-only compatibility settings: its POM's `JDD` artifact spelling is changed to Maven Central's lowercase `jdd`, and its unspecified compiler defaults are overridden to Java 8 source/target so the pinned source builds on JDK 11. Both are applied only during the local build; the original POM is restored even if Maven fails, and no upstream source file is changed. Preserve the original pinned commit in your experiment records.
+
+## Existing integration status
+
+- DSRVM currently has `export_apkeep.py`, an exporter for the supported single-next-hop IPv4-prefix workload fragment. The APKeep input translation and output-verdict extraction still need to be checked against the pinned runtime before collecting timing results.
+- Tulkun and Flash are cloned as real upstream implementations, but DSRVM-specific workload translators and timing/verdict adapters are not yet complete.
+- Cloning or building a tool does not establish a fair comparison. Each adapter must preserve the same topology, forwarding decisions, packet-class scope, event boundaries, and expected verdicts. Unsupported constructs and excluded measurements must be reported explicitly.
+- Do not compare APKeep's per-rule checking directly with DSRVM's atomic four-rule transaction timing. Use a separate sequential-update experiment for APKeep and Tulkun, and retain an atomic-batch experiment only where the external tool exposes equivalent batch semantics.
+- Flash's consistency/early-detection experiments should be reported as a separate experiment unless a matching consistency model and snapshot boundary are implemented for the other tools.
+
+## Upstream launch documentation
+
+- APKeep: https://github.com/XJTU-NetVerify/apkeep
+- Flash SIGCOMM 2022 artifact: https://github.com/snlab/flash/tree/sigcomm22-artifact
+- Tulkun: https://github.com/sngroup-xmu/ddpv-public
+
+Read the upstream README and license in each checkout before modifying or redistributing its code.
