@@ -1,0 +1,238 @@
+DEVICE edge-0-0
+DEVICE edge-0-1
+DEVICE edge-1-0
+DEVICE edge-1-1
+DEVICE edge-2-0
+DEVICE edge-2-1
+DEVICE edge-3-0
+DEVICE edge-3-1
+DEVICE agg-0-0
+DEVICE agg-0-1
+DEVICE agg-1-0
+DEVICE agg-1-1
+DEVICE agg-2-0
+DEVICE agg-2-1
+DEVICE agg-3-0
+DEVICE agg-3-1
+DEVICE core-0-0
+DEVICE core-0-1
+DEVICE core-1-0
+DEVICE core-1-1
+LINK agg-0-0 agg-0-0>core-0-0 core-0-0 core-0-0>agg-0-0
+LINK agg-0-0 agg-0-0>core-0-1 core-0-1 core-0-1>agg-0-0
+LINK agg-0-0 agg-0-0>edge-0-0 edge-0-0 edge-0-0>agg-0-0
+LINK agg-0-0 agg-0-0>edge-0-1 edge-0-1 edge-0-1>agg-0-0
+LINK agg-0-1 agg-0-1>core-1-0 core-1-0 core-1-0>agg-0-1
+LINK agg-0-1 agg-0-1>core-1-1 core-1-1 core-1-1>agg-0-1
+LINK agg-0-1 agg-0-1>edge-0-0 edge-0-0 edge-0-0>agg-0-1
+LINK agg-0-1 agg-0-1>edge-0-1 edge-0-1 edge-0-1>agg-0-1
+LINK agg-1-0 agg-1-0>core-0-0 core-0-0 core-0-0>agg-1-0
+LINK agg-1-0 agg-1-0>core-0-1 core-0-1 core-0-1>agg-1-0
+LINK agg-1-0 agg-1-0>edge-1-0 edge-1-0 edge-1-0>agg-1-0
+LINK agg-1-0 agg-1-0>edge-1-1 edge-1-1 edge-1-1>agg-1-0
+LINK agg-1-1 agg-1-1>core-1-0 core-1-0 core-1-0>agg-1-1
+LINK agg-1-1 agg-1-1>core-1-1 core-1-1 core-1-1>agg-1-1
+LINK agg-1-1 agg-1-1>edge-1-0 edge-1-0 edge-1-0>agg-1-1
+LINK agg-1-1 agg-1-1>edge-1-1 edge-1-1 edge-1-1>agg-1-1
+LINK agg-2-0 agg-2-0>core-0-0 core-0-0 core-0-0>agg-2-0
+LINK agg-2-0 agg-2-0>core-0-1 core-0-1 core-0-1>agg-2-0
+LINK agg-2-0 agg-2-0>edge-2-0 edge-2-0 edge-2-0>agg-2-0
+LINK agg-2-0 agg-2-0>edge-2-1 edge-2-1 edge-2-1>agg-2-0
+LINK agg-2-1 agg-2-1>core-1-0 core-1-0 core-1-0>agg-2-1
+LINK agg-2-1 agg-2-1>core-1-1 core-1-1 core-1-1>agg-2-1
+LINK agg-2-1 agg-2-1>edge-2-0 edge-2-0 edge-2-0>agg-2-1
+LINK agg-2-1 agg-2-1>edge-2-1 edge-2-1 edge-2-1>agg-2-1
+LINK agg-3-0 agg-3-0>core-0-0 core-0-0 core-0-0>agg-3-0
+LINK agg-3-0 agg-3-0>core-0-1 core-0-1 core-0-1>agg-3-0
+LINK agg-3-0 agg-3-0>edge-3-0 edge-3-0 edge-3-0>agg-3-0
+LINK agg-3-0 agg-3-0>edge-3-1 edge-3-1 edge-3-1>agg-3-0
+LINK agg-3-1 agg-3-1>core-1-0 core-1-0 core-1-0>agg-3-1
+LINK agg-3-1 agg-3-1>core-1-1 core-1-1 core-1-1>agg-3-1
+LINK agg-3-1 agg-3-1>edge-3-0 edge-3-0 edge-3-0>agg-3-1
+LINK agg-3-1 agg-3-1>edge-3-1 edge-3-1 edge-3-1>agg-3-1
+RULE 1 edge-0-1 167772160 24 agg-0-0
+RULE 2 edge-1-0 167772160 24 agg-1-0
+RULE 3 edge-1-1 167772160 24 agg-1-0
+RULE 4 edge-2-0 167772160 24 agg-2-0
+RULE 5 edge-2-1 167772160 24 agg-2-0
+RULE 6 edge-3-0 167772160 24 agg-3-0
+RULE 7 edge-3-1 167772160 24 agg-3-0
+RULE 8 agg-0-0 167772160 24 edge-0-0
+RULE 9 agg-0-1 167772160 24 edge-0-0
+RULE 10 agg-1-0 167772160 24 core-0-0
+RULE 11 agg-1-1 167772160 24 core-1-0
+RULE 12 agg-2-0 167772160 24 core-0-0
+RULE 13 agg-2-1 167772160 24 core-1-0
+RULE 14 agg-3-0 167772160 24 core-0-0
+RULE 15 agg-3-1 167772160 24 core-1-0
+RULE 16 core-0-0 167772160 24 agg-0-0
+RULE 17 core-0-1 167772160 24 agg-0-0
+RULE 18 core-1-0 167772160 24 agg-0-1
+RULE 19 core-1-1 167772160 24 agg-0-1
+RULE 20 edge-0-0 167772416 24 agg-0-0
+RULE 21 edge-1-0 167772416 24 agg-1-0
+RULE 22 edge-1-1 167772416 24 agg-1-0
+RULE 23 edge-2-0 167772416 24 agg-2-0
+RULE 24 edge-2-1 167772416 24 agg-2-0
+RULE 25 edge-3-0 167772416 24 agg-3-0
+RULE 26 edge-3-1 167772416 24 agg-3-0
+RULE 27 agg-0-0 167772416 24 edge-0-1
+RULE 28 agg-0-1 167772416 24 edge-0-1
+RULE 29 agg-1-0 167772416 24 core-0-0
+RULE 30 agg-1-1 167772416 24 core-1-0
+RULE 31 agg-2-0 167772416 24 core-0-0
+RULE 32 agg-2-1 167772416 24 core-1-0
+RULE 33 agg-3-0 167772416 24 core-0-0
+RULE 34 agg-3-1 167772416 24 core-1-0
+RULE 35 core-0-0 167772416 24 agg-0-0
+RULE 36 core-0-1 167772416 24 agg-0-0
+RULE 37 core-1-0 167772416 24 agg-0-1
+RULE 38 core-1-1 167772416 24 agg-0-1
+RULE 39 edge-0-0 167772672 24 agg-0-0
+RULE 40 edge-0-1 167772672 24 agg-0-0
+RULE 41 edge-1-1 167772672 24 agg-1-0
+RULE 42 edge-2-0 167772672 24 agg-2-0
+RULE 43 edge-2-1 167772672 24 agg-2-0
+RULE 44 edge-3-0 167772672 24 agg-3-0
+RULE 45 edge-3-1 167772672 24 agg-3-0
+RULE 46 agg-0-0 167772672 24 core-0-0
+RULE 47 agg-0-1 167772672 24 core-1-0
+RULE 48 agg-1-0 167772672 24 edge-1-0
+RULE 49 agg-1-1 167772672 24 edge-1-0
+RULE 50 agg-2-0 167772672 24 core-0-0
+RULE 51 agg-2-1 167772672 24 core-1-0
+RULE 52 agg-3-0 167772672 24 core-0-0
+RULE 53 agg-3-1 167772672 24 core-1-0
+RULE 54 core-0-0 167772672 24 agg-1-0
+RULE 55 core-0-1 167772672 24 agg-1-0
+RULE 56 core-1-0 167772672 24 agg-1-1
+RULE 57 core-1-1 167772672 24 agg-1-1
+RULE 58 edge-0-0 167772928 24 agg-0-0
+RULE 59 edge-0-1 167772928 24 agg-0-0
+RULE 60 edge-1-0 167772928 24 agg-1-0
+RULE 61 edge-2-0 167772928 24 agg-2-0
+RULE 62 edge-2-1 167772928 24 agg-2-0
+RULE 63 edge-3-0 167772928 24 agg-3-0
+RULE 64 edge-3-1 167772928 24 agg-3-0
+RULE 65 agg-0-0 167772928 24 core-0-0
+RULE 66 agg-0-1 167772928 24 core-1-0
+RULE 67 agg-1-0 167772928 24 edge-1-1
+RULE 68 agg-1-1 167772928 24 edge-1-1
+RULE 69 agg-2-0 167772928 24 core-0-0
+RULE 70 agg-2-1 167772928 24 core-1-0
+RULE 71 agg-3-0 167772928 24 core-0-0
+RULE 72 agg-3-1 167772928 24 core-1-0
+RULE 73 core-0-0 167772928 24 agg-1-0
+RULE 74 core-0-1 167772928 24 agg-1-0
+RULE 75 core-1-0 167772928 24 agg-1-1
+RULE 76 core-1-1 167772928 24 agg-1-1
+RULE 77 edge-0-0 167773184 24 agg-0-0
+RULE 78 edge-0-1 167773184 24 agg-0-0
+RULE 79 edge-1-0 167773184 24 agg-1-0
+RULE 80 edge-1-1 167773184 24 agg-1-0
+RULE 81 edge-2-1 167773184 24 agg-2-0
+RULE 82 edge-3-0 167773184 24 agg-3-0
+RULE 83 edge-3-1 167773184 24 agg-3-0
+RULE 84 agg-0-0 167773184 24 core-0-0
+RULE 85 agg-0-1 167773184 24 core-1-0
+RULE 86 agg-1-0 167773184 24 core-0-0
+RULE 87 agg-1-1 167773184 24 core-1-0
+RULE 88 agg-2-0 167773184 24 edge-2-0
+RULE 89 agg-2-1 167773184 24 edge-2-0
+RULE 90 agg-3-0 167773184 24 core-0-0
+RULE 91 agg-3-1 167773184 24 core-1-0
+RULE 92 core-0-0 167773184 24 agg-2-0
+RULE 93 core-0-1 167773184 24 agg-2-0
+RULE 94 core-1-0 167773184 24 agg-2-1
+RULE 95 core-1-1 167773184 24 agg-2-1
+RULE 96 edge-0-0 167773440 24 agg-0-0
+RULE 97 edge-0-1 167773440 24 agg-0-0
+RULE 98 edge-1-0 167773440 24 agg-1-0
+RULE 99 edge-1-1 167773440 24 agg-1-0
+RULE 100 edge-2-0 167773440 24 agg-2-0
+RULE 101 edge-3-0 167773440 24 agg-3-0
+RULE 102 edge-3-1 167773440 24 agg-3-0
+RULE 103 agg-0-0 167773440 24 core-0-0
+RULE 104 agg-0-1 167773440 24 core-1-0
+RULE 105 agg-1-0 167773440 24 core-0-0
+RULE 106 agg-1-1 167773440 24 core-1-0
+RULE 107 agg-2-0 167773440 24 edge-2-1
+RULE 108 agg-2-1 167773440 24 edge-2-1
+RULE 109 agg-3-0 167773440 24 core-0-0
+RULE 110 agg-3-1 167773440 24 core-1-0
+RULE 111 core-0-0 167773440 24 agg-2-0
+RULE 112 core-0-1 167773440 24 agg-2-0
+RULE 113 core-1-0 167773440 24 agg-2-1
+RULE 114 core-1-1 167773440 24 agg-2-1
+RULE 115 edge-0-0 167773696 24 agg-0-0
+RULE 116 edge-0-1 167773696 24 agg-0-0
+RULE 117 edge-1-0 167773696 24 agg-1-0
+RULE 118 edge-1-1 167773696 24 agg-1-0
+RULE 119 edge-2-0 167773696 24 agg-2-0
+RULE 120 edge-2-1 167773696 24 agg-2-0
+RULE 121 edge-3-1 167773696 24 agg-3-0
+RULE 122 agg-0-0 167773696 24 core-0-0
+RULE 123 agg-0-1 167773696 24 core-1-0
+RULE 124 agg-1-0 167773696 24 core-0-0
+RULE 125 agg-1-1 167773696 24 core-1-0
+RULE 126 agg-2-0 167773696 24 core-0-0
+RULE 127 agg-2-1 167773696 24 core-1-0
+RULE 128 agg-3-0 167773696 24 edge-3-0
+RULE 129 agg-3-1 167773696 24 edge-3-0
+RULE 130 core-0-0 167773696 24 agg-3-0
+RULE 131 core-0-1 167773696 24 agg-3-0
+RULE 132 core-1-0 167773696 24 agg-3-1
+RULE 133 core-1-1 167773696 24 agg-3-1
+RULE 134 edge-0-0 167773952 24 agg-0-0
+RULE 135 edge-0-1 167773952 24 agg-0-0
+RULE 136 edge-1-0 167773952 24 agg-1-0
+RULE 137 edge-1-1 167773952 24 agg-1-0
+RULE 138 edge-2-0 167773952 24 agg-2-0
+RULE 139 edge-2-1 167773952 24 agg-2-0
+RULE 140 edge-3-0 167773952 24 agg-3-0
+RULE 141 agg-0-0 167773952 24 core-0-0
+RULE 142 agg-0-1 167773952 24 core-1-0
+RULE 143 agg-1-0 167773952 24 core-0-0
+RULE 144 agg-1-1 167773952 24 core-1-0
+RULE 145 agg-2-0 167773952 24 core-0-0
+RULE 146 agg-2-1 167773952 24 core-1-0
+RULE 147 agg-3-0 167773952 24 edge-3-1
+RULE 148 agg-3-1 167773952 24 edge-3-1
+RULE 149 core-0-0 167773952 24 agg-3-0
+RULE 150 core-0-1 167773952 24 agg-3-0
+RULE 151 core-1-0 167773952 24 agg-3-1
+RULE 152 core-1-1 167773952 24 agg-3-1
+BATCH impact-drop
+REPLACE 40 edge-0-1 167772672 24 __drop__
+REPLACE 103 agg-0-0 167773440 24 __drop__
+REPLACE 132 core-1-0 167773696 24 __drop__
+REPLACE 136 edge-1-0 167773952 24 __drop__
+END
+BATCH impact-restore
+REPLACE 40 edge-0-1 167772672 24 agg-0-0
+REPLACE 103 agg-0-0 167773440 24 core-0-0
+REPLACE 132 core-1-0 167773696 24 agg-3-1
+REPLACE 136 edge-1-0 167773952 24 agg-1-0
+END
+BATCH loop-insert
+REPLACE 1 edge-0-1 167772160 24 agg-0-1
+REPLACE 8 agg-0-0 167772160 24 edge-0-1
+ADD 153 edge-0-0 167772160 24 agg-0-0
+END
+BATCH unrelated-update
+REPLACE 41 edge-1-1 167772672 24 __drop__
+REPLACE 122 agg-0-0 167773696 24 __drop__
+REPLACE 151 core-1-0 167773952 24 __drop__
+REPLACE 79 edge-1-0 167773184 24 __drop__
+END
+BATCH unrelated-restore
+REPLACE 41 edge-1-1 167772672 24 agg-1-0
+REPLACE 122 agg-0-0 167773696 24 core-0-0
+REPLACE 151 core-1-0 167773952 24 agg-3-1
+REPLACE 79 edge-1-0 167773184 24 agg-1-0
+END
+BATCH loop-remove
+REMOVE 153
+REPLACE 8 agg-0-0 167772160 24 edge-0-0
+REPLACE 1 edge-0-1 167772160 24 agg-0-0
+END

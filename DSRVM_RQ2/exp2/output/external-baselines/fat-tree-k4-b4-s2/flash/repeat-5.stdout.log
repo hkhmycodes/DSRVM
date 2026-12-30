@@ -1,0 +1,16 @@
+BUILD build_ms=123.919214 verify_ms=10.694720
+SNAP index=0 event=initial maintenance_ms=0.000000 early_detect_ms=0.000000 early_found=0 full_verify_ms=10.694720 loop=0
+SNAP index=1 event=impact-drop maintenance_ms=1.986039 early_detect_ms=8.460968 early_found=0 full_verify_ms=2.022304 loop=0
+SNAP index=2 event=impact-restore maintenance_ms=0.746398 early_detect_ms=2.156161 early_found=0 full_verify_ms=1.701966 loop=0
+DEBUG_CYCLE edge=edge-0-0->agg-0-0 peer=agg-0-0 labels=[448, 513, 579, 357, 535, 425, 601, 380]
+DEBUG_CYCLE edge=agg-0-0->edge-0-1 peer=edge-0-1 labels=[357, 380]
+DEBUG_CYCLE edge=edge-0-1->agg-0-1 peer=agg-0-1 labels=[357]
+DEBUG_CYCLE edge=agg-0-1->edge-0-0 peer=edge-0-0 labels=[357]
+DEBUG_CYCLE common_predicate_ids=[357]
+Setting{nDampping=0, nCase=0} found loop at: 538663 #closed: 20 #updates: 0
+SNAP index=3 event=loop-insert maintenance_ms=2.697006 early_detect_ms=38.651293 early_found=1 full_verify_ms=0.326708 loop=1
+Setting{nDampping=0, nCase=0} found loop at: 555698 #closed: 20 #updates: 0
+SNAP index=4 event=unrelated-update maintenance_ms=0.748132 early_detect_ms=0.807167 early_found=1 full_verify_ms=0.324931 loop=1
+Setting{nDampping=0, nCase=0} found loop at: 553589 #closed: 20 #updates: 0
+SNAP index=5 event=unrelated-restore maintenance_ms=0.608745 early_detect_ms=0.848901 early_found=1 full_verify_ms=0.273519 loop=1
+SNAP index=6 event=loop-remove maintenance_ms=0.429993 early_detect_ms=1.604045 early_found=0 full_verify_ms=1.643689 loop=0

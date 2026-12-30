@@ -1,0 +1,16 @@
+BUILD build_ms=1418.149358 verify_ms=441.016154
+SNAP index=0 event=initial maintenance_ms=0.000000 early_detect_ms=0.000000 early_found=0 full_verify_ms=441.016154 loop=0
+SNAP index=1 event=impact-drop maintenance_ms=3.501034 early_detect_ms=60.306685 early_found=0 full_verify_ms=277.536154 loop=0
+SNAP index=2 event=impact-restore maintenance_ms=1.534894 early_detect_ms=19.940536 early_found=0 full_verify_ms=219.251302 loop=0
+DEBUG_CYCLE edge=edge-0-0->agg-0-0 peer=agg-0-0 labels=[768, 513, 1799, 4871, 2312, 3593, 1034, 4619, 2065, 2578, 4115, 535, 3863, 4889, 3611, 4385, 1314, 2084, 2597, 4133, 2855, 3881, 1837, 1074, 4403, 3125, 1334, 2873, 831, 1856, 4673, 2369, 579, 1094, 3143, 4169, 2122, 4943, 4691, 852, 2388, 3413, 4439, 601, 4187, 2141, 2909, 2654, 1374, 4961, 3683, 357, 3431, 4457, 3179, 2927, 1647, 2673, 1394, 3701, 4727, 2426, 380, 3197, 894, 1154, 1666, 4997, 4745, 3467, 1932, 2445, 915, 3989, 1174, 5015, 2711, 3737, 3485, 1951, 4259, 2981, 4007, 1704, 425, 2730, 3755, 684, 1454, 3251, 4277, 2999, 1723, 2236, 1214, 448, 705, 1474, 4547, 3269, 1989, 4043, 2255, 4817, 1234, 3539, 4565, 2008, 4313, 2521, 3035, 4061, 3809, 4835, 3557, 3305, 1514, 747, 4331, 2540, 3053, 3827, 1780, 2293, 1014, 4601, 3323, 1534]
+DEBUG_CYCLE edge=agg-0-0->edge-0-1 peer=edge-0-1 labels=[357, 380]
+DEBUG_CYCLE edge=edge-0-1->agg-0-1 peer=agg-0-1 labels=[357]
+DEBUG_CYCLE edge=agg-0-1->edge-0-0 peer=edge-0-0 labels=[357]
+DEBUG_CYCLE common_predicate_ids=[357]
+Setting{nDampping=0, nCase=0} found loop at: 6124194 #closed: 320 #updates: 0
+SNAP index=3 event=loop-insert maintenance_ms=7.698218 early_detect_ms=36.962632 early_found=1 full_verify_ms=7.717562 loop=1
+Setting{nDampping=0, nCase=0} found loop at: 4625834 #closed: 320 #updates: 0
+SNAP index=4 event=unrelated-update maintenance_ms=1.463801 early_detect_ms=5.590026 early_found=1 full_verify_ms=5.532248 loop=1
+Setting{nDampping=0, nCase=0} found loop at: 4988977 #closed: 320 #updates: 0
+SNAP index=5 event=unrelated-restore maintenance_ms=1.030938 early_detect_ms=5.591239 early_found=1 full_verify_ms=4.612063 loop=1
+SNAP index=6 event=loop-remove maintenance_ms=0.524124 early_detect_ms=8.484429 early_found=0 full_verify_ms=229.394984 loop=0
