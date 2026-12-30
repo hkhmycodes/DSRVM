@@ -135,6 +135,20 @@ def file_sha256(path: Path) -> str:
             digest.update(block)
     return digest.hexdigest()
 
+EXPECTED_BASELINE_REVISIONS = {
+    "apkeep": "7b71bff46f247ca623d39ccab65c03c0ec01cb6b",
+    "flash": "b22993080047daaa3ab8cf8b21ad665b5a10dc86",
+    "tulkun": "e6be5ef0c10c9b3698edd3d1cddd34d8c2fbc326",
+}
+
+
+def git_revision(path: Path) -> str:
+    result = subprocess.run(
+        ["git", "-C", str(path), "rev-parse", "HEAD"],
+        check=True, capture_output=True, text=True,
+    )
+    return result.stdout.strip()
+
 
 def run_dsrvm(workload_path: Path, *, k: int, seed: int, batch_size: int,
               track: str, warmups: int, repeats: int, out_dir: Path,
@@ -715,8 +729,21 @@ def main() -> int:
     atomic_path = out / f"{stem}.atomic.workload.json"
     write_json(atomic_path, atomic)
 
+    vendor_root = EXP2 / "vendor"
+    revisions = {}
+    for tool in args.tools:
+        actual = git_revision(vendor_root / tool)
+        expected = EXPECTED_BASELINE_REVISIONS[tool]
+        if actual != expected:
+            raise RuntimeError(
+                f"{tool} checkout is {actual}, expected pinned revision {expected}; "
+                "rerun setup_external_baselines.sh or correct the checkout before benchmarking"
+            )
+        revisions[tool] = actual
+
     result: dict[str, Any] = {
         "experiment": "DSRVM-RQ2-external-baselines",
+        "baseline_revisions": revisions,
         "created_utc": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
         "host": {
             "platform": platform.platform(), "python": platform.python_version(),
