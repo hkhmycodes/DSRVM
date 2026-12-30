@@ -735,41 +735,66 @@ def validate_tulkun(tulkun: dict[str, Any], dsrvm: dict[str, Any],
     expected = dsrvm_final_reach(
         get_dsrvm_result(dsrvm, "incremental-safe-set", "reach")["verdicts"],
         endpoints)
-    observed = tulkun["final_pair_results"]
-    if len(observed) != len(expected):
-        comparison = {
-            "pair_result_status": "inconclusive",
-            "expected_pairs": len(expected),
-            "observed_pairs": len(observed),
-            "missing_pairs": sorted(set(expected) - set(observed)),
-            "extra_pairs": sorted(set(observed) - set(expected)),
-            "mismatches": [],
-        }
-    else:
-        mismatches = [{"pair": pair, "dsrvm": expected[pair], "tulkun": observed[pair]}
-                      for pair in sorted(expected) if expected[pair] != observed[pair]]
-        comparison = {
-            "pair_result_status": "match" if not mismatches else "mismatch",
+
+    def compare_pairs(observed: dict[str, bool]) -> dict[str, Any]:
+        if len(observed) != len(expected):
+            return {
+                "status": "inconclusive",
+                "expected_pairs": len(expected),
+                "observed_pairs": len(observed),
+                "missing_pairs": sorted(set(expected) - set(observed)),
+                "extra_pairs": sorted(set(observed) - set(expected)),
+                "mismatches": [],
+            }
+        mismatches = [
+            {"pair": pair, "dsrvm": expected[pair], "tulkun": observed[pair]}
+            for pair in sorted(expected) if expected[pair] != observed[pair]
+        ]
+        return {
+            "status": "match" if not mismatches else "mismatch",
             "pair_count": len(expected),
             "mismatches": mismatches,
         }
 
-    comparison["compared_property"] = (
-        "final edge-to-edge reachability under destination /24"
-    )
+    incremental_comparison = compare_pairs(tulkun.get("final_pair_results", {}))
+    final_snapshot = tulkun.get("final_state_snapshot", {})
+    static_comparison = compare_pairs(final_snapshot.get("pair_results", {}))
+    if final_snapshot.get("status") != "completed":
+        static_comparison["status"] = "inconclusive"
+        static_comparison["reason"] = (
+            "The independent BurstEvaluator check did not return all expected "
+            "final-state endpoint-pair results without runtime errors."
+        )
+        static_comparison["runtime_errors"] = final_snapshot.get("runtime_errors", [])
+        static_comparison["update_warnings"] = final_snapshot.get("update_warnings", [])
+
+    comparison = {
+        "compared_property": "final edge-to-edge reachability under destination /24",
+        "pair_count": len(expected),
+        "incremental_trace_output": incremental_comparison,
+        "final_static_fib": static_comparison,
+        # Retain the original top-level mismatch field for compatibility;
+        # it describes the incremental-run output only.
+        "mismatches": incremental_comparison.get("mismatches", []),
+    }
+
     if tulkun.get("status") != "completed":
         comparison["status"] = "inconclusive"
         comparison["reason"] = (
-            "Tulkun run is not cleanly completed: "
-            f"status={tulkun.get('status')}; "
-            "runtime exceptions, rejected-update warnings, or incomplete task timing "
-            "prevent a correctness pass."
+            "Tulkun's incremental run is not cleanly completed: "
+            f"status={tulkun.get('status')}; runtime exceptions, rejected-update "
+            "warnings, or incomplete per-event timing prevent a correctness pass."
         )
         comparison["runtime_errors"] = tulkun.get("runtime_errors", [])
         comparison["update_warnings"] = tulkun.get("update_warnings", [])
-        comparison["update_warning_count"] = len(tulkun.get("update_warnings", []))
+    elif static_comparison["status"] == "inconclusive":
+        comparison["status"] = "inconclusive"
+        comparison["reason"] = static_comparison["reason"]
+    elif (incremental_comparison["status"] != "match"
+          or static_comparison["status"] != "match"):
+        comparison["status"] = "mismatch"
     else:
-        comparison["status"] = comparison.pop("pair_result_status")
+        comparison["status"] = "match"
     return comparison
 
 
@@ -795,7 +820,22 @@ def markdown_summary(result: dict[str, Any]) -> str:
         lines.append(f"### {name}")
         if "status" in checks:
             lines.append(f"- Status: **{checks['status']}**")
-            if "mismatches" in checks:
+            if "incremental_trace_output" in checks:
+                incremental = checks["incremental_trace_output"]
+                static = checks.get("final_static_fib", {})
+                lines.append(
+                    "- Incremental trace-output mismatches: "
+                    f"{len(incremental.get('mismatches', []))} "
+                    f"({incremental.get('status', 'not available')})"
+                )
+                lines.append(
+                    "- Static final-FIB check: "
+                    f"**{static.get('status', 'not available')}**"
+                )
+                lines.append(
+                    f"- Static final-FIB mismatches: {len(static.get('mismatches', []))}"
+                )
+            elif "mismatches" in checks:
                 lines.append(f"- Mismatches: {len(checks['mismatches'])}")
             if "reason" in checks:
                 lines.append(f"- Reason: {checks['reason']}")
