@@ -54,14 +54,8 @@ clone_pinned \
   "sigcomm22-artifact" \
   "b22993080047daaa3ab8cf8b21ad665b5a10dc86"
 
-clone_pinned \
-  "tulkun" \
-  "https://github.com/sngroup-xmu/ddpv-public.git" \
-  "main" \
-  "e6be5ef0c10c9b3698edd3d1cddd34d8c2fbc326"
-
 echo
-echo "External verifier sources are available under:"
+echo "Active external-baseline sources (APKeep and Flash) are available under:"
 echo "  $VENDOR"
-echo "Pinned revisions are documented in external_baselines/README.md."
+echo "Pinned revisions and the archived Tulkun investigation are documented in external_baselines/README.md."
 echo "Build them with: bash build_external_baselines.sh"
