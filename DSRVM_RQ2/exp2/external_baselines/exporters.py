@@ -98,7 +98,7 @@ def _write_lines(path: Path, lines) -> None:
 
 def export_apkeep(workload: dict[str, Any], directory: Path, name: str) -> int:
     """Write APKeep native topology, initial FIB, and one file per primitive."""
-    from benchmark import prepare
+    from benchmark import DROP, prepare
 
     names, ports, links, initial, updates = prepare(workload)
     flat_ports = [port for group in ports for port in group]
@@ -113,7 +113,7 @@ def export_apkeep(workload: dict[str, Any], directory: Path, name: str) -> int:
     # identifiers in each rule tuple and in the directed-link keys.
     def format_rule(operation, rule):
         device, prefix, port = rule
-        out = port if port is not None else "__exp2_drop"
+        out = "__exp2_drop" if port == DROP else port
         return (f"{operation} fwd {names[device]} {int(prefix.network_address)} "
                 f"{prefix.prefixlen} {out} {prefix.prefixlen}")
 
