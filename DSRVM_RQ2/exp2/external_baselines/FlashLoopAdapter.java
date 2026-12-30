@@ -71,6 +71,38 @@ public final class FlashLoopAdapter {
                 outputPort(network, devices, spec));
     }
 
+    private static void debugLoopCyclePredicates(
+            Map<String, Device> devices, Map<Port, HashSet<Integer>> portToPredicate) {
+        // Diagnostic for the four-hop positive-loop workload used by the k=4
+        // external-baseline smoke test. Enabled only with -Dflash.debugCycle=true.
+        String[][] edges = {
+            {"edge-0-0", "agg-0-0"},
+            {"agg-0-0", "edge-0-1"},
+            {"edge-0-1", "agg-0-1"},
+            {"agg-0-1", "edge-0-0"}
+        };
+        Set<Integer> common = null;
+        for (String[] edge : edges) {
+            String src = edge[0], dst = edge[1];
+            Port port = devices.get(src).getPort(src + ">" + dst);
+            HashSet<Integer> labels = portToPredicate.get(port);
+            String peer = port.getPeerDevice() == null
+                    ? "null" : port.getPeerDevice().getName();
+            System.out.printf(
+                    "DEBUG_CYCLE edge=%s->%s peer=%s labels=%s%n",
+                    src, dst, peer, labels == null ? "null" : labels.toString());
+            if (labels == null) {
+                common = new HashSet<>();
+            } else if (common == null) {
+                common = new HashSet<>(labels);
+            } else {
+                common.retainAll(labels);
+            }
+        }
+        System.out.printf("DEBUG_CYCLE common_predicate_ids=%s%n",
+                common == null ? "null" : common.toString());
+    }
+
 
     @SuppressWarnings("unchecked")
     private static void seedPreviouslyClosed(EarlyDetector detector, Set<Device> devices)
@@ -266,6 +298,9 @@ public final class FlashLoopAdapter {
 
             ConflictFreeChanges changes = model.miniBatch(insertions, deletions);
             model.update(changes);
+            if (Boolean.getBoolean("flash.debugCycle") && "loop-insert".equals(batch.id)) {
+                debugLoopCyclePredicates(devices, model.getPortToPredicate());
+            }
             long maintained = System.nanoTime();
 
             // This is Flash's native CE2D early detector. The set of newly
