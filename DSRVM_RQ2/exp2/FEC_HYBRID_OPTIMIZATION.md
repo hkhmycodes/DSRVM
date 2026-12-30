@@ -5,9 +5,11 @@ This branch is based on `perf/rq2-fec-compact-memory`. It is intentionally separ
 ## Implemented changes
 
 1. **Speed-aware FEC selection.** Each device uses a packed FEC only when its estimated storage is smaller than the compact action-ID fallback by at least `fec_min_saving`. The default is 0.20 (20%). The policy is configurable at model construction and through the benchmark CLI.
-2. **Merge-based successor traversal.** `PackedSuccessorIndex.iter_merged()` merges sorted old/new target arrays and decodes each mask once. Both changed-mask detection and `_safe_closure()` use this traversal; changed-mask detection visits only modified devices.
-3. **Batched partition remapping.** New boundaries are inserted in one pass per atomic update. Retired boundaries are collapsed in one pass after equality checks. Final-state boundary accounting avoids introducing a boundary that is transient within the batch.
-4. **Compact successor-by-class lookup.** Deferred. It will only be added after profiling shows that `_recompute_loop_class()` is still a significant contributor; adding a second per-device/per-class index before measuring would increase memory without evidence.
+2. **Merge-based successor traversal.** `PackedSuccessorIndex.iter_merged()` merges sorted old/new target arrays and decodes each mask once. Changed-mask detection visits only modified devices.
+3. **Class-local device updates.** Ordinary rule updates no longer expand a device's entire action vector, rebuild its FEC/fallback representation, or reconstruct its successor index. Packed FEC updates clear and reassign only affected membership bits. Fallback updates edit only affected action codes and append an action-table entry only when a new action is introduced. The representation type is retained during ordinary updates; the policy threshold selects the initial representation.
+4. **Incremental successor projection.** `replace_class_targets()` moves only changed class bits between successor rows. Port-only changes leave the successor index object untouched because reachability and loop verification depend on next hops, not output-port labels.
+5. **Targeted boundary collapse.** Boundary retirement checks only the class groups actually being merged. Fallback vectors are collapsed using native array slices, while FEC/successor/cache masks are remapped by visiting set memberships through one old-to-new class map.
+6. **Compact successor-by-class lookup.** Deferred. It will only be added after profiling shows that `_recompute_loop_class()` is still a significant contributor; adding a second per-device/per-class index before measuring would increase memory without evidence.
 
 ## Same-workload baseline
 
@@ -32,6 +34,19 @@ K_VALUES="4 8" SEEDS="11 12 13" REPEATS=7 bash run_fec_matrix.sh
 ```
 
 Results are written to `output/fec-hybrid-sweep/` as workload JSON, result JSON, and Markdown summaries. Keep the raw JSON files: they contain per-snapshot timings and memory values.
+
+## Fresh-process benchmark
+
+The original `run_fec_matrix.sh` sweeps multiple thresholds and tracks in one Python process. Python's allocator can retain memory from an earlier configuration, so its sampled process RSS is not an independent per-configuration measurement.
+
+Use the isolated runner for the next memory/runtime evaluation:
+
+```bash
+bash run_fec_matrix_isolated.sh
+python summarize_fec_isolated.py
+```
+
+The isolated runner launches one Python process per topology, seed, track, engine, and threshold. It stores each result separately below `output/fec-hybrid-isolated/`, keeps one workload file per topology/seed, and provides `COMPARISON.md` with seed-matched latency, RSS, and FEC-structure comparisons. The isolated run is more process-intensive than the original sweep, but its RSS measurements are not contaminated by preceding thresholds or tracks.
 
 ## Evaluation rules
 
