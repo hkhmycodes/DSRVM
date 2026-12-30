@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Run reproducible DSRVM comparisons against pinned APKeep, Flash, and Tulkun."""
+"""Run reproducible DSRVM comparisons against the active APKeep and Flash baselines."""
 
 from __future__ import annotations
 
@@ -1002,7 +1002,6 @@ def markdown_summary(result: dict[str, Any]) -> str:
         "|---|---|---|---|",
         "| DSRVM | Loop + reachability | Atomic batch or one rule, matching each derived workload | Full per-class; endpoint reachability projected to edge switches |",
         "| Flash | Loop | Atomic multi-rule batch | Native EarlyDetector event detection plus full-snapshot boolean oracle |",
-        "| Tulkun | Reachability | One rule; replacement split into delete then insert | Ordered edge-pair queries, destination /24, shortest+2 path bound |",
         "| APKeep | Loop detection | Primitive one-rule events; replace split remove/add | Affected-update loop witnesses, not a full-state snapshot API |",
         "",
         "APKeep witness counts are reported separately and are not used for full-snapshot equality or a direct speed ranking. Tulkun's timing includes its distributed single-machine simulation; it is not treated as a centralized verifier-only latency. The reported Tulkun wall time excludes its non-FIB-mutating final-result sweep, whose duration and raw inclusive wall time are retained separately.",
@@ -1109,7 +1108,6 @@ def markdown_summary(result: dict[str, Any]) -> str:
         "", "## Interpretation guardrails", "",
         "- Compare DSRVM atomic-batch measurements only with tools using the same batch boundary.",
         "- Flash uses InverseModel miniBatch and the native CE2D EarlyDetector. A separate PropertyChecker pass supplies the full-snapshot boolean oracle; its time is not counted as native early-detection latency.",
-        "- Tulkun uses edge-to-edge destination-specific packet spaces and the upstream Planner's shortest+2 path query convention.",
         "- APKeep's public text interface lacks an atomic modify command. A replacement is two independently verified primitive operations.",
         "- Sampled RSS uses process-tree resident memory at 10 ms intervals and can miss shorter peaks.",
         "- A single seed and k value is a smoke run, not sufficient evidence for a paper-level performance claim.",
@@ -1123,8 +1121,8 @@ def main() -> int:
     parser.add_argument("--k", type=int, required=True)
     parser.add_argument("--seed", type=int, default=1)
     parser.add_argument("--batch-size", type=int, default=4)
-    parser.add_argument("--tools", nargs="+", choices=["flash", "apkeep", "tulkun"],
-                        default=["flash", "apkeep", "tulkun"])
+    parser.add_argument("--tools", nargs="+", choices=["flash", "apkeep"],
+                        default=["flash", "apkeep"])
     parser.add_argument("--warmups", type=int, default=1)
     parser.add_argument("--repeats", type=int, default=5)
     parser.add_argument("--fec-min-saving", type=float, default=0.20)
