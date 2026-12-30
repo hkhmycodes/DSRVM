@@ -1,11 +1,11 @@
 #!/usr/bin/env bash
-# Build the three separate upstream projects without installing system packages.
+# Build the active APKeep and Flash baselines without installing system packages.
 set -euo pipefail
 
 HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 VENDOR="$HERE/vendor"
 
-for name in apkeep flash tulkun; do
+for name in apkeep flash; do
   if [[ ! -d "$VENDOR/$name/.git" ]]; then
     echo "Missing $VENDOR/$name; first run: bash setup_external_baselines.sh" >&2
     exit 1
@@ -60,7 +60,7 @@ echo "Building APKeep (upstream documents JDK 11 / Maven 3.9.x)..."
 
 # Allow validating APKeep independently before installing the JDK required by Flash. Invoke with: bash build_external_baselines.sh --apkeep-only
 if [[ "${1:-}" == "--apkeep-only" ]]; then
-  echo "APKeep build completed. Flash and Tulkun were intentionally skipped."
+  echo "APKeep build completed. Flash was intentionally skipped."
   exit 0
 fi
 
