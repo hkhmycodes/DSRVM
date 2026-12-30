@@ -2,6 +2,8 @@
 
 This folder contains the active workload adapters for APKeep and Flash. The Tulkun source patch, parser, and smoke outputs are retained as an archived diagnostic investigation, not as an active baseline. This protocol is separate from the original DSRVM RQ2 benchmark and does not combine incompatible interfaces into a single performance ranking.
 
+The full chronological record of the Tulkun investigation—including the initial live-update failure, null-CIB and trie repairs, DROP/modify adapter changes, v3/v4 reporting attempts, final mismatch evidence, and retirement rationale—is documented in [TULKUN_BASELINE_RETIREMENT.md](TULKUN_BASELINE_RETIREMENT.md). Tulkun is retained for auditability only; it is not an active baseline.
+
 ## 1. Environment
 
 Build the upstream sources first, following ../external_baselines/README.md
