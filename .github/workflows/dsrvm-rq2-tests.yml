@@ -24,3 +24,8 @@ jobs:
       - name: Run Exp2 regression and FEC tests
         working-directory: DSRVM_RQ2
         run: python -m unittest discover -s exp2 -p 'test*.py' -v
+      - name: Check isolated benchmark tools
+        working-directory: DSRVM_RQ2/exp2
+        run: |
+          bash -n run_fec_matrix_isolated.sh
+          python -m py_compile summarize_fec_isolated.py
