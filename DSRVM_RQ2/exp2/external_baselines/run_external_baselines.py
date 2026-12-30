@@ -472,7 +472,7 @@ def run_tulkun(workload: dict[str, Any], *, out_dir: Path, warmups: int,
     command = [
         str(java_home / "bin" / "java"), *java_opts, "-jar", str(jar.resolve()),
         "is", config_name, "-t", str(sequence_count), "--thread_pool_size", "1",
-        "--show_result", "--show_time_list",
+        "--show_result",
     ]
 
     def one_run(label: str) -> dict[str, Any]:
@@ -483,9 +483,10 @@ def run_tulkun(workload: dict[str, Any], *, out_dir: Path, warmups: int,
             raise RuntimeError(f"Tulkun failed ({label}): {result['stdout'][-2500:]}\n"
                                f"{result['stderr'][-2500:]}")
         pairs = parse_tulkun_pairs(result["stdout"])
+        time_summaries = parse_tulkun_times(result["stdout"])
         return {
             "pair_results": pairs, "pair_result_count": len(pairs),
-            "time_summaries": parse_tulkun_times(result["stdout"]),
+            "time_summaries": time_summaries,
             "wall_seconds": result["wall_seconds"],
             "peak_rss_kib": result["peak_rss_kib_sampled"],
         }
@@ -496,8 +497,23 @@ def run_tulkun(workload: dict[str, Any], *, out_dir: Path, warmups: int,
     complete = all(r["pair_result_count"] == pair_count for r in reps)
     canonical = reps[0]["pair_results"]
     stable = complete and all(r["pair_results"] == canonical for r in reps[1:])
+    task_time_lengths = [
+        len(r["time_summaries"][0]["task_times_raw"]) if r["time_summaries"] else 0
+        for r in reps
+    ]
+    task_times_complete = all(length == sequence_count for length in task_time_lengths)
+    update_time_by_event = []
+    if task_times_complete:
+        for event_index in range(sequence_count):
+            update_time_by_event.append({
+                "event": event_index + 1,
+                "task_time_ms": summarize([
+                    r["time_summaries"][0]["task_times_raw"][event_index] / 1e6
+                    for r in reps
+                ]),
+            })
     return {
-        "status": "completed" if stable else "needs-output-validation",
+        "status": "completed" if stable and task_times_complete else "needs-output-validation",
         "property": "endpoint-pair reachability",
         "verification_scope": (
             "Tulkun ordered edge-switch pairs; destination /24 packet-space; Planner "
@@ -510,6 +526,9 @@ def run_tulkun(workload: dict[str, Any], *, out_dir: Path, warmups: int,
         "planner_endpoint_pair_queries": query_count,
         "per_repeat_pair_result_count": [r["pair_result_count"] for r in reps],
         "pair_results_stable_across_repeats": stable,
+        "per_repeat_update_task_time_count": task_time_lengths,
+        "update_task_times_complete": task_times_complete,
+        "native_update_to_result_ms_by_event": update_time_by_event,
         "configuration_path": str(config_dir),
         "final_pair_results": canonical,
         "time_summaries": [r["time_summaries"] for r in reps],
