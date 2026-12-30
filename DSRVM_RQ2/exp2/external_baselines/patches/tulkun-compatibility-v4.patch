@@ -1,24 +1,21 @@
 diff --git a/src/main/java/org/sngroup/verifier/Node.java b/src/main/java/org/sngroup/verifier/Node.java
 --- a/src/main/java/org/sngroup/verifier/Node.java
 +++ b/src/main/java/org/sngroup/verifier/Node.java
-@@ -324,8 +324,12 @@
+@@ -324,8 +324,11 @@
              if ( oldCorrelation || newCorrelation){
                  Collection<CibTuple> oldCibs = actionToCib.get(change.getOldAction());
 -                if (oldCibs == null) oldCibs = new Vector<>();
 -                oldCibs.addAll(actionToCib.get(ForwardAction.getNullAction()));
--                oldCibs = new Vector<>(oldCibs); // å æåä¼äº§çæªç¥BUG
--                for (CibTuple cib: oldCibs){
 +                Collection<CibTuple> nullActionCibs =
 +                        actionToCib.get(ForwardAction.getNullAction());
-+                Vector<CibTuple> oldCibsToProcess = new Vector<>();
-+                if (oldCibs != null) oldCibsToProcess.addAll(oldCibs);
++                if (oldCibs == null) oldCibs = new Vector<>();
 +                if (nullActionCibs != null && nullActionCibs != oldCibs) {
-+                    oldCibsToProcess.addAll(nullActionCibs);
++                    oldCibs.addAll(nullActionCibs);
 +                }
-+                for (CibTuple cib: oldCibsToProcess){
+                 oldCibs = new Vector<>(oldCibs); // 删掉后会产生未知BUG
+                 for (CibTuple cib: oldCibs){
                      int intersection = bdd.and(pre, cib.predicate);
-                     if (intersection != 0) {
-@@ -557,7 +561,27 @@
+@@ -557,7 +560,27 @@
      }
  
  
@@ -76,20 +73,24 @@ diff --git a/src/main/java/org/sngroup/verifier/Trie.java b/src/main/java/org/sn
 diff --git a/src/main/java/org/sngroup/verifier/Device.java b/src/main/java/org/sngroup/verifier/Device.java
 --- a/src/main/java/org/sngroup/verifier/Device.java
 +++ b/src/main/java/org/sngroup/verifier/Device.java
-@@ -689,6 +689,7 @@
+@@ -687,6 +687,7 @@
          List<Change> changes = new LinkedList<>();
          TSBDD bdd = bddEngine.getBDD();
          int hit = rule.getHit();
 +        trie.remove(rule);
          rules.remove(rule);
          rule2Rule.remove(rule);
-         rules.sort(Comparator0.comparingInt(r -> r.prefixLen));
+         rules.sort(Comparator.comparingInt(r -> r.prefixLen));
 diff --git a/src/main/java/org/sngroup/test/runner/SimulationRunner.java b/src/main/java/org/sngroup/test/runner/SimulationRunner.java
 --- a/src/main/java/org/sngroup/test/runner/SimulationRunner.java
-@@ -51,7 +51,11 @@
++++ b/src/main/java/org/sngroup/test/runner/SimulationRunner.java
+@@ -48,7 +48,18 @@
+     public ThreadPool getThreadPool(){
+         return threadPool;
+     }
      public Device getDevice(String name){
          return devices.get(name);
-    }
+     }
  
 +    public int showIngressResults() {
 +        int count = 0;
@@ -108,10 +109,10 @@ diff --git a/src/main/java/org/sngroup/test/runner/SimulationRunner.java b/src/m
 diff --git a/src/main/java/org/sngroup/test/evaluator/IncrementalEvaluator.java b/src/main/java/org/sngroup/test/evaluator/IncrementalEvaluator.java
 --- a/src/main/java/org/sngroup/test/evaluator/IncrementalEvaluator.java
 +++ b/src/main/java/org/sngroup/test/evaluator/IncrementalEvaluator.java
-@@ -72,6 +72,14 @@
+@@ -72,6 +72,18 @@
          } catch (IOException e) {
              e.printStackTrace();
-        }
+         }
 +        if (!(runner instanceof SimulationRunner)) {
 +            throw new IllegalStateException("Final snapshot requires SimulationRunner");
 +        }
@@ -124,6 +125,6 @@ diff --git a/src/main/java/org/sngroup/test/evaluator/IncrementalEvaluator.java 
 +        System.out.println("DSRVM_FINAL_INCREMENTAL_SNAPSHOT_END");
 +        System.out.println("DSRVM_FINAL_INCREMENTAL_SNAPSHOT_TIME_NS="
 +                + (System.nanoTime() - finalSnapshotStart));
-         List<Long> computingTimeList = Evaluator.getTaskTime(Configuration.getConfiguration().isShowTimelist());
+         List<Long> computingTimeList = Evaluator.getTaskTime(Configuration.getConfiguration().isShowTimeList());
          computingTimeList.remove(0);
          System.out.println("verification time: " + computingTimeList + ",\n\t avg: " + Utility.nanotimeToMillsTime(Utility.avg(computingTimeList)) + "ms");
