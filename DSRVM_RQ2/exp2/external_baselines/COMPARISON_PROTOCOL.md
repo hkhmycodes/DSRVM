@@ -153,32 +153,46 @@ not a general all-path, all-packet-header equivalence test. The runner compares
 the final Tulkun pair results with DSRVM endpoint-pair reachability for the
 corresponding destination /24.
 
-The pinned upstream revision has two relevant update-path defects. First,
+The pinned upstream revision has two relevant update-path concerns. First,
 asynchronous propagation can dereference a missing null-action CIB collection.
 Second, its prefix trie records inserted rules but is not updated when
 `Device.identifyChangesDelete()` removes a rule from the active rule list.
-Reinserting the same prefix can therefore consult stale deleted rules and
-produce incorrect reachability.
+Reinserting the same prefix can therefore consult stale deleted rules.
 
 The build applies the combined repository patch
 `patches/tulkun-compatibility-v2.patch` only while packaging the JAR and
 restores the original `Node.java`, `Device.java`, and `Trie.java` afterward.
-The patch guards the nullable CIB collection and removes deleted rules from
-the prefix trie. The runner verifies the v2 patch marker and hash, captures
-asynchronous task exceptions and rejected-update warnings from stderr, and
-refuses to classify a run as completed when either occurs. A complete smoke
-run must have all expected endpoint-pair results, stable outputs across
-repeats, all per-event task times for the derived primitive trace, no
-asynchronous exceptions, no rejected-update warnings, and a DSRVM reachability
-match.
+The patch guards the nullable CIB collection and adds prefix-trie removal
+when a rule is deleted. The v2 smoke run still showed the same discrepancy in
+the merged incremental-log output as the previous run, so the trie correction
+has not yet been shown to resolve it. The runner verifies the v2 patch marker
+and hash, captures asynchronous task exceptions and rejected-update warnings
+from stderr, and refuses to classify a run as completed when either occurs.
 
-The pre-v2 implicit-DROP smoke completed 26 primitive events and returned 56
-stable pair results per measured repeat, with no asynchronous exceptions or
-rejected-update warnings. However, it still reported 14/56 final
-reachability mismatches, all involving destination prefixes touched by
-delete/reinsert operations. That run is not a correctness pass and its
-timings are diagnostic only. The v2 trie-maintenance patch must be rebuilt
-and validated by a fresh smoke before the full matrix is started.
+An important property of Tulkun's output is that `IncrementalEvaluator`
+emits all initial invariant results, then emits only invariants affected by
+each update. Consequently, taking the last emitted line for each endpoint
+pair across the complete log can combine results from different sequence
+positions. That map is not necessarily one coherent final-state snapshot.
+The exporter now writes the fully derived final FIB under `rule_final/`, and
+the runner performs a separate `BurstEvaluator` (`bs`) verification over
+that FIB from a clean verifier instance. The `final_static_fib` comparison
+is the authoritative final-state reachability check; its runtime is
+diagnostic only and is excluded from incremental performance measurements.
+
+A complete smoke run must have all expected primitive events, stable
+incremental outputs across repeats, all per-event task times, no asynchronous
+exceptions or rejected-update warnings, and a completed static final-FIB
+check matching DSRVM on every endpoint pair.
+
+The v2 implicit-DROP smoke completed 26 primitive events and returned 56
+unique last-emitted pair results per measured repeat, with no asynchronous
+exceptions or rejected-update warnings. Its merged incremental-log map still
+differs from DSRVM on 14 pairs, but that map can combine observations from
+different sequence positions and is not itself a coherent final snapshot.
+Use the separate `final_static_fib` BurstEvaluator result to determine
+whether the final FIB matches DSRVM. Until that check passes, do not start the
+full matrix or use the incremental timings for paper claims.
 
 Tulkun's timing includes its event-propagation/simulation machinery. It must
 not be described as a centralized verifier-only latency. Its result is reported
