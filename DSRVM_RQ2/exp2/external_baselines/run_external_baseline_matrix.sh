@@ -11,7 +11,7 @@ SEEDS="$(printenv SEEDS || echo '1 2 3 4 5')"
 BATCH_SIZE="$(printenv BATCH_SIZE || echo 4)"
 WARMUPS="$(printenv WARMUPS || echo 1)"
 REPEATS="$(printenv REPEATS || echo 5)"
-TOOLS="$(printenv TOOLS || echo 'flash tulkun apkeep')"
+TOOLS="$(printenv TOOLS || echo 'flash apkeep')"
 JAVA_HEAP="$(printenv JAVA_HEAP || echo 4g)"
 TIMEOUT="$(printenv TIMEOUT || echo 3600)"
 
