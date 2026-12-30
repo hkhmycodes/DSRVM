@@ -58,26 +58,37 @@ For example, on an Ubuntu VM the paths may be under `/usr/lib/jvm/`; verify the 
 The APKeep build helper applies two local build-only compatibility settings: its POM's `JDD` artifact spelling is changed to Maven Central's lowercase `jdd`, and its unspecified compiler defaults are overridden to Java 8 source/target so the pinned source builds on JDK 11. Both are applied only during the local build; the original POM is restored even if Maven fails, and no upstream source file is changed. Preserve the original pinned commit in your experiment records.
 
 
-### Tulkun null-CIB compatibility patch
+### Tulkun compatibility patch (v2)
 
-The pinned Tulkun revision can throw an asynchronous `NullPointerException`
-during update propagation when `Node.updateByChange()` calls `addAll()` on
-the null-action CIB collection even though that collection is absent. Its
-thread-pool wrapper prints the resulting `ExecutionException` but can still
-return a successful process exit code, so exit status alone is not a valid
-completion check.
+The pinned Tulkun revision has two update-path defects that affect this
+workload.
 
-DSRVM therefore carries the narrow patch
-`patches/tulkun-null-cib-guard.patch`. It builds a temporary affected-CIB
-collection, includes the null-action CIBs only when present, and avoids
-mutating the stored per-action collection. The build helper applies this
-patch only while Maven packages Tulkun, then restores the original
-`Node.java` byte-for-byte. The vendor checkout remains at the pinned upstream
-commit. A patch marker containing the upstream revision and patch SHA-256 is
-written under `vendor/tulkun/target/`; the comparison runner refuses to run
-Tulkun if that marker does not match the checked-in patch.
+First, asynchronous propagation can throw a `NullPointerException` when
+`Node.updateByChange()` calls `addAll()` on a missing null-action CIB
+collection. Its thread-pool wrapper can still return a successful process exit
+code, so exit status alone is not a valid completion check.
 
-This is an explicitly documented local compatibility patch, not an upstream
+Second, the prefix index in `Trie` is append-only in the pinned source.
+`Trie.addAndGetAllOverlappingWith()` records inserted rules, but the delete
+path in `Device.identifyChangesDelete()` removes a rule from the active rule
+list and lookup map without removing it from the trie. A later insert for the
+same prefix can therefore consult stale deleted rules. In the latest
+implicit-DROP smoke, the 14 final reachability mismatches were concentrated
+on the two destination prefixes that underwent delete/reinsert transitions;
+the archived final rule files alone did not reveal this stale in-memory
+index.
+
+DSRVM carries the combined patch
+`patches/tulkun-compatibility-v2.patch`. It guards the nullable CIB
+collection and adds a prefix-trie removal operation that is invoked whenever
+a rule is deleted. The build helper applies the patch only while Maven
+packages Tulkun, then restores the original `Node.java`, `Device.java`,
+and `Trie.java` byte-for-byte. The vendor checkout remains at the pinned
+upstream commit. A patch marker containing the upstream revision and patch
+SHA-256 is written under `vendor/tulkun/target/`; the comparison runner
+refuses to run Tulkun if that marker does not match the checked-in patch.
+
+This is an explicitly documented local compatibility build, not an upstream
 Tulkun release or an unmodified-upstream measurement. Preserve the patch file,
 its SHA-256, the upstream pin, and the generated JAR build environment with
 any results used in a paper.
@@ -102,9 +113,12 @@ identical derived primitive trace, including intermediate states.
 
 The first two smoke runs exposed these issues as rejected-update warnings and
 reachability mismatches. The runner now rejects such warnings and archives
-the generated Tulkun configuration. The corrected implicit-DROP protocol
-still requires a fresh k=4 smoke validation; do not interpret earlier
-mismatching smoke timings as performance results.
+the generated Tulkun configuration. The latest implicit-DROP smoke completed all 26 primitive events
+with 56 stable pair results per repeat and no rejected-update warnings or
+asynchronous exceptions, but it still has 14/56 final reachability mismatches.
+Its timings are diagnostic only. The v2 trie-maintenance patch is intended to
+address the stale-index cause; rebuild Tulkun and require a fresh correctness
+pass before starting the full matrix.
 
 After the Tulkun planner environment has been installed, rebuild only Tulkun
 with:
@@ -120,7 +134,7 @@ build needs to be refreshed.
 ## Existing integration status
 
 - APKeep's primitive update adapter has passed its k=4 smoke check. Its witnesses remain affected-update scoped, not full-network snapshot verdicts.
-- Flash's k=4 injected-loop smoke check now matches both DSRVM engines across all seven snapshots. Tulkun's null-CIB runtime issue is patched; its repeated-modify and DROP-encoding issues have adapter workarounds, but the corrected implicit-DROP protocol still needs a fresh k=4 smoke validation.
+- Flash's k=4 injected-loop smoke check matches both DSRVM engines across all seven snapshots. Tulkun's v2 compatibility patch now also addresses stale prefix-trie entries after deletion, but has not yet been smoke-validated. The latest pre-v2 run remains a 14/56 reachability mismatch and must not be used for performance claims.
 - Cloning or building a tool does not establish a fair comparison. Each adapter must preserve the same topology, forwarding decisions, packet-class scope, event boundaries, and expected verdicts. Unsupported constructs and excluded measurements must be reported explicitly.
 - Do not compare APKeep's per-rule checking directly with DSRVM's atomic four-rule transaction timing. Use a separate sequential-update experiment for APKeep and Tulkun, and retain an atomic-batch experiment only where the external tool exposes equivalent batch semantics.
 - Flash's consistency/early-detection experiments should be reported as a separate experiment unless a matching consistency model and snapshot boundary are implemented for the other tools.
