@@ -18,7 +18,7 @@ The primary comparison is incremental-fec versus incremental-safe-set: same mode
 
 ## Matched protocol
 
-The new run script executes one engine per fresh process. For each topology/seed it generates one workload file and passes that exact file to every engine and both tracks. All engines run serially with one worker, the same warm-up/repetition count, the same atomic batches and snapshot boundaries. The script checks byte-identical workload files. The independent graph-walk oracle and summary tool reject any workload-hash or snapshot-verdict mismatch.
+The new run script executes one engine per fresh process. For each topology/seed it generates one workload file and passes that exact file to every engine and both tracks. All engines run serially with one worker, the same warm-up/repetition count, the same atomic batches and snapshot boundaries. The script checks byte-identical workload files. It uses `--no-audit-metrics`: diagnostic full-state copies and FEC Safe-Set audit counters are not part of the timed update path or retained for the RSS measurement. The correctness oracle still runs after the timer for every snapshot. The independent graph-walk oracle and summary tool reject any workload-hash or snapshot-verdict mismatch.
 
 Report update-to-verdict median, P95 and P99, initial construction and verification, process-tree RSS, and (for FEC engines) internal FEC structure bytes. FEC structure bytes are not total memory. Keep each external process within the same CPU quota and host conditions.
 
