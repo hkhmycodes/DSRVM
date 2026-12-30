@@ -22,7 +22,7 @@ import json
 from pathlib import Path
 import sys
 
-EXP2_ROOT = Path(__file__).resolve().parents[2] / "exp2"
+EXP2_ROOT = Path(__file__).resolve().parents[3] / "exp2"
 if str(EXP2_ROOT) not in sys.path:
     sys.path.insert(0, str(EXP2_ROOT))
 
