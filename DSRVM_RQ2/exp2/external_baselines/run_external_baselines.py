@@ -744,8 +744,9 @@ def run_tulkun(workload: dict[str, Any], *, out_dir: Path, warmups: int,
         "configuration_path": str(config_snapshot),
         "vendor_configuration_path": str(config_dir),
         "pair_result_semantics": (
-            "read-only Node.showResult sweep of all Tulkun invariants after the last "
-            "incremental event; all pair verdicts come from one live verifier state"
+            "Node.showResult sweep of all Tulkun invariants after the last incremental "
+            "event; updates result-reporting caches but does not change forwarding rules; "
+            "all pair verdicts come from one live verifier state"
         ),
         "final_pair_results": canonical,
         "incremental_log_last_emitted_pair_results": (
