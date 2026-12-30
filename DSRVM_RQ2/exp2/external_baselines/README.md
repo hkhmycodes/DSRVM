@@ -53,7 +53,7 @@ bash build_external_baselines.sh
 
 For example, on an Ubuntu VM the paths may be under `/usr/lib/jvm/`; verify the installed names before setting them. If a variable is unset, the build helper uses the currently active Java. Flash must be built with Java 17 because its POM targets Java 17. The build helper creates Tulkun's Python virtual environment at `vendor/tulkun/.venv`.
 
-The APKeep build helper applies the same dependency-coordinate normalization documented in the experiment README: its POM's `JDD` artifact spelling is changed to Maven Central's lowercase `jdd`. This edit is local to the ignored checkout; no APKeep source file is modified. Preserve the original pinned commit in your experiment records.
+The APKeep build helper applies two local build-only compatibility settings: its POM's `JDD` artifact spelling is changed to Maven Central's lowercase `jdd`, and its unspecified compiler defaults are overridden to Java 8 source/target so the pinned source builds on JDK 11. Both are applied only during the local build; the original POM is restored even if Maven fails, and no upstream source file is changed. Preserve the original pinned commit in your experiment records.
 
 ## Existing integration status
 
