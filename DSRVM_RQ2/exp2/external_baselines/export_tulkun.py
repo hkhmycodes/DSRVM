@@ -164,6 +164,11 @@ def main():
     args = parser.parse_args()
 
     try:
+        if sys.version_info < (3, 9):
+            raise RuntimeError(
+                "Tulkun export requires the Tulkun Python 3.9+ environment; "
+                "run this script with vendor/tulkun/.venv/bin/python"
+            )
         workload_bytes = args.workload.read_bytes()
         data = json.loads(workload_bytes)
         devices, endpoints, link_pairs, prefix_by_endpoint = _validate_and_index(data)
