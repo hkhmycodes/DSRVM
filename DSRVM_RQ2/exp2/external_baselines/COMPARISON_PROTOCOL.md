@@ -174,9 +174,10 @@ non-FIB-mutating final-result sweep. At the end of the sequential update stream,
 `SimulationRunner.showAllResults()` (which calls `Node.showResult()` for
 each node), and prints `DSRVM_FINAL_INCREMENTAL_SNAPSHOT_END`. The runner
 parses only the invariant results between those markers. This is a coherent
-read of the live incremental verifier state after the final update; it does
-not rebuild or mutate the verifier state and is excluded from per-update
-timings.
+read of the live incremental verifier state after the final update. The
+reporting call refreshes each node's `lastResult`/`hasResult` cache, but it
+does not modify forwarding rules or the computed forwarding state. The sweep
+is excluded from per-update timings.
 
 The exporter also writes the fully derived final FIB under `rule_final/`.
 The runner performs a separate `BurstEvaluator` (`bs`) verification over
