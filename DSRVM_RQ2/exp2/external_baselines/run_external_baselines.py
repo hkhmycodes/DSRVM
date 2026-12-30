@@ -474,6 +474,21 @@ def parse_tulkun_times(stdout: str) -> list[dict[str, Any]]:
     return output
 
 
+def parse_tulkun_runtime_errors(stderr: str) -> list[str]:
+    """Extract asynchronous verifier exceptions that may not change Java's exit code."""
+    errors = []
+    for line in stderr.splitlines():
+        line = line.strip()
+        if (
+            "java.util.concurrent.ExecutionException" in line
+            or line.startswith("Caused by:")
+            or line.startswith("Exception in thread ")
+        ):
+            if line not in errors:
+                errors.append(line)
+    return errors
+
+
 def run_tulkun(workload: dict[str, Any], *, out_dir: Path, warmups: int,
                repeats: int, heap: str, timeout: int) -> dict[str, Any]:
     vendor = EXP2 / "vendor" / "tulkun"
@@ -512,15 +527,16 @@ def run_tulkun(workload: dict[str, Any], *, out_dir: Path, warmups: int,
                                f"{result['stderr'][-2500:]}")
         pairs = parse_tulkun_pairs(result["stdout"])
         time_summaries = parse_tulkun_times(result["stdout"])
+        runtime_errors = parse_tulkun_runtime_errors(result["stderr"])
         return {
             "pair_results": pairs, "pair_result_count": len(pairs),
             "time_summaries": time_summaries,
+            "runtime_errors": runtime_errors,
             "wall_seconds": result["wall_seconds"],
             "peak_rss_kib": result["peak_rss_kib_sampled"],
         }
 
-    for i in range(warmups):
-        one_run(f"warmup-{i+1}")
+    warmup_results = [one_run(f"warmup-{i+1}") for i in range(warmups)]
     reps = [one_run(f"repeat-{i+1}") for i in range(repeats)]
     complete = all(r["pair_result_count"] == pair_count for r in reps)
     canonical = reps[0]["pair_results"]
@@ -540,8 +556,22 @@ def run_tulkun(workload: dict[str, Any], *, out_dir: Path, warmups: int,
                     for r in reps
                 ]),
             })
+    all_runs = warmup_results + reps
+    runtime_errors = sorted({
+        error for run in all_runs for error in run["runtime_errors"]
+    })
+    runtime_clean = not runtime_errors
+    status = (
+        "runtime-error" if not runtime_clean
+        else "completed" if stable and task_times_complete
+        else "needs-output-validation"
+    )
     return {
-        "status": "completed" if stable and task_times_complete else "needs-output-validation",
+        "status": status,
+        "runtime_errors_absent": runtime_clean,
+        "runtime_errors": runtime_errors,
+        "per_repeat_runtime_error_count": [len(r["runtime_errors"]) for r in reps],
+        "warmup_runtime_error_count": [len(r["runtime_errors"]) for r in warmup_results],
         "property": "endpoint-pair reachability",
         "verification_scope": (
             "Tulkun ordered edge-switch pairs; destination /24 packet-space; Planner "
@@ -592,19 +622,37 @@ def validate_tulkun(tulkun: dict[str, Any], dsrvm: dict[str, Any],
         endpoints)
     observed = tulkun["final_pair_results"]
     if len(observed) != len(expected):
-        return {
-            "status": "inconclusive", "expected_pairs": len(expected),
+        comparison = {
+            "pair_result_status": "inconclusive",
+            "expected_pairs": len(expected),
             "observed_pairs": len(observed),
             "missing_pairs": sorted(set(expected) - set(observed)),
             "extra_pairs": sorted(set(observed) - set(expected)),
+            "mismatches": [],
         }
-    mismatches = [{"pair": pair, "dsrvm": expected[pair], "tulkun": observed[pair]}
-                  for pair in sorted(expected) if expected[pair] != observed[pair]]
-    return {
-        "status": "match" if not mismatches else "mismatch",
-        "pair_count": len(expected), "mismatches": mismatches,
-        "compared_property": "final edge-to-edge reachability under destination /24",
-    }
+    else:
+        mismatches = [{"pair": pair, "dsrvm": expected[pair], "tulkun": observed[pair]}
+                      for pair in sorted(expected) if expected[pair] != observed[pair]]
+        comparison = {
+            "pair_result_status": "match" if not mismatches else "mismatch",
+            "pair_count": len(expected),
+            "mismatches": mismatches,
+        }
+
+    comparison["compared_property"] = (
+        "final edge-to-edge reachability under destination /24"
+    )
+    if tulkun.get("status") != "completed":
+        comparison["status"] = "inconclusive"
+        comparison["reason"] = (
+            "Tulkun run is not cleanly completed: "
+            f"status={tulkun.get('status')}; "
+            "task exceptions or incomplete update-task timing prevent a correctness pass."
+        )
+        comparison["runtime_errors"] = tulkun.get("runtime_errors", [])
+    else:
+        comparison["status"] = comparison.pop("pair_result_status")
+    return comparison
 
 
 def markdown_summary(result: dict[str, Any]) -> str:
