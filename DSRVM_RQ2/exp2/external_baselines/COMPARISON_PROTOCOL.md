@@ -44,6 +44,10 @@ environment is sufficient for the current DSRVM harness) and point PYTHON_TULKUN
 at the planner virtual environment. PYTHON_DSRVM can be set to the DSRVM
 interpreter explicitly as shown above.
 
+Use a different --out-dir for each single-tool debugging run; otherwise a later
+single-tool run with the same k/seed replaces the combined summary JSON from the
+previous run. The full matrix driver keeps each k/seed tuple isolated.
+
 The runner pins Tulkun's thread-pool size to one and sets common BLAS/OpenMP
 thread variables to one. Java heap size defaults to 4 GiB and can be changed
 with --java-heap or the tool-specific *_JAVA_OPTS environment variables.
@@ -71,7 +75,8 @@ It stores:
 Run one tool at a time during initial debugging, for example:
 
     python3 external_baselines/run_external_baselines.py \
-      --k 4 --seed 1 --batch-size 4 --tools flash --warmups 0 --repeats 1
+      --k 4 --seed 1 --batch-size 4 --tools flash --warmups 0 --repeats 1 \
+      --out-dir output/external-baselines-debug/flash
 
 Do not start the full matrix until all tool statuses and semantic checks have
 been reviewed for the k=4 smoke run. The adapter unit tests can be run first:
