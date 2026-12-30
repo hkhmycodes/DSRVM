@@ -1142,13 +1142,9 @@ def main() -> int:
             "platform": platform.platform(), "python": platform.python_version(),
             "orchestrator_python": sys.executable,
             "dsrvm_python": os.environ.get("PYTHON_DSRVM", sys.executable),
-            "tulkun_planner_python": os.environ.get(
-                "PYTHON_TULKUN", str(EXP2 / "vendor" / "tulkun" / ".venv" / "bin" / "python")
-            ),
             "java_homes": {
                 "apkeep": os.environ.get("JAVA_HOME_APKEEP", "/usr/lib/jvm/java-11-openjdk-amd64"),
                 "flash": os.environ.get("JAVA_HOME_FLASH", "/usr/lib/jvm/java-17-openjdk-amd64"),
-                "tulkun": os.environ.get("JAVA_HOME_TULKUN", "/usr/lib/jvm/java-8-openjdk-amd64"),
             },
             "machine": platform.machine(), "logical_cpus": os.cpu_count(),
         },
