@@ -118,6 +118,8 @@ def main():
         default=[0.0, 0.10, 0.20, 0.30, 0.40, 0.50],
         help="minimum estimated relative FEC memory saving thresholds to benchmark",
     )
+    parser.add_argument("--workload-json", type=Path, default=None,
+                        help="use an existing canonical workload JSON instead of generating one")
     parser.add_argument("--out-dir", type=Path, default=Path("exp2/output/rq2"))
     args = parser.parse_args()
     if args.k < 4 or args.k % 2:
@@ -137,8 +139,27 @@ def main():
     result_path = args.out_dir / f"{stem}.results.json"
     report_path = args.out_dir / f"{stem}.summary.md"
 
-    generated = workload(args.k, args.seed, args.batch_size)
-    workload_path.write_text(json.dumps(generated, indent=2) + "\n", encoding="utf-8")
+    if args.workload_json is None:
+        generated = workload(args.k, args.seed, args.batch_size)
+        workload_bytes = (json.dumps(generated, indent=2) + "\n").encode("utf-8")
+    else:
+        workload_bytes = args.workload_json.read_bytes()
+        generated = json.loads(workload_bytes)
+        metadata = generated.get("metadata", {})
+        expected_metadata = {
+            "k": args.k,
+            "seed": args.seed,
+            "impact_batch_size": args.batch_size,
+        }
+        for key, expected in expected_metadata.items():
+            actual = metadata.get(key)
+            if actual != expected:
+                parser.error(
+                    "--workload-json metadata mismatch for {}: expected {}, got {}".format(
+                        key, expected, actual
+                    )
+                )
+    workload_path.write_bytes(workload_bytes)
     result = run_experiment(
         workload_path,
         engines=args.engines,
@@ -153,6 +174,8 @@ def main():
         "workers": sorted(set(args.workers)), "engines": args.engines,
         "tracks": args.tracks, "warmups": args.warmups, "repeats": args.repeats,
         "fec_min_savings": sorted(set(args.fec_min_savings)),
+        "workload_json": None if args.workload_json is None else str(args.workload_json),
+        "prefixes_per_edge": generated.get("metadata", {}).get("prefixes_per_edge", 1),
     }
     result_path.write_text(json.dumps(result, indent=2) + "\n", encoding="utf-8")
     report_path.write_text(_markdown(result), encoding="utf-8")
