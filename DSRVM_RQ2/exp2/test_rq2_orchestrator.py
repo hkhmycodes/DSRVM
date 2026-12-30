@@ -214,6 +214,13 @@ class FatTreeRQ2Test(unittest.TestCase):
                 )
 
         assert_oracle()
+
+        # The optimized update path must not materialize full device action
+        # vectors, even while splitting and collapsing packet-class boundaries.
+        def forbid_full_device_expansion(_device):
+            raise AssertionError("update path expanded a complete device action vector")
+        fec._device_actions = forbid_full_device_expansion
+
         # Split one destination class and then retire the new boundary.  This
         # exercises fallback action-ID insertion/removal and cache remapping.
         split = (0, IPv4Network("0.0.0.0/7"), 0)
@@ -237,8 +244,10 @@ class FatTreeRQ2Test(unittest.TestCase):
         fec = BitSlicedFECModel(names, links, rules, names)
         before_loop = fec.verdict("loop")
         before_reach = fec.verdict("reach")
+        old_successor_index = fec.successor_masks[0]
         replacement = (0, __import__("ipaddress").IPv4Network("0.0.0.0/0"), 2)
         fec.apply_batch([("replace", 0, replacement)])
+        self.assertIs(fec.successor_masks[0], old_successor_index)
         self.assertEqual(fec.verdict("loop"), before_loop)
         self.assertEqual(fec.verdict("reach"), before_reach)
 
