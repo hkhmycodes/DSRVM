@@ -1,16 +1,16 @@
 # Pinned external verifier sources
 
-This directory documents the upstream source checkouts used for the DSRVM external-baseline experiments. The full upstream repositories are **not copied into DSRVM**. They are cloned locally into `../vendor/` by `setup_external_baselines.sh`, at fixed commits.
+This directory documents the active APKeep and Flash baselines plus a retained Tulkun diagnostic investigation. Only APKeep and Flash are part of the active comparison. The full upstream repositories are **not copied into DSRVM**. Active sources are cloned locally into `../vendor/` by `setup_external_baselines.sh`, at fixed commits.
 
 ## Immutable source revisions
 
-| Tool | Upstream repository | Ref used | Pinned commit | Upstream license |
+| Tool | Upstream repository | Ref used | Pinned commit | Upstream license | Status |
 |---|---|---|---|---|
-| APKeep | https://github.com/XJTU-NetVerify/apkeep | `main` | `7b71bff46f247ca623d39ccab65c03c0ec01cb6b` | MIT |
-| Flash | https://github.com/snlab/flash | `sigcomm22-artifact` | `b22993080047daaa3ab8cf8b21ad665b5a10dc86` | GPL-2.0 |
-| Tulkun | https://github.com/sngroup-xmu/ddpv-public | `main` | `e6be5ef0c10c9b3698edd3d1cddd34d8c2fbc326` | GPL-3.0 |
+| APKeep | https://github.com/XJTU-NetVerify/apkeep | `main` | `7b71bff46f247ca623d39ccab65c03c0ec01cb6b` | MIT | Active baseline |
+| Flash | https://github.com/snlab/flash | `sigcomm22-artifact` | `b22993080047daaa3ab8cf8b21ad665b5a10dc86` | GPL-2.0 | Active baseline |
+| Tulkun | https://github.com/sngroup-xmu/ddpv-public | `main` | `e6be5ef0c10c9b3698edd3d1cddd34d8c2fbc326` | GPL-3.0 | Archived; excluded |
 
-The commits are pinned so that subsequent upstream branch changes do not silently alter the baseline. Update a pin only as an explicit experiment change, then record the new commit and rebuild all relevant results.
+The active APKeep and Flash commits are pinned so upstream changes cannot silently alter results. Tulkun's pin is retained only to make the diagnostic patch and smoke artifacts reproducible; Tulkun is not an active baseline.
 
 For Flash, the pinned artifact POM only lists the assembly plugin under `pluginManagement`, and its old `assembly:assembly` invocation is not supported by Assembly Plugin 3.x. The build helper therefore makes a temporary local POM edit that activates `assembly:single` in the `package` phase (with the upstream `jar-with-dependencies` descriptor and `org.snlab.evaluation.Main` manifest entry). It restores the exact pinned POM on success or failure. This is a build compatibility adjustment only; it does not modify the pinned upstream source or change Flash's verification algorithm.
 
@@ -27,10 +27,9 @@ The repositories will appear at:
 ```text
 vendor/apkeep/
 vendor/flash/
-vendor/tulkun/
 ```
 
-These directories are ignored by Git. DSRVM stores only the bootstrap scripts, source pins, adapters, and experiment outputs. The original upstream source and license files remain in each checkout.
+These directories are ignored by Git. DSRVM stores only the bootstrap scripts, source pins, adapters, and experiment outputs. The original upstream source and license files remain in each checkout. The archived Tulkun checkout is not cloned by the active setup script.
 
 ## Build the upstream programs
 
@@ -42,26 +41,24 @@ Documented upstream environments:
 |---|---|---|
 | APKeep | JDK 11 (upstream tested with JDK 11) | Maven 3.9.x |
 | Flash artifact | JDK 17 (POM source/target 17) | Maven 3.8+, Python 3.8+ for artifact scripts |
-| Tulkun | JDK 8 as stated in its README; source/target 8 | Maven 3.9+, Python 3.9+ for planner |
+| Tulkun (archived diagnostic only) | JDK 8 as stated in its README; source/target 8 | Maven 3.9+, Python 3.9+ for planner |
 
 When multiple JDKs are installed, select them explicitly:
 
 ```bash
 export JAVA_HOME_APKEEP=/path/to/jdk-11
 export JAVA_HOME_FLASH=/path/to/jdk-17
-export JAVA_HOME_TULKUN=/path/to/jdk-8
 bash build_external_baselines.sh
 ```
 
-For example, on an Ubuntu VM the paths may be under `/usr/lib/jvm/`; verify the installed names before setting them. If a variable is unset, the build helper uses the currently active Java. Flash must be built with Java 17 because its POM targets Java 17. The build helper creates Tulkun's Python virtual environment at `vendor/tulkun/.venv`.
+For example, on an Ubuntu VM the paths may be under `/usr/lib/jvm/`; verify the installed names before setting them. If a variable is unset, the build helper uses the currently active Java. Flash must be built with Java 17 because its POM targets Java 17. The active build helper does not install or build Tulkun.
 
 The APKeep build helper applies two local build-only compatibility settings: its POM's `JDD` artifact spelling is changed to Maven Central's lowercase `jdd`, and its unspecified compiler defaults are overridden to Java 8 source/target so the pinned source builds on JDK 11. Both are applied only during the local build; the original POM is restored even if Maven fails, and no upstream source file is changed. Preserve the original pinned commit in your experiment records.
 
 
-### Tulkun compatibility patch (v4)
+### Archived Tulkun compatibility investigation (excluded from active baselines)
 
-The pinned Tulkun revision has two update-path defects that affect this
-workload.
+The pinned Tulkun revision was investigated for two update-path defects that affect this workload. The investigation is retained for reproducibility, but Tulkun has been removed from the active baseline set after its live incremental results failed the correctness gate.
 
 First, asynchronous propagation can throw a `NullPointerException` when
 `Node.updateByChange()` calls `addAll()` on a missing null-action CIB
@@ -147,34 +144,35 @@ identical derived primitive trace, including intermediate states.
 
 The v2 smoke completed all 26 primitive events with 56 unique last-emitted
 pair keys per repeat and no rejected-update warnings or asynchronous
-exceptions. Its merged incremental-log output differed from DSRVM on 14
-pairs, but those values represented different sequence positions rather than
-one final snapshot. The v3 smoke then exposed the all-node reporting mistake:
-its marker block contained 1,472 lines for 56 pair keys and its last-record
-values disagreed on three pairs, while the clean static final-FIB check
-matched. These v3 live-snapshot values are invalid and must not be used as
-correctness or performance evidence. The v4 ingress-only sweep and strict
-runner validation require a fresh smoke run; do not start the full matrix or
-use Tulkun timings for paper-level claims until both live and static checks
-match all 56 DSRVM pairs.
+exceptions. Its merged incremental-log output differed from DSRVM on 14 pairs,
+but those values represented different sequence positions rather than one
+final snapshot. The v3 sweep exposed an all-node reporting mistake: it emitted
+1,472 lines for 56 endpoint-pair keys and is invalid as a final snapshot.
 
-After the Tulkun planner environment has been installed, rebuild only Tulkun
-with:
+The v4 smoke run completed all 26 primitive events across one warmup and
+three measured repeats. Every run emitted exactly 56 ingress verdicts, with
+stable results, no malformed/duplicate/missing records, no asynchronous
+runtime exceptions, and no rejected-update warnings. However, the live
+incremental comparison disagreed with DSRVM on 14 of 56 endpoint pairs in
+every repeat. The independent clean-state `BurstEvaluator` check matched all
+56 pairs. This persistent live/static discrepancy means the current Tulkun
+integration does not pass the required correctness gate for this workload.
+Tulkun is therefore excluded from all active baseline matrices, correctness
+claims, and performance comparisons. Its timings must not be used in the
+article.
 
-```bash
-export JAVA_HOME_TULKUN=/usr/lib/jvm/java-8-openjdk-amd64
-bash patch_tulkun_v4_local.sh
-```
-
-This avoids rebuilding APKeep and Flash when only Tulkun's compatibility
-build needs to be refreshed.
+The source patch, local build script, regression tests, and v1-v4 smoke
+artifacts are retained as diagnostic research material. They document the
+investigation and its unresolved result; they do not establish that the
+upstream incremental verifier has been repaired or validated. The active
+setup/build scripts no longer clone or build Tulkun.
 
 ## Existing integration status
 
 - APKeep's primitive update adapter has passed its k=4 smoke check. Its witnesses remain affected-update scoped, not full-network snapshot verdicts.
-- Flash's k=4 injected-loop smoke check matches both DSRVM engines across all seven snapshots. Tulkun's v4 ingress-only snapshot and strict result parser are implemented; the v4 k=4 smoke test is pending. The v2/v3 incremental-log outputs are diagnostic history only.
+- Flash's k=4 injected-loop smoke check matches both DSRVM engines across all seven snapshots. Tulkun is excluded after the v4 smoke run produced 14/56 stable live incremental mismatches despite a 56/56 clean static final-FIB match.
 - Cloning or building a tool does not establish a fair comparison. Each adapter must preserve the same topology, forwarding decisions, packet-class scope, event boundaries, and expected verdicts. Unsupported constructs and excluded measurements must be reported explicitly.
-- Do not compare APKeep's per-rule checking directly with DSRVM's atomic four-rule transaction timing. Use a separate sequential-update experiment for APKeep and Tulkun, and retain an atomic-batch experiment only where the external tool exposes equivalent batch semantics.
+- Do not compare APKeep's per-rule checking directly with DSRVM's atomic four-rule transaction timing. Use a separate sequential-update experiment for APKeep, and retain an atomic-batch experiment only where the external tool exposes equivalent batch semantics.
 - Flash's consistency/early-detection experiments should be reported as a separate experiment unless a matching consistency model and snapshot boundary are implemented for the other tools.
 
 ## Upstream launch documentation
