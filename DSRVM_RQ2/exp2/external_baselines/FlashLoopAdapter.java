@@ -53,7 +53,10 @@ public final class FlashLoopAdapter {
     private static Port outputPort(Network network, Map<String, Device> devices, RuleSpec spec) {
         Device source = devices.get(spec.device);
         if (source == null) throw new IllegalArgumentException("unknown rule device " + spec.device);
-        if ("__drop__".equals(spec.out)) return source.getPort(DROP);
+        if ("__drop__".equals(spec.out)) {
+            Port drop = source.getPort(DROP);
+            return drop != null ? drop : source.addPort(DROP);
+        }
         if (!devices.containsKey(spec.out)) {
             throw new IllegalArgumentException("unknown next-hop device " + spec.out);
         }
