@@ -75,14 +75,18 @@ been reviewed for the k=4 smoke run. The adapter unit tests can be run first:
 ### Flash: atomic loop-presence checks
 
 The adapter uses the pinned Flash InverseModel API. All insertions/deletions
-in an original DSRVM event batch are submitted through one miniBatch call.
-Flash then runs its predicate-labelled PropertyChecker.checkLoop traversal on
-the post-batch model. The result is a boolean loop-presence verdict for each
-snapshot, including the initial state.
+in an original DSRVM event batch are submitted through one miniBatch call. It
+then invokes Flash's native CE2D EarlyDetector on the devices touched by that
+batch, with its single-thread mode enabled. This is the native incremental
+detection timing reported as update-to-verdict.
 
-The runner compares that boolean with the DSRVM incremental-safe-set and
-incremental-fec per-class loop verdicts collapsed to the same boolean. Detailed
-cycle witnesses and per-class counts are not claimed to be equivalent.
+Separately, the adapter runs a fresh predicate-labelled
+PropertyChecker.checkLoop traversal after each batch. This full-snapshot
+boolean is an oracle used to validate the state against DSRVM's
+incremental-safe-set and incremental-fec per-class loop verdicts collapsed to
+the same boolean. The full scan's time is recorded separately and is not used
+as Flash's native early-detection latency. Detailed cycle witnesses and
+per-class counts are not claimed to be equivalent.
 
 ### Tulkun: endpoint-pair reachability
 
