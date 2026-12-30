@@ -6,7 +6,7 @@ set -euo pipefail
 
 HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 VENDOR="$HERE/vendor/tulkun"
-PATCH_ID="tulkun-compatibility-v2"
+PATCH_ID="tulkun-compatibility-v3"
 PATCH="$HERE/external_baselines/patches/${PATCH_ID}.patch"
 MARKER="$VENDOR/target/dsrvm-${PATCH_ID}.txt"
 EXPECTED_REVISION="e6be5ef0c10c9b3698edd3d1cddd34d8c2fbc326"
@@ -15,11 +15,15 @@ SOURCE_PATHS=(
   "src/main/java/org/sngroup/verifier/Node.java"
   "src/main/java/org/sngroup/verifier/Device.java"
   "src/main/java/org/sngroup/verifier/Trie.java"
+  "src/main/java/org/sngroup/test/runner/SimulationRunner.java"
+  "src/main/java/org/sngroup/test/evaluator/IncrementalEvaluator.java"
 )
 SOURCES=(
   "$VENDOR/src/main/java/org/sngroup/verifier/Node.java"
   "$VENDOR/src/main/java/org/sngroup/verifier/Device.java"
   "$VENDOR/src/main/java/org/sngroup/verifier/Trie.java"
+  "$VENDOR/src/main/java/org/sngroup/test/runner/SimulationRunner.java"
+  "$VENDOR/src/main/java/org/sngroup/test/evaluator/IncrementalEvaluator.java"
 )
 
 [[ -d "$VENDOR/.git" ]] || {
@@ -61,7 +65,9 @@ java -version
 echo "=== Maven ==="
 mvn -version
 
-rm -f "$MARKER" "$VENDOR/target/dsrvm-tulkun-null-cib-guard-v1.txt"
+rm -f "$MARKER" \
+  "$VENDOR/target/dsrvm-tulkun-null-cib-guard-v1.txt" \
+  "$VENDOR/target/dsrvm-tulkun-compatibility-v2.txt"
 rm -f "$VENDOR/Tulkun.jar" "$VENDOR/target/Tulkun.jar"
 
 backup_dir="$(mktemp -d)"
