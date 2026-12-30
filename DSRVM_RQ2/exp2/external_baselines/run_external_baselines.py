@@ -711,10 +711,12 @@ def validate_tulkun(tulkun: dict[str, Any], dsrvm: dict[str, Any],
         comparison["reason"] = (
             "Tulkun run is not cleanly completed: "
             f"status={tulkun.get('status')}; "
-            "task exceptions or incomplete update-task timing prevent a correctness pass."
+            "runtime exceptions, rejected-update warnings, or incomplete task timing "
+            "prevent a correctness pass."
         )
         comparison["runtime_errors"] = tulkun.get("runtime_errors", [])
         comparison["update_warnings"] = tulkun.get("update_warnings", [])
+        comparison["update_warning_count"] = len(tulkun.get("update_warnings", []))
     else:
         comparison["status"] = comparison.pop("pair_result_status")
     return comparison
