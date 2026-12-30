@@ -52,7 +52,7 @@ run_one() {
     --k "$k" --seed "$seed" --batch-size "$BATCH_SIZE" \
     --workers 1 --engines "$engine" --tracks "$track" \
     --warmups "$WARMUPS" --repeats "$REPEATS" \
-    --fec-min-savings "$FEC_MIN_SAVINGS" \
+    --fec-min-savings "$FEC_MIN_SAVINGS" --no-audit-metrics \
     --workload-json "$canonical" --out-dir "$temp_dir"
 
   # Enforce byte-identical workload input before retaining the measurement.
