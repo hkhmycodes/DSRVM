@@ -29,3 +29,16 @@ jobs:
         run: |
           bash -n run_fec_matrix_isolated.sh
           python -m py_compile summarize_fec_isolated.py
+      - name: Smoke-test isolated benchmark driver
+        working-directory: DSRVM_RQ2/exp2
+        env:
+          K_VALUES: "4"
+          SEEDS: "1"
+          FEC_THRESHOLDS: "0.20"
+          WARMUPS: "0"
+          REPEATS: "1"
+          OUTPUT_DIR: "output/fec-isolated-ci-smoke"
+        run: |
+          bash run_fec_matrix_isolated.sh
+          python summarize_fec_isolated.py --input-dir "$OUTPUT_DIR" --expected-seeds 1
+          test -s "$OUTPUT_DIR/COMPARISON.md"
