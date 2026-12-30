@@ -1,7 +1,7 @@
 diff --git a/src/main/java/org/sngroup/verifier/Node.java b/src/main/java/org/sngroup/verifier/Node.java
 --- a/src/main/java/org/sngroup/verifier/Node.java
 +++ b/src/main/java/org/sngroup/verifier/Node.java
-@@ -324,8 +324,11 @@
+@@ -324,7 +324,11 @@
              if ( oldCorrelation || newCorrelation){
                  Collection<CibTuple> oldCibs = actionToCib.get(change.getOldAction());
 -                if (oldCibs == null) oldCibs = new Vector<>();
@@ -73,7 +73,7 @@ diff --git a/src/main/java/org/sngroup/verifier/Trie.java b/src/main/java/org/sn
 diff --git a/src/main/java/org/sngroup/verifier/Device.java b/src/main/java/org/sngroup/verifier/Device.java
 --- a/src/main/java/org/sngroup/verifier/Device.java
 +++ b/src/main/java/org/sngroup/verifier/Device.java
-@@ -687,6 +687,7 @@
+@@ -688,6 +688,7 @@
          List<Change> changes = new LinkedList<>();
          TSBDD bdd = bddEngine.getBDD();
          int hit = rule.getHit();
@@ -84,7 +84,7 @@ diff --git a/src/main/java/org/sngroup/verifier/Device.java b/src/main/java/org/
 diff --git a/src/main/java/org/sngroup/test/runner/SimulationRunner.java b/src/main/java/org/sngroup/test/runner/SimulationRunner.java
 --- a/src/main/java/org/sngroup/test/runner/SimulationRunner.java
 +++ b/src/main/java/org/sngroup/test/runner/SimulationRunner.java
-@@ -48,7 +48,18 @@
+@@ -48,10 +48,21 @@
      public ThreadPool getThreadPool(){
          return threadPool;
      }
