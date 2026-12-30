@@ -367,7 +367,7 @@ def _one_run(prepared, track, engine, executor=None, fec_min_saving=0.20,
                         fec_min_saving=fec_min_saving,
                     )
             elif batch is not None:
-                model.apply_batch(batch)
+                model.apply_batch(batch, collect_audit=audit_metrics)
         else:
             raise ValueError(f"unknown engine: {engine}")
 
