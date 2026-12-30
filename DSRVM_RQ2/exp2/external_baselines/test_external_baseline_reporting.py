@@ -2,7 +2,7 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from generate_external_baseline_report import median, percentile, summarize, run_metric, grouped_bar_svg
+from .generate_external_baseline_report import median, percentile, summarize, run_metric, grouped_bar_svg
 
 
 class ReportingHelpersTest(unittest.TestCase):
