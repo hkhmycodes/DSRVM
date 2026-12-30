@@ -82,10 +82,21 @@ Tulkun release or an unmodified-upstream measurement. Preserve the patch file,
 its SHA-256, the upstream pin, and the generated JAR build environment with
 any results used in a paper.
 
+After the Tulkun planner environment has been installed, rebuild only Tulkun
+with:
+
+```bash
+export JAVA_HOME_TULKUN=/usr/lib/jvm/java-8-openjdk-amd64
+bash build_tulkun_compat.sh
+```
+
+This avoids rebuilding APKeep and Flash when only Tulkun's compatibility
+build needs to be refreshed.
+
 ## Existing integration status
 
-- DSRVM currently has `export_apkeep.py`, an exporter for the supported single-next-hop IPv4-prefix workload fragment. The APKeep input translation and output-verdict extraction still need to be checked against the pinned runtime before collecting timing results.
-- Flash and Tulkun have DSRVM-specific workload exporters, execution adapters, timing extraction, and correctness checks. Tulkun uses the documented local null-CIB compatibility patch above; these integrations still require smoke validation before the full matrix.
+- APKeep's primitive update adapter has passed its k=4 smoke check. Its witnesses remain affected-update scoped, not full-network snapshot verdicts.
+- Flash's k=4 injected-loop smoke check now matches both DSRVM engines across all seven snapshots. Tulkun has a workload exporter, execution adapter, and patched-build path; its patched k=4 smoke check is the next validation step.
 - Cloning or building a tool does not establish a fair comparison. Each adapter must preserve the same topology, forwarding decisions, packet-class scope, event boundaries, and expected verdicts. Unsupported constructs and excluded measurements must be reported explicitly.
 - Do not compare APKeep's per-rule checking directly with DSRVM's atomic four-rule transaction timing. Use a separate sequential-update experiment for APKeep and Tulkun, and retain an atomic-batch experiment only where the external tool exposes equivalent batch semantics.
 - Flash's consistency/early-detection experiments should be reported as a separate experiment unless a matching consistency model and snapshot boundary are implemented for the other tools.
