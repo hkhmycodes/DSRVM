@@ -79,13 +79,13 @@ was wrong, because Tulkun does not re-emit every invariant after every update.
 
 DSRVM carries the combined patch
 `patches/tulkun-compatibility-v3.patch`. It retains the null-CIB guard and
-prefix-trie removal, and adds a read-only final-result sweep to the pinned
+prefix-trie removal, and adds a non-FIB-mutating final-result sweep to the pinned
 incremental evaluator. After the last primitive update, the patched
 `SimulationRunner` calls `Node.showResult()` for every verifier node between
 the markers `DSRVM_FINAL_INCREMENTAL_SNAPSHOT_BEGIN` and
 `DSRVM_FINAL_INCREMENTAL_SNAPSHOT_END`. The runner parses only the results
 inside this bracket, so all live incremental verdicts come from one coherent
-in-memory state after the final event. The read-only sweep does not modify
+in-memory state after the final event. The non-FIB-mutating verdict sweep does not modify
 forwarding state and is excluded from per-update timing.
 
 The exporter also writes the derived final FIB to `rule_final/`. After the
@@ -132,7 +132,7 @@ last-emitted pair keys per repeat and no rejected-update warnings or
 asynchronous exceptions. Its merged incremental-log output differs from
 DSRVM on 14 pairs, but those values may represent different sequence
 positions rather than one final snapshot. The v3 patch adds a coherent
-read-only sweep of the live incremental verifier after the last event; this
+non-FIB-mutating verdict sweep of the live incremental verifier after the last event; this
 v3 build has not yet been smoke-validated. Require both the live incremental
 final-snapshot comparison and the separate `BurstEvaluator` check over
 `rule_final/` to match all 56 DSRVM pairs before starting the full matrix or
