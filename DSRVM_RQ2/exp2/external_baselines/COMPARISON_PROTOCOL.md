@@ -124,26 +124,36 @@ per-class counts are not claimed to be equivalent.
 
 ### Tulkun: endpoint-pair reachability
 
-The runner splits each original batch into single-rule updates while retaining
-a replacement as one rule-level operation. This matches Tulkun's native
-insert/delete/modify sequence. Its generated DPVNet contains ordered pairs of
-edge switches only. Each destination edge is associated with the /24 prefix
-represented by that edge.
+The runner converts each original rule replacement into two sequential
+primitive operations: delete the old rule, then insert the replacement. The
+same derived delete/insert trace is supplied to DSRVM, so both systems are
+checked after the same intermediate states. Ordinary additions and removals
+remain single primitive operations. This deliberately avoids Tulkun's native
+`modify` command in the pinned revision: its `Device.modifyRule` removes the
+old rule from the device's rule lookup list, while the replacement is not
+added back to that list. A subsequent modification of the same rule is then
+rejected as nonexistent. The previous smoke run exposed this as warning logs
+and reachability mismatches. The adapter therefore uses only Tulkun's public
+`insert` and `delete` operations for the replacement trace, without changing
+the vendored source.
 
+The generated DPVNet contains ordered pairs of edge switches only. Each
+destination edge is associated with the /24 prefix represented by that edge.
 The query uses Tulkun Planner's published path condition (exists >= 1, path
 length <= shortest+2). This follows its public evaluation convention; it is
 not a general all-path, all-packet-header equivalence test. The runner compares
-the final Tulkun pair results with the DSRVM endpoint-pair reachability for the
+the final Tulkun pair results with DSRVM endpoint-pair reachability for the
 corresponding destination /24.
 
-The pinned upstream revision has a null-collection defect in asynchronous
+The pinned upstream revision also has a null-collection defect in asynchronous
 update propagation. The build applies the repository patch
 `patches/tulkun-null-cib-guard.patch` only while packaging the JAR and restores
 the original source afterward. The runner verifies the patch marker and hash,
-captures asynchronous task exceptions from stderr, and refuses to classify a
-run as completed when any such exception is present. A complete smoke run must
-have all expected endpoint-pair results, stable outputs across repeats, all
-22 per-event task times, and no asynchronous exceptions.
+captures asynchronous task exceptions and rejected-update warnings from
+stderr, and refuses to classify a run as completed when either occurs. A
+complete smoke run must have all expected endpoint-pair results, stable
+outputs across repeats, all per-event task times for the derived primitive
+trace, no asynchronous exceptions, and no rejected-update warnings.
 
 Tulkun's timing includes its event-propagation/simulation machinery. It must
 not be described as a centralized verifier-only latency. Its result is reported
