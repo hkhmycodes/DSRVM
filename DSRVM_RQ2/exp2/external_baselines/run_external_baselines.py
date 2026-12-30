@@ -1004,7 +1004,7 @@ def markdown_summary(result: dict[str, Any]) -> str:
         "| Flash | Loop | Atomic multi-rule batch | Native EarlyDetector event detection plus full-snapshot boolean oracle |",
         "| APKeep | Loop detection | Primitive one-rule events; replace split remove/add | Affected-update loop witnesses, not a full-state snapshot API |",
         "",
-        "APKeep witness counts are reported separately and are not used for full-snapshot equality or a direct speed ranking. Tulkun's timing includes its distributed single-machine simulation; it is not treated as a centralized verifier-only latency. The reported Tulkun wall time excludes its non-FIB-mutating final-result sweep, whose duration and raw inclusive wall time are retained separately.",
+        "APKeep witness counts are reported separately and are not used for full-snapshot equality or a direct speed ranking. Tulkun is excluded from the active baseline set because its live incremental results disagreed with the independent final-FIB verification on the k=4 smoke workload; its diagnostic artifacts are retained separately.",
         "", "## Correctness checks", "",
     ]
     for name, checks in result.get("validation", {}).items():
@@ -1055,30 +1055,6 @@ def markdown_summary(result: dict[str, Any]) -> str:
                 f"{row['update_to_detection_ms']['p95']} | "
                 f"{row['full_snapshot_verify_ms']['median']} | "
                 f"{row['early_loop_detected']} |"
-            )
-    if "tulkun" in result.get("baselines", {}):
-        tulkun = result["baselines"]["tulkun"]
-        sweep = tulkun.get("final_snapshot_sweep_seconds") or {}
-        raw_wall = tulkun.get("wall_seconds_including_final_snapshot") or {}
-        lines += [
-            "",
-            f"- Tulkun non-FIB-mutating final-snapshot sweep median: {sweep.get('median')} s "
-            f"(excluded from reported wall time; raw wall time including sweep: "
-            f"{raw_wall.get('median')} s).",
-            f"- Ingress results (warmup / measured repeats): "
-            f"{tulkun.get('warmup_ingress_count')} / {tulkun.get('per_repeat_ingress_count')}.",
-            f"- Strict snapshot output validation complete: "
-            f"{tulkun.get('snapshot_outputs_complete')}.",
-            f"- Static snapshot validation error: "
-            f"{tulkun.get('final_state_snapshot_validation_error')}.",
-            "", "## Tulkun native update-task metrics", "",
-            "| Primitive event | Median task time (ms) | P95 (ms) |",
-            "|---:|---:|---:|",
-        ]
-        for row in result["baselines"]["tulkun"].get("native_update_to_result_ms_by_event", []):
-            lines.append(
-                f"| {row['event']} | {row['task_time_ms']['median']} | "
-                f"{row['task_time_ms']['p95']} |"
             )
     if "apkeep" in result.get("baselines", {}):
         lines += [
