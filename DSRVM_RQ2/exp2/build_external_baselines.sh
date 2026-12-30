@@ -214,7 +214,7 @@ echo "Preparing Tulkun planner environment (Python 3.9+)..."
   git -C "$VENDOR/tulkun" apply "$tulkun_patch"
   mvn -B -DskipTests package
   tulkun_patch_sha256="$(sha256sum "$tulkun_patch" | awk '{print $1}')"
-  printf 'upstream_revision=%s\\npatch_id=tulkun-null-cib-guard-v1\\npatch_sha256=%s\\n' \\
+  printf 'upstream_revision=%s\npatch_id=tulkun-null-cib-guard-v1\npatch_sha256=%s\n' \
     "e6be5ef0c10c9b3698edd3d1cddd34d8c2fbc326" "$tulkun_patch_sha256" > "$tulkun_marker"
   restore_tulkun_source
   trap - EXIT
