@@ -57,10 +57,35 @@ For example, on an Ubuntu VM the paths may be under `/usr/lib/jvm/`; verify the 
 
 The APKeep build helper applies two local build-only compatibility settings: its POM's `JDD` artifact spelling is changed to Maven Central's lowercase `jdd`, and its unspecified compiler defaults are overridden to Java 8 source/target so the pinned source builds on JDK 11. Both are applied only during the local build; the original POM is restored even if Maven fails, and no upstream source file is changed. Preserve the original pinned commit in your experiment records.
 
+
+### Tulkun null-CIB compatibility patch
+
+The pinned Tulkun revision can throw an asynchronous `NullPointerException`
+during update propagation when `Node.updateByChange()` calls `addAll()` on
+the null-action CIB collection even though that collection is absent. Its
+thread-pool wrapper prints the resulting `ExecutionException` but can still
+return a successful process exit code, so exit status alone is not a valid
+completion check.
+
+DSRVM therefore carries the narrow patch
+`patches/tulkun-null-cib-guard.patch`. It builds a temporary affected-CIB
+collection, includes the null-action CIBs only when present, and avoids
+mutating the stored per-action collection. The build helper applies this
+patch only while Maven packages Tulkun, then restores the original
+`Node.java` byte-for-byte. The vendor checkout remains at the pinned upstream
+commit. A patch marker containing the upstream revision and patch SHA-256 is
+written under `vendor/tulkun/target/`; the comparison runner refuses to run
+Tulkun if that marker does not match the checked-in patch.
+
+This is an explicitly documented local compatibility patch, not an upstream
+Tulkun release or an unmodified-upstream measurement. Preserve the patch file,
+its SHA-256, the upstream pin, and the generated JAR build environment with
+any results used in a paper.
+
 ## Existing integration status
 
 - DSRVM currently has `export_apkeep.py`, an exporter for the supported single-next-hop IPv4-prefix workload fragment. The APKeep input translation and output-verdict extraction still need to be checked against the pinned runtime before collecting timing results.
-- Tulkun and Flash are cloned as real upstream implementations, but DSRVM-specific workload translators and timing/verdict adapters are not yet complete.
+- Flash and Tulkun have DSRVM-specific workload exporters, execution adapters, timing extraction, and correctness checks. Tulkun uses the documented local null-CIB compatibility patch above; these integrations still require smoke validation before the full matrix.
 - Cloning or building a tool does not establish a fair comparison. Each adapter must preserve the same topology, forwarding decisions, packet-class scope, event boundaries, and expected verdicts. Unsupported constructs and excluded measurements must be reported explicitly.
 - Do not compare APKeep's per-rule checking directly with DSRVM's atomic four-rule transaction timing. Use a separate sequential-update experiment for APKeep and Tulkun, and retain an atomic-batch experiment only where the external tool exposes equivalent batch semantics.
 - Flash's consistency/early-detection experiments should be reported as a separate experiment unless a matching consistency model and snapshot boundary are implemented for the other tools.
