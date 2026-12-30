@@ -37,6 +37,9 @@ else:
 from benchmark import prepare as prepare_flat_workload
 from incremental import CumulativeModel, predecessor_set
 from fec import BitSlicedFECModel
+from fec_cached_successors import BitSlicedFECModel as CachedSuccessorFECModel
+
+_FEC_MODELS = (BitSlicedFECModel, CachedSuccessorFECModel)
 
 
 def _rank(values, percentile):
@@ -335,14 +338,15 @@ def _one_run(prepared, track, engine, executor=None, fec_min_saving=0.20):
                                         selective=selective, executor=executor)
             elif batch is not None:
                 model.apply_batch(batch, audit=False, executor=executor)
-        elif engine == "incremental-fec":
-            # The FEC engine is currently single-process.  Its bit-sliced
-            # representation already batches work across packet classes.
+        elif engine in ("incremental-fec", "incremental-fec-cached"):
             if model is None:
-                model = BitSlicedFECModel(
-                    names, links, rules, endpoints,
-                    fec_min_saving=fec_min_saving,
-                )
+                if engine == "incremental-fec-cached":
+                    model = CachedSuccessorFECModel(names, links, rules, endpoints)
+                else:
+                    model = BitSlicedFECModel(
+                        names, links, rules, endpoints,
+                        fec_min_saving=fec_min_saving,
+                    )
             elif batch is not None:
                 model.apply_batch(batch)
         else:
@@ -352,7 +356,8 @@ def _one_run(prepared, track, engine, executor=None, fec_min_saving=0.20):
         # The FEC model is deliberately serial and exposes verdict(track) without
         # the ProcessPoolExecutor parameter used by the other engines.
         raw_verdict = (
-            model.verdict(track) if engine == "incremental-fec"
+            model.verdict(track)
+            if engine in ("incremental-fec", "incremental-fec-cached")
             else model.verdict(track, executor=executor)
         )
         if track == "reach":
@@ -364,13 +369,13 @@ def _one_run(prepared, track, engine, executor=None, fec_min_saving=0.20):
         # The independent walk is deliberately outside the timed interval.
         expected = independent_graph_verdict(
             model.boundaries,
-            model if isinstance(model, BitSlicedFECModel) else model.classes,
+            model if isinstance(model, _FEC_MODELS) else model.classes,
             names, endpoints, track)
         _compare_verdict(actual, expected, f"{engine}/{track}/{label}")
 
         action_updates = len(batch) if batch is not None else 0
         impact = (
-            model.last_update_audit if isinstance(model, BitSlicedFECModel)
+            model.last_update_audit if isinstance(model, _FEC_MODELS)
             else _state_change_audit(old_boundaries, old_actions, model, names)
         )
         row = {
@@ -379,7 +384,7 @@ def _one_run(prepared, track, engine, executor=None, fec_min_saving=0.20):
             "event_kind": "initial" if meta is None else meta["kind"],
             "update_count": action_updates,
             "rule_count": len(model.rules),
-            "packet_classes": (model.classes_count if isinstance(model, BitSlicedFECModel)
+            "packet_classes": (model.classes_count if isinstance(model, _FEC_MODELS)
                                else len(model.classes)),
             **impact,
             "maintenance_ms": (maintenance_done - maintenance_start) / 1e6,
@@ -388,8 +393,14 @@ def _one_run(prepared, track, engine, executor=None, fec_min_saving=0.20):
                                      if snapshot_index else None),
             "verdict": actual,
         }
-        if isinstance(model, BitSlicedFECModel):
-            row.update(model.fec_statistics())
+        if isinstance(model, _FEC_MODELS):
+            statistics_row = model.fec_statistics()
+            statistics_row.setdefault("fec_packed_mask_count", statistics_row["fec_group_count"])
+            statistics_row.setdefault(
+                "fec_min_saving",
+                model.fec_min_saving if isinstance(model, BitSlicedFECModel) else None,
+            )
+            row.update(statistics_row)
         rows.append(row)
     return rows
 
@@ -501,7 +512,8 @@ def run_experiment(
         for engine in engines:
             # The FEC engine is serial; repeat it for every policy threshold so
             # representation choice is measured on the exact same workload.
-            selected_workers = [1] if engine == "incremental-fec" else worker_counts
+            is_fec_engine = engine in ("incremental-fec", "incremental-fec-cached")
+            selected_workers = [1] if is_fec_engine else worker_counts
             policies = thresholds if engine == "incremental-fec" else [None]
             for workers in selected_workers:
                 for threshold in policies:
