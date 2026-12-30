@@ -36,6 +36,14 @@ JDKs if they are not already selected:
     export PYTHON_DSRVM="$HOME/venvs/dsrvm-rq2/bin/python"
     export PYTHON_TULKUN="$HOME/DSRVM/DSRVM_RQ2/exp2/vendor/tulkun/.venv/bin/python"
 
+When building Tulkun for the first time, activate the already-installed
+Python 3.9+ environment before running build_external_baselines.sh so its
+planner virtual environment is created from that interpreter. For the
+comparison itself, activate the DSRVM environment (the existing Python 3.8
+environment is sufficient for the current DSRVM harness) and point PYTHON_TULKUN
+at the planner virtual environment. PYTHON_DSRVM can be set to the DSRVM
+interpreter explicitly as shown above.
+
 The runner pins Tulkun's thread-pool size to one and sets common BLAS/OpenMP
 thread variables to one. Java heap size defaults to 4 GiB and can be changed
 with --java-heap or the tool-specific *_JAVA_OPTS environment variables.
