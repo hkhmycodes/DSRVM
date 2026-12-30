@@ -1,24 +1,41 @@
 #!/usr/bin/env bash
-# Build pinned Tulkun with the documented DSRVM null-CIB compatibility patch.
-# The upstream source file is restored after packaging; only the generated JAR
-# contains the patched class.
+# Build pinned Tulkun with the documented DSRVM compatibility patch set.
+# Patched Java sources are restored after packaging; only the generated JAR
+# contains the compatibility fixes.
 set -euo pipefail
 
 HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 VENDOR="$HERE/vendor/tulkun"
-PATCH="$HERE/external_baselines/patches/tulkun-null-cib-guard.patch"
-SOURCE="$VENDOR/src/main/java/org/sngroup/verifier/Node.java"
-MARKER="$VENDOR/target/dsrvm-tulkun-null-cib-guard-v1.txt"
+PATCH_ID="tulkun-compatibility-v2"
+PATCH="$HERE/external_baselines/patches/${PATCH_ID}.patch"
+MARKER="$VENDOR/target/dsrvm-${PATCH_ID}.txt"
 EXPECTED_REVISION="e6be5ef0c10c9b3698edd3d1cddd34d8c2fbc326"
+
+SOURCE_PATHS=(
+  "src/main/java/org/sngroup/verifier/Node.java"
+  "src/main/java/org/sngroup/verifier/Device.java"
+  "src/main/java/org/sngroup/verifier/Trie.java"
+)
+SOURCES=(
+  "$VENDOR/src/main/java/org/sngroup/verifier/Node.java"
+  "$VENDOR/src/main/java/org/sngroup/verifier/Device.java"
+  "$VENDOR/src/main/java/org/sngroup/verifier/Trie.java"
+)
 
 [[ -d "$VENDOR/.git" ]] || {
   echo "Missing pinned Tulkun checkout. Run: bash setup_external_baselines.sh" >&2
   exit 1
 }
-[[ -f "$PATCH" && -f "$SOURCE" ]] || {
-  echo "Missing Tulkun patch or source: $PATCH / $SOURCE" >&2
+[[ -f "$PATCH" ]] || {
+  echo "Missing Tulkun compatibility patch: $PATCH" >&2
   exit 1
 }
+for source in "${SOURCES[@]}"; do
+  [[ -f "$source" ]] || {
+    echo "Missing Tulkun source: $source" >&2
+    exit 1
+  }
+done
 command -v mvn >/dev/null 2>&1 || {
   echo "Maven is required to build Tulkun." >&2
   exit 1
@@ -44,14 +61,20 @@ java -version
 echo "=== Maven ==="
 mvn -version
 
-rm -f "$MARKER" "$VENDOR/Tulkun.jar" "$VENDOR/target/Tulkun.jar"
-source_backup="$(mktemp)"
-cp "$SOURCE" "$source_backup"
-restore_source() {
-  cp "$source_backup" "$SOURCE"
-  rm -f "$source_backup"
+rm -f "$MARKER" "$VENDOR/target/dsrvm-tulkun-null-cib-guard-v1.txt"
+rm -f "$VENDOR/Tulkun.jar" "$VENDOR/target/Tulkun.jar"
+
+backup_dir="$(mktemp -d)"
+for source in "${SOURCES[@]}"; do
+  cp "$source" "$backup_dir/$(basename "$source")"
+done
+restore_sources() {
+  for source in "${SOURCES[@]}"; do
+    cp "$backup_dir/$(basename "$source")" "$source"
+  done
+  rm -rf "$backup_dir"
 }
-trap restore_source EXIT
+trap restore_sources EXIT
 
 cd "$VENDOR"
 git apply --check "$PATCH"
@@ -59,10 +82,10 @@ git apply "$PATCH"
 mvn -B -DskipTests clean package
 
 patch_sha256="$(sha256sum "$PATCH" | awk '{print $1}')"
-printf 'upstream_revision=%s\npatch_id=tulkun-null-cib-guard-v1\npatch_sha256=%s\n' \
-  "$EXPECTED_REVISION" "$patch_sha256" > "$MARKER"
+printf 'upstream_revision=%s\npatch_id=%s\npatch_sha256=%s\n' \
+  "$EXPECTED_REVISION" "$PATCH_ID" "$patch_sha256" > "$MARKER"
 
-restore_source
+restore_sources
 trap - EXIT
 
 actual_after="$(git -C "$VENDOR" rev-parse HEAD)"
@@ -70,12 +93,13 @@ actual_after="$(git -C "$VENDOR" rev-parse HEAD)"
   echo "Tulkun checkout changed unexpectedly after build." >&2
   exit 1
 }
-if ! git -C "$VENDOR" diff --quiet -- src/main/java/org/sngroup/verifier/Node.java; then
+if ! git -C "$VENDOR" diff --quiet -- "${SOURCE_PATHS[@]}"; then
   echo "Tulkun source was not restored to its pinned state." >&2
   exit 1
 fi
 
 echo "Tulkun compatibility JAR built."
 echo "Upstream revision: $actual_after"
+echo "Patch ID: $PATCH_ID"
 echo "Patch SHA-256: $patch_sha256"
 echo "Patch marker: $MARKER"
