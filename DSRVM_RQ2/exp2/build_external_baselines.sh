@@ -51,7 +51,9 @@ echo "Building APKeep (upstream documents JDK 11 / Maven 3.9.x)..."
   if grep -q '<artifactId>JDD</artifactId>' pom.xml; then
     sed -i 's|<artifactId>JDD</artifactId>|<artifactId>jdd</artifactId>|' pom.xml
   fi
-  mvn -B -DskipTests package
+  # The pinned upstream POM does not set a compiler level; Maven Compiler Plugin 3.1
+  # defaults to Java 5, which JDK 11 rejects. Target Java 8 bytecode explicitly.
+  mvn -B -DskipTests -Dmaven.compiler.source=8 -Dmaven.compiler.target=8 package
   restore_pom
   trap - EXIT
 )
