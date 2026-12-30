@@ -4,76 +4,91 @@
 from __future__ import annotations
 
 import copy
-import json
 import ipaddress
+import json
 from pathlib import Path
+import subprocess
 from typing import Any
 
 
-def sequentialize_workload(workload: dict[str, Any]) -> dict[str, Any]:
-    """Expand atomic batches to one primitive rule operation per snapshot.
+def per_rule_workload(workload: dict[str, Any]) -> dict[str, Any]:
+    """Split every source batch to one rule-level update; keep replace atomic."""
+    result = copy.deepcopy(workload)
+    events = []
+    ordinal = 0
+    for source_batch in workload["event_batches"]:
+        for update in source_batch["updates"]:
+            ordinal += 1
+            events.append({
+                "id": f"{source_batch['id']}-{ordinal:05d}",
+                "kind": f"rule-level-{source_batch.get('kind', 'update')}",
+                "source_batch_id": source_batch["id"],
+                "updates": [copy.deepcopy(update)],
+            })
+    result["event_batches"] = events
+    result["updates"] = [
+        copy.deepcopy(update)
+        for batch in events for update in batch["updates"]
+    ]
+    result.setdefault("metadata", {})
+    result["metadata"]["update_protocol"] = "sequential-one-rule"
+    result["metadata"]["sequential_event_count"] = len(events)
+    result["metadata"]["replacement_policy"] = "one atomic native modify per replaced rule"
+    return result
 
-    A DSRVM replace is represented as remove(old rule), then add(new rule).
-    This gives APKeep and Tulkun the same visible sequence of rule operations.
-    """
+
+def apkeep_workload(workload: dict[str, Any]) -> dict[str, Any]:
+    """Expand replacements to separate withdrawals and installs for APKeep."""
     result = copy.deepcopy(workload)
     active = {int(rule["id"]): copy.deepcopy(rule) for rule in result["rules"]}
-    sequential_batches = []
+    events = []
     ordinal = 0
-
-    def append_event(source_batch: dict[str, Any], update: dict[str, Any], suffix: str) -> None:
-        nonlocal ordinal
-        ordinal += 1
-        sequential_batches.append({
-            "id": f"{source_batch['id']}-{ordinal:05d}-{suffix}",
-            "kind": f"sequential-{source_batch.get('kind', 'update')}",
-            "source_batch_id": source_batch["id"],
-            "updates": [update],
-        })
 
     for source_batch in workload["event_batches"]:
         for update in source_batch["updates"]:
-            operation = update["op"]
-            if operation == "replace":
-                new_rule = copy.deepcopy(update["rule"])
-                rule_id = int(new_rule["id"])
-                old_rule = active.pop(rule_id, None)
-                if old_rule is None:
-                    raise ValueError(f"cannot sequentialize replace of unknown rule id {rule_id}")
-                append_event(
-                    source_batch, {"op": "remove", "id": rule_id}, "withdraw"
+            op = update["op"]
+            if op == "replace":
+                replacement = copy.deepcopy(update["rule"])
+                rule_id = int(replacement["id"])
+                if active.pop(rule_id, None) is None:
+                    raise ValueError(f"cannot APKeep-expand unknown rule id {rule_id}")
+                primitives = (
+                    ("withdraw", {"op": "remove", "id": rule_id}),
+                    ("install", {"op": "add", "rule": replacement}),
                 )
-                append_event(
-                    source_batch, {"op": "add", "rule": new_rule}, "install"
-                )
-                active[rule_id] = new_rule
-            elif operation == "add":
+            elif op == "add":
                 rule = copy.deepcopy(update["rule"])
                 rule_id = int(rule["id"])
                 if rule_id in active:
-                    raise ValueError(f"cannot sequentialize duplicate add of rule id {rule_id}")
-                append_event(source_batch, {"op": "add", "rule": rule}, "install")
+                    raise ValueError(f"cannot APKeep-expand duplicate add of rule {rule_id}")
                 active[rule_id] = rule
-            elif operation == "remove":
+                primitives = (("install", {"op": "add", "rule": rule}),)
+            elif op == "remove":
                 rule_id = int(update["id"])
-                if rule_id not in active:
-                    raise ValueError(f"cannot sequentialize removal of unknown rule id {rule_id}")
-                append_event(source_batch, {"op": "remove", "id": rule_id}, "withdraw")
-                del active[rule_id]
+                if active.pop(rule_id, None) is None:
+                    raise ValueError(f"cannot APKeep-expand unknown rule id {rule_id}")
+                primitives = (("withdraw", {"op": "remove", "id": rule_id}),)
             else:
-                raise ValueError(f"unsupported update operation: {operation}")
+                raise ValueError(f"unsupported update operation {op}")
 
-    result["event_batches"] = sequential_batches
+            for suffix, primitive in primitives:
+                ordinal += 1
+                events.append({
+                    "id": f"{source_batch['id']}-{ordinal:05d}-{suffix}",
+                    "kind": f"apkeep-primitive-{source_batch.get('kind', 'update')}",
+                    "source_batch_id": source_batch["id"],
+                    "updates": [primitive],
+                })
+
+    result["event_batches"] = events
     result["updates"] = [
         copy.deepcopy(update)
-        for batch in sequential_batches
-        for update in batch["updates"]
+        for batch in events for update in batch["updates"]
     ]
     result.setdefault("metadata", {})
-    result["metadata"]["update_protocol"] = "sequential-single-rule"
-    result["metadata"]["sequentialized_from_atomic_batches"] = True
-    result["metadata"]["replacement_policy"] = "replace = remove(old) followed by add(new)"
-    result["metadata"]["sequential_event_count"] = len(sequential_batches)
+    result["metadata"]["update_protocol"] = "sequential-apkeep-primitive"
+    result["metadata"]["sequential_event_count"] = len(events)
+    result["metadata"]["replacement_policy"] = "replace = separately verified remove then add"
     return result
 
 
@@ -82,7 +97,7 @@ def _write_lines(path: Path, lines) -> None:
 
 
 def export_apkeep(workload: dict[str, Any], directory: Path, name: str) -> int:
-    """Write APKeep's native topology, initial FIB, and one file per event."""
+    """Write APKeep native topology, initial FIB, and one file per primitive."""
     from benchmark import prepare
 
     names, ports, links, initial, updates = prepare(workload)
@@ -102,13 +117,6 @@ def export_apkeep(workload: dict[str, Any], directory: Path, name: str) -> int:
                 f"{prefix.prefixlen} {out} {prefix.prefixlen}")
 
     active = initial.copy()
-
-    def check_prefixes():
-        keys = {(device, prefix) for device, prefix, _ in active.values()}
-        if len(keys) != len(active):
-            raise ValueError("APKeep export requires one active rule per device and prefix")
-
-    check_prefixes()
     event_files = []
     for operation, rule_id, replacement in updates:
         lines = []
@@ -118,14 +126,12 @@ def export_apkeep(workload: dict[str, Any], directory: Path, name: str) -> int:
             lines.append(format_rule("-", active.pop(rule_id)))
         if operation != "remove":
             if replacement is None:
-                raise ValueError(f"APKeep add/replace has no replacement for rule {rule_id}")
+                raise ValueError(f"APKeep update has no replacement for rule {rule_id}")
             lines.append(format_rule("+", replacement))
             active[rule_id] = replacement
-        check_prefixes()
         if len(lines) != 1:
             raise ValueError(
-                "APKeep sequential protocol requires exactly one primitive change per event; "
-                "use sequentialize_workload() before exporting"
+                "APKeep needs one primitive change per event; apply apkeep_workload() first"
             )
         event_files.append(lines)
 
@@ -165,7 +171,7 @@ def _out_port(rule: dict[str, Any]) -> str:
 
 
 def export_tulkun(workload: dict[str, Any], config_dir: Path) -> tuple[int, int]:
-    """Create Tulkun's native config tree for endpoint-pair reachability."""
+    """Create Tulkun's endpoint-pair config and native one-rule update trace."""
     devices = list(workload["devices"])
     edges = list(workload["destination_edges"])
     rules = list(workload["rules"])
@@ -173,23 +179,15 @@ def export_tulkun(workload: dict[str, Any], config_dir: Path) -> tuple[int, int]
     (config_dir / "rule").mkdir()
     (config_dir / "rule_incremental").mkdir()
 
-    # Tulkun topology entries are undirected device/port pairs. The RQ2
-    # workload names each physical port by its peer device.
-    undirected = set()
-    for link in workload["links"]:
-        a, b = link["src"], link["dst"]
-        if a == b:
-            continue
-        key = tuple(sorted((a, b)))
-        undirected.add(key)
-    _write_lines(
-        config_dir / "topology",
-        (f"{a} {b} {b} {a}" for a, b in sorted(undirected))
-    )
+    undirected = {
+        tuple(sorted((link["src"], link["dst"])))
+        for link in workload["links"]
+        if link["src"] != link["dst"]
+    }
+    _write_lines(config_dir / "topology", (
+        f"{a} {b} {b} {a}" for a, b in sorted(undirected)
+    ))
 
-    # A packet-space label is the destination edge switch; it maps to that
-    # edge's represented host subnet. The generated DPVNet queries use the
-    # same labels for all ordered endpoint pairs.
     packet_spaces = []
     for index, edge in enumerate(edges):
         second, third = divmod(index, 256)
@@ -203,7 +201,6 @@ def export_tulkun(workload: dict[str, Any], config_dir: Path) -> tuple[int, int]
         rules_by_device[rule["device"]].append(
             f"fw {ip} {prefix} {_out_port(rule)}"
         )
-
     for device in devices:
         content = ["fw 0 0 drop"]
         content.extend(sorted(rules_by_device[device]))
@@ -213,38 +210,51 @@ def export_tulkun(workload: dict[str, Any], config_dir: Path) -> tuple[int, int]
     active = {int(rule["id"]): copy.deepcopy(rule) for rule in rules}
     sequence = []
     for batch in workload["event_batches"]:
-        for update in batch["updates"]:
-            operation = update["op"]
-            if operation == "add":
-                rule = copy.deepcopy(update["rule"])
-                rule_id = int(rule["id"])
-                if rule_id in active:
-                    raise ValueError(f"Tulkun sequence adds active rule id {rule_id}")
-                ip, prefix = _ip_prefix(rule)
-                sequence.append(
-                    f"{rule['device']} insert {ip} {prefix} {_out_port(rule)}"
-                )
-                active[rule_id] = rule
-            elif operation == "remove":
-                rule_id = int(update["id"])
-                old = active.pop(rule_id, None)
-                if old is None:
-                    raise ValueError(f"Tulkun sequence removes unknown rule id {rule_id}")
-                ip, prefix = _ip_prefix(old)
-                sequence.append(
-                    f"{old['device']} delete {ip} {prefix} {_out_port(old)}"
-                )
-            else:
-                raise ValueError(
-                    "Tulkun sequential exporter requires a workload with replacements "
-                    "expanded to remove/add operations"
-                )
+        if len(batch["updates"]) != 1:
+            raise ValueError("Tulkun exporter expects one rule operation per event batch")
+        update = batch["updates"][0]
+        operation = update["op"]
+        if operation == "add":
+            rule = copy.deepcopy(update["rule"])
+            rule_id = int(rule["id"])
+            if rule_id in active:
+                raise ValueError(f"Tulkun sequence adds active rule id {rule_id}")
+            ip, prefix = _ip_prefix(rule)
+            sequence.append(
+                f"{rule['device']} insert {ip} {prefix} {_out_port(rule)}"
+            )
+            active[rule_id] = rule
+        elif operation == "remove":
+            rule_id = int(update["id"])
+            old = active.pop(rule_id, None)
+            if old is None:
+                raise ValueError(f"Tulkun sequence removes unknown rule id {rule_id}")
+            ip, prefix = _ip_prefix(old)
+            sequence.append(
+                f"{old['device']} delete {ip} {prefix} {_out_port(old)}"
+            )
+        elif operation == "replace":
+            new = copy.deepcopy(update["rule"])
+            rule_id = int(new["id"])
+            old = active.get(rule_id)
+            if old is None:
+                raise ValueError(f"Tulkun sequence modifies unknown rule id {rule_id}")
+            if old["device"] != new["device"] or old["prefix"] != new["prefix"]:
+                raise ValueError("Tulkun modify only supports changing a rule action")
+            ip, prefix = _ip_prefix(old)
+            sequence.append(
+                f"{old['device']} modify {ip} {prefix} {_out_port(old)} {_out_port(new)}"
+            )
+            active[rule_id] = new
+        else:
+            raise ValueError(f"unsupported Tulkun operation: {operation}")
+
     _write_lines(config_dir / "rule_incremental" / "incremental_sequence", sequence)
     return len(sequence), len(edges) * (len(edges) - 1)
 
 
 def export_flash(workload: dict[str, Any], output_file: Path) -> int:
-    """Write a simple whitespace protocol consumed by FlashLoopAdapter.java."""
+    """Write the workload protocol consumed by FlashLoopAdapter.java."""
     lines = []
     devices = list(workload["devices"])
     if any(any(ch.isspace() for ch in item) for item in devices):
@@ -257,7 +267,7 @@ def export_flash(workload: dict[str, Any], output_file: Path) -> int:
         if link["src"] != link["dst"]
     })
     for a, b in undirected:
-        lines.append(f"LINK {a} {b} {b} {a}")
+        lines.append(f"LINK {a} {a}>{b} {b} {b}>{a}")
 
     for rule in workload["rules"]:
         ip, prefix = _ip_prefix(rule)
@@ -306,7 +316,7 @@ def generate_tulkun_dpvnet(
         "--output", str(config_dir / "DPVNet.puml"),
         "--endpoints-json", json.dumps(endpoints),
     ]
-    completed = __import__("subprocess").run(
+    completed = subprocess.run(
         command, cwd=tulkun_root, text=True, capture_output=True
     )
     if completed.returncode != 0:
@@ -314,11 +324,18 @@ def generate_tulkun_dpvnet(
             "Tulkun DPVNet generation failed:\n"
             + completed.stdout + completed.stderr
         )
-    return int(completed.stdout.strip().splitlines()[-1])
+    try:
+        return int(completed.stdout.strip().splitlines()[-1])
+    except (IndexError, ValueError) as exc:
+        raise RuntimeError(
+            "Tulkun planner did not emit a query count:\n"
+            + completed.stdout + completed.stderr
+        ) from exc
 
 
 __all__ = [
-    "sequentialize_workload",
+    "per_rule_workload",
+    "apkeep_workload",
     "export_apkeep",
     "export_tulkun",
     "export_flash",
