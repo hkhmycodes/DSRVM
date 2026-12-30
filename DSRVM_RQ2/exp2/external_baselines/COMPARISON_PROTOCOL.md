@@ -17,6 +17,9 @@ and the setup/build scripts in exp2:
 The comparison runner expects:
 
 - DSRVM's Python environment with the packages used by exp2.
+- Vendor checkouts at the exact pinned revisions in external_baselines/README.md.
+  The runner checks each selected checkout's HEAD before starting and refuses
+  to benchmark a different upstream revision.
 - APKeep built at vendor/apkeep/target/apkeep-1.0.0.jar (JDK 11).
 - Flash built at vendor/flash/flash.jar (JDK 17).
 - Tulkun's executable JAR and its Python planner environment (JDK 8 and
