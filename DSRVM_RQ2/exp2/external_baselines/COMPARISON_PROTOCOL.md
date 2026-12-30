@@ -135,6 +135,16 @@ replace command. The adapter therefore expands each DSRVM replacement into a
 withdrawal and an installation, each submitted and checked separately. DSRVM
 is run on that same primitive event stream for the timing reference.
 
+The crafted loop insertion is ordered to avoid transient same-link U-turns.
+APKeep's checker excludes forwarding back out of the ingress port, whereas
+the current DSRVM forwarding abstraction does not represent the ingress port
+in its state. Such intermediate states would therefore be classified
+differently despite not being part of the intended multi-switch cycle. The
+workload first redirects edge-0-1, then agg-0-0, and finally installs
+edge-0-0's rule to close the four-switch cycle. Loop removal performs the
+inverse-safe sequence: remove that final rule first, then restore the two
+original next hops.
+
 APKeep's public evaluator exposes loop witnesses discovered during the current
 update's affected-region checks. It does not expose a resettable complete
 full-network current-loop snapshot verdict. Consequently the runner reports
