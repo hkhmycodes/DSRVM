@@ -185,7 +185,7 @@ class CumulativeVerificationTest(unittest.TestCase):
         moved = old.replace_class_targets({0: (1, 4)})
         self.assertEqual(
             dict(moved.items()),
-            {1: 1 << 4, 4: (1 << 0) | (1 << 2) | (1 << 12), 9: 0b0101},
+            {1: 0b0010, 4: 0b1101, 9: 0b0101},
         )
         self.assertIs(old.replace_class_targets({0: (1, 1)}), old)
 
