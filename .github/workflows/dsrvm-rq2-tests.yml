@@ -4,6 +4,7 @@ on:
   push:
     branches:
       - feat/bit-sliced-fec-rq2
+      - perf/rq2-fec-cached-successors
   pull_request:
     branches:
       - main
