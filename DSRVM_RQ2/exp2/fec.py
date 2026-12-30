@@ -395,12 +395,72 @@ class BitSlicedFECModel:
                 dispatch(target, bits)
         return looping, reached
 
+    def _recompute_loop_class(self, class_index, affected_mask, cache):
+        """Reclassify loop status for affected sources in O(|affected|).
+
+        A forwarding graph in one packet class is functional: every device has
+        exactly one successor.  A single iterative color walk therefore
+        classifies all affected sources, instead of running a fresh graph walk
+        from every source.  If a path exits the affected set, its suffix is
+        unchanged and the old cached loop bit is a valid terminal result.
+        """
+        if not affected_mask:
+            return
+        bit = 1 << class_index
+        affected = list(_bits(affected_mask))
+        in_scope = bytearray(len(self.names))
+        successors = [self.sink] * len(self.names)
+        for source in affected:
+            in_scope[source] = 1
+            for target, class_bits in self.successor_masks[source].items():
+                if class_bits & bit:
+                    successors[source] = target
+                    break
+            else:
+                raise AssertionError(
+                    f"missing successor for {self.names[source]} in class {class_index}"
+                )
+
+        # 0=unseen, 1=on current path, 2=known acyclic, 3=known looping.
+        state = bytearray(len(self.names))
+        for start in affected:
+            if state[start]:
+                continue
+            path = []
+            node = start
+            while True:
+                if node == self.sink:
+                    looping = False
+                    break
+                if not in_scope[node]:
+                    # Safe-Set closure guarantees that a path leaving this set
+                    # cannot subsequently enter a changed node.
+                    looping = bool(cache[node] & bit)
+                    break
+                node_state = state[node]
+                if node_state == 2:
+                    looping = False
+                    break
+                if node_state == 3 or node_state == 1:
+                    looping = True
+                    break
+                state[node] = 1
+                path.append(node)
+                node = successors[node]
+
+            for source in reversed(path):
+                state[source] = 3 if looping else 2
+                if looping:
+                    cache[source] |= bit
+                else:
+                    cache[source] &= ~bit
+
     def _build_loop_cache(self):
         full = (1 << self.classes_count) - 1
-        self.loop_cache = [
-            self._walk_source(source, full, "loop")[0]
-            for source in range(len(self.names))
-        ]
+        self.loop_cache = [0] * len(self.names)
+        for class_index in range(self.classes_count):
+            self._recompute_loop_class(class_index, (1 << len(self.names)) - 1,
+                                       self.loop_cache)
 
     def _build_reach_cache(self):
         full = (1 << self.classes_count) - 1
@@ -411,12 +471,18 @@ class BitSlicedFECModel:
 
     def _update_caches(self, safe_masks):
         if self.loop_cache is not None:
-            for source, affected in enumerate(safe_masks):
-                if affected:
-                    new_loop = self._walk_source(source, affected, "loop")[0]
-                    self.loop_cache[source] = (
-                        (self.loop_cache[source] & ~affected) | new_loop
-                    )
+            affected_classes = 0
+            for mask in safe_masks:
+                affected_classes |= mask
+            for class_index in _bits(affected_classes):
+                affected_sources = 0
+                bit = 1 << class_index
+                for source, mask in enumerate(safe_masks):
+                    if mask & bit:
+                        affected_sources |= 1 << source
+                self._recompute_loop_class(
+                    class_index, affected_sources, self.loop_cache
+                )
         if self.reach_cache is not None:
             for source in sorted(self.endpoint_ids):
                 affected = safe_masks[source]
