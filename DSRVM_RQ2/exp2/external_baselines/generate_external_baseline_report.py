@@ -137,7 +137,11 @@ def grouped_bar_svg(path: Path, title: str, subtitle: str, categories: list[str]
             yy = ycoord(float(value))
             parts.append(f'<rect x="{x:.1f}" y="{yy:.1f}" width="{bar_w*0.86:.1f}" height="{max(1,bottom-yy):.1f}" fill="{colors[si%len(colors)]}"/>')
             parts.append(f'<text x="{x+bar_w*0.43:.1f}" y="{max(top-2,yy-8):.1f}" text-anchor="middle" font-family="Arial" font-size="12">{value:.3g}</text>')
-        parts.append(f'<text x="{gx+group_w/2:.1f}" y="{bottom+28}" text-anchor="middle" font-family="Arial" font-size="14">{html.escape(category)}</text>')
+        if len(categories) > 10:
+            lx, ly = gx + group_w / 2, bottom + 32
+            parts.append(f'<text x="{lx:.1f}" y="{ly}" transform="rotate(-42 {lx:.1f} {ly})" text-anchor="end" font-family="Arial" font-size="11">{html.escape(category)}</text>')
+        else:
+            parts.append(f'<text x="{gx+group_w/2:.1f}" y="{bottom+28}" text-anchor="middle" font-family="Arial" font-size="14">{html.escape(category)}</text>')
     legend_y = height - 50
     legend_w = min(plot_w, len(series) * 220)
     legend_x = left + max(0, (plot_w - legend_w) / 2)
@@ -209,11 +213,28 @@ def load_configuration(path: Path, k: int, seed: int) -> dict[str, Any]:
     protocol = data.get("protocol", {})
     if (protocol.get("warmups"), protocol.get("repeats")) != (1, 5):
         raise ValueError(f"{path}: expected 1 warm-up and 5 measured repetitions")
-    if data.get("baselines", {}).get("flash", {}).get("status") != "completed":
+    flash = data.get("baselines", {}).get("flash", {})
+    if flash.get("status") != "completed":
         raise ValueError(f"{path}: Flash did not complete")
     apkeep = data.get("baselines", {}).get("apkeep", {})
     if apkeep.get("status") != "completed" or apkeep.get("event_count") != 42:
         raise ValueError(f"{path}: APKeep did not complete all 42 primitive events")
+    if len(flash.get("raw_repetitions", [])) != 5 or len(apkeep.get("raw_repetitions", [])) != 5:
+        raise ValueError(f"{path}: expected five measured repetitions for each external baseline")
+    for block_name, block, expected_snapshots in (
+        ("atomic-loop", data.get("dsrvm", {}).get("atomic-loop", {}), 7),
+        ("apkeep-primitive-loop", data.get("dsrvm", {}).get("apkeep-primitive-loop", {}), 43),
+    ):
+        for engine in ("incremental-safe-set", "incremental-fec"):
+            row = engine_row(block, engine)
+            if len(row.get("runs", [])) != 5 or any(len(run) != expected_snapshots for run in row["runs"]):
+                raise ValueError(f"{path}: incomplete DSRVM repetitions/snapshots for {block_name}/{engine}")
+    if any(len(rep.get("snapshots", [])) != 7 for rep in flash.get("raw_repetitions", [])):
+        raise ValueError(f"{path}: Flash must contain seven snapshots in every repetition")
+    for rep in apkeep.get("raw_repetitions", []):
+        parsed = rep.get("parsed", {})
+        if any(len(parsed.get(key, [])) != 43 for key in ("average_update_us", "property_ms", "loop_witness_count")):
+            raise ValueError(f"{path}: incomplete APKeep event metrics")
     if data.get("validation", {}).get("apkeep", {}).get("status") != "scope-limited":
         raise ValueError(f"{path}: review changed APKeep validation scope")
     for engine in ("incremental-safe-set", "incremental-fec"):
@@ -483,14 +504,16 @@ def main() -> int:
                                  ("Fallback",[r["fec_fallback_bytes"] for r in summary_rows]),
                                  ("Successor index",[r["fec_successor_index_bytes"] for r in summary_rows])],
                     "Bytes")
-    event_categories = [f"k={r['k']} {r['event']}" for r in event_rows]
+    event_keys = sorted({(row["k"], row["event"]) for row in event_rows})
+    event_categories = [f"k{k}: {event}" for k, event in event_keys]
+    event_lookup = {(row["k"], row["event"], row["engine"]): row["median_ms"] for row in event_rows}
     grouped_bar_svg(out_dir / "event_latency.svg", "Per-event atomic latency",
                     "Event medians by topology; event types are not collapsed into one mean.",
                     event_categories,
-                    [("DSRVM Safe-set",[r["median_ms"] if r["engine"]=="safe" else None for r in event_rows]),
-                     ("DSRVM FEC",[r["median_ms"] if r["engine"]=="fec" else None for r in event_rows]),
-                     ("Flash native",[r["median_ms"] if r["engine"]=="flash" else None for r in event_rows])],
-                    "Median milliseconds", width=1500, height=760)
+                    [("DSRVM Safe-set",[event_lookup.get((k,event,"safe")) for k,event in event_keys]),
+                     ("DSRVM FEC",[event_lookup.get((k,event,"fec")) for k,event in event_keys]),
+                     ("Flash native",[event_lookup.get((k,event,"flash")) for k,event in event_keys])],
+                    "Median milliseconds", width=1800, height=820)
     methodology_svg(out_dir / "measurement_methodology.svg")
 
     summary = {
