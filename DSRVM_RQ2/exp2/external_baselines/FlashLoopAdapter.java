@@ -11,7 +11,9 @@ import java.util.Set;
 
 import org.snlab.flash.ModelManager.ConflictFreeChanges;
 import org.snlab.flash.ModelManager.InverseModel;
+import org.snlab.flash.CE2D.EarlyDetector;
 import org.snlab.flash.CE2D.PropertyChecker;
+import org.snlab.flash.CE2D.Setting;
 import org.snlab.network.Device;
 import org.snlab.network.Network;
 import org.snlab.network.Port;
@@ -169,6 +171,9 @@ public final class FlashLoopAdapter {
         model.update(initialChanges);
         long built = System.nanoTime();
         long buildMs = built - buildStart;
+        Map<Integer, RuleSpec> activeSpecs = new HashMap<>(initial);
+        EarlyDetector earlyDetector = new EarlyDetector();
+        earlyDetector.useSingleThread = true;
 
         PropertyChecker initialChecker = new PropertyChecker();
         initialChecker.checkLoop(network, model.getPortToPredicate(), null);
@@ -178,13 +183,15 @@ public final class FlashLoopAdapter {
                 "BUILD build_ms=%.6f verify_ms=%.6f%n",
                 buildMs / 1e6, (initialChecked - built) / 1e6);
         System.out.printf(
-                "SNAP index=0 event=initial maintenance_ms=0.000000 verify_ms=%.6f loop=%d%n",
+                "SNAP index=0 event=initial maintenance_ms=0.000000 early_detect_ms=0.000000 "
+                + "early_found=0 full_verify_ms=%.6f loop=%d%n",
                 (initialChecked - built) / 1e6, initialChecker.hasLoop ? 1 : 0);
 
         int snapshot = 0;
         for (Batch batch : batches) {
             List<Rule> insertions = new ArrayList<>();
             List<Rule> deletions = new ArrayList<>();
+            Set<Device> newClosed = new HashSet<>();
             for (String[] t : batch.operations) {
                 switch (t[0]) {
                     case "ADD": {
@@ -195,23 +202,35 @@ public final class FlashLoopAdapter {
                         Rule r = makeRule(network, devices, spec);
                         insertions.add(r);
                         active.put(spec.id, r);
+                        activeSpecs.put(spec.id, spec);
+                        newClosed.add(devices.get(spec.device));
                         break;
                     }
                     case "REMOVE": {
                         int id = Integer.parseInt(t[1]);
                         Rule old = active.remove(id);
-                        if (old == null) throw new IllegalArgumentException("REMOVE of missing rule " + id);
+                        RuleSpec oldSpec = activeSpecs.remove(id);
+                        if (old == null || oldSpec == null) {
+                            throw new IllegalArgumentException("REMOVE of missing rule " + id);
+                        }
                         deletions.add(old);
+                        newClosed.add(devices.get(oldSpec.device));
                         break;
                     }
                     case "REPLACE": {
                         RuleSpec spec = parseRule(t, 1);
                         Rule old = active.get(spec.id);
-                        if (old == null) throw new IllegalArgumentException("REPLACE of missing rule " + spec.id);
+                        RuleSpec oldSpec = activeSpecs.get(spec.id);
+                        if (old == null || oldSpec == null) {
+                            throw new IllegalArgumentException("REPLACE of missing rule " + spec.id);
+                        }
                         deletions.add(old);
                         Rule replacement = makeRule(network, devices, spec);
                         insertions.add(replacement);
                         active.put(spec.id, replacement);
+                        activeSpecs.put(spec.id, spec);
+                        newClosed.add(devices.get(oldSpec.device));
+                        newClosed.add(devices.get(spec.device));
                         break;
                     }
                     default:
@@ -224,18 +243,28 @@ public final class FlashLoopAdapter {
             model.update(changes);
             long maintained = System.nanoTime();
 
-            // A new checker is used for every snapshot because hasLoop is a
-            // sticky flag within one PropertyChecker instance.
+            // This is Flash's native CE2D early detector. The set of newly
+            // closed devices is the set touched by this complete RQ2 batch.
+            long earlyStart = System.nanoTime();
+            earlyDetector.detectLoop(
+                    new Setting(0, 0, earlyStart), network, newClosed,
+                    model.getPortToPredicate(), null);
+            long earlyChecked = System.nanoTime();
+
+            // A fresh full checker is retained as a snapshot oracle only.
             PropertyChecker checker = new PropertyChecker();
             checker.checkLoop(network, model.getPortToPredicate(), null);
-            long checked = System.nanoTime();
+            long fullChecked = System.nanoTime();
 
             snapshot++;
             System.out.printf(
-                    "SNAP index=%d event=%s maintenance_ms=%.6f verify_ms=%.6f loop=%d%n",
+                    "SNAP index=%d event=%s maintenance_ms=%.6f early_detect_ms=%.6f "
+                    + "early_found=%d full_verify_ms=%.6f loop=%d%n",
                     snapshot, batch.id,
                     (maintained - maintenanceStart) / 1e6,
-                    (checked - maintained) / 1e6,
+                    (earlyChecked - earlyStart) / 1e6,
+                    earlyDetector.hasLoop() ? 1 : 0,
+                    (fullChecked - earlyChecked) / 1e6,
                     checker.hasLoop ? 1 : 0);
         }
     }
