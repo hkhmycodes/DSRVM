@@ -66,7 +66,7 @@ def _markdown(result):
         "- `rebuild` reconstructs the interval relation for every post-batch snapshot.",
         "- `incremental-interval` updates only changed device/prefix ranges but re-verifies all sources in affected packet classes.",
         "- `incremental-safe-set` additionally restricts recomputation to reverse-reachable sources in the old and new graphs.",
-        "- `incremental-fec` stores per-device action-equivalence groups as adaptive packet-class masks, verifies the labelled graph with bit-sliced propagation, and incrementally refreshes old/new reverse-reachable source/class pairs. This initial FEC engine is serial; its FEC-structure byte estimate is shallow and excludes successor indexes and verification caches, so sampled process-tree RSS is authoritative.",
+        "- `incremental-fec` stores per-device action-equivalence groups as adaptive packet-class masks and maintains a cached successor-to-class index for bit-sliced traversal and old/new reverse-reachable source/class updates. The engine is serial. Its FEC-structure byte estimate is shallow and includes action representations plus the successor index, but excludes verification caches; sampled process-tree RSS is authoritative.",
         "- Worker counts above one use persistent process workers. Pool startup is reported separately; it is not included in update-to-verdict latency.",
         "- An atomic batch is applied completely before the next verdict is published. Single-rule and multi-device update costs are distinguished in the raw JSON.",
         "- Reachability is measured between edge-switch endpoints (representing attached host subnets), not arbitrary intermediate switches.",
