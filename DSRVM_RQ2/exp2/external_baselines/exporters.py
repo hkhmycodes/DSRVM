@@ -245,7 +245,105 @@ def _ip_prefix(rule: dict[str, Any]) -> tuple[int, int]:
 
 
 def _out_port(rule: dict[str, Any]) -> str:
-    return rule["out"] if rule.get("out") is not None else "drop"
+    out = rule.get("out")
+    if out is None:
+        raise ValueError(
+            "Tulkun's rule-file and incremental text interfaces do not encode "
+            "an explicit DROP action as a next-hop port. Represent DROP by "
+            "removing the specific rule and relying on Tulkun's implicit DROP default."
+        )
+    return out
+
+
+def per_rule_workload(workload: dict[str, Any]) -> dict[str, Any]:
+    """Build a Tulkun-compatible sequential trace from the original workload.
+
+    Native modify is avoided because the pinned Tulkun implementation does
+    not re-register replaced rules in its device lookup list. An explicit
+    blackhole (out=None) is represented by deleting the specific /24 rule:
+    Tulkun then uses its implicit DROP default. Restoring a rule from that
+    absent state is one insert. Route-to-route replacements remain delete
+    followed by insert. DSRVM is run on this identical derived event stream.
+    """
+    result = copy.deepcopy(workload)
+    active = {int(rule["id"]): copy.deepcopy(rule) for rule in result["rules"]}
+    events = []
+    ordinal = 0
+
+    def append_event(source_batch, suffix, update):
+        nonlocal ordinal
+        ordinal += 1
+        events.append({
+            "id": f"{source_batch['id']}-{ordinal:05d}-{suffix}",
+            "kind": f"tulkun-primitive-{source_batch.get('kind', 'update')}-{suffix}",
+            "source_batch_id": source_batch["id"],
+            "updates": [copy.deepcopy(update)],
+        })
+
+    for source_batch in workload["event_batches"]:
+        for update in source_batch["updates"]:
+            operation = update["op"]
+            if operation == "replace":
+                new_rule = copy.deepcopy(update["rule"])
+                rule_id = int(new_rule["id"])
+                old_rule = active.get(rule_id)
+
+                if new_rule.get("out") is None:
+                    if old_rule is None:
+                        raise ValueError(
+                            f"Tulkun blackhole transition targets inactive rule {rule_id}"
+                        )
+                    # The absence of the specific route invokes the implicit
+                    # default DROP; do not install a fake port named "drop".
+                    append_event(source_batch, "delete", {"op": "remove", "id": rule_id})
+                    active.pop(rule_id)
+
+                elif old_rule is None:
+                    # Restore a route after an explicit blackhole deletion.
+                    append_event(source_batch, "insert", {"op": "add", "rule": new_rule})
+                    active[rule_id] = new_rule
+
+                else:
+                    # A real route-to-route replacement needs two primitives.
+                    append_event(source_batch, "delete", {"op": "remove", "id": rule_id})
+                    append_event(source_batch, "insert", {"op": "add", "rule": new_rule})
+                    active[rule_id] = new_rule
+
+            elif operation == "add":
+                rule = copy.deepcopy(update["rule"])
+                rule_id = int(rule["id"])
+                if rule_id in active:
+                    raise ValueError(f"Tulkun primitive trace cannot add active rule {rule_id}")
+                if rule.get("out") is None:
+                    raise ValueError(
+                        f"Standalone DROP add for rule {rule_id} is not representable; "
+                        "use absence under the implicit DROP default"
+                    )
+                append_event(source_batch, "insert", {"op": "add", "rule": rule})
+                active[rule_id] = rule
+
+            elif operation == "remove":
+                rule_id = int(update["id"])
+                if active.pop(rule_id, None) is None:
+                    raise ValueError(f"Tulkun primitive trace cannot remove inactive rule {rule_id}")
+                append_event(source_batch, "delete", {"op": "remove", "id": rule_id})
+
+            else:
+                raise ValueError(f"unsupported update operation {operation}")
+
+    result["event_batches"] = events
+    result["updates"] = [
+        copy.deepcopy(update)
+        for batch in events for update in batch["updates"]
+    ]
+    result.setdefault("metadata", {})
+    result["metadata"]["update_protocol"] = "sequential-tulkun-delete-insert"
+    result["metadata"]["sequential_event_count"] = len(events)
+    result["metadata"]["replacement_policy"] = (
+        "route-to-route = delete then insert; route-to-DROP = delete and use implicit DROP; "
+        "DROP-to-route = insert; DSRVM uses the identical trace"
+    )
+    return result
 
 
 def export_tulkun(workload: dict[str, Any], config_dir: Path) -> tuple[int, int]:
@@ -280,8 +378,10 @@ def export_tulkun(workload: dict[str, Any], config_dir: Path) -> tuple[int, int]
             f"fw {ip} {prefix} {_out_port(rule)}"
         )
     for device in devices:
-        content = ["fw 0 0 drop"]
-        content.extend(sorted(rules_by_device[device]))
+        # Do not serialize "fw 0 0 drop": upstream parses that as ALL[drop],
+        # a fake output port. Omitting the default lets Device.readRules()
+        # synthesize ForwardAction.getNullAction() (the actual DROP action).
+        content = sorted(rules_by_device[device])
         _write_lines(config_dir / "rule" / device, content)
         _write_lines(config_dir / "rule_incremental" / device, content)
 
@@ -289,7 +389,7 @@ def export_tulkun(workload: dict[str, Any], config_dir: Path) -> tuple[int, int]
     sequence = []
     for batch in workload["event_batches"]:
         if len(batch["updates"]) != 1:
-            raise ValueError("Tulkun exporter expects one rule operation per event batch")
+            raise ValueError("Tulkun exporter expects one primitive update per event batch")
         update = batch["updates"][0]
         operation = update["op"]
         if operation == "add":
@@ -302,6 +402,7 @@ def export_tulkun(workload: dict[str, Any], config_dir: Path) -> tuple[int, int]
                 f"{rule['device']} insert {ip} {prefix} {_out_port(rule)}"
             )
             active[rule_id] = rule
+
         elif operation == "remove":
             rule_id = int(update["id"])
             old = active.pop(rule_id, None)
@@ -311,21 +412,11 @@ def export_tulkun(workload: dict[str, Any], config_dir: Path) -> tuple[int, int]
             sequence.append(
                 f"{old['device']} delete {ip} {prefix} {_out_port(old)}"
             )
-        elif operation == "replace":
-            new = copy.deepcopy(update["rule"])
-            rule_id = int(new["id"])
-            old = active.get(rule_id)
-            if old is None:
-                raise ValueError(f"Tulkun sequence modifies unknown rule id {rule_id}")
-            if old["device"] != new["device"] or old["prefix"] != new["prefix"]:
-                raise ValueError("Tulkun modify only supports changing a rule action")
-            ip, prefix = _ip_prefix(old)
-            sequence.append(
-                f"{old['device']} modify {ip} {prefix} {_out_port(old)} {_out_port(new)}"
-            )
-            active[rule_id] = new
+
         else:
-            raise ValueError(f"unsupported Tulkun operation: {operation}")
+            raise ValueError(
+                f"Tulkun sequence requires primitive add/remove operations, got {operation}"
+            )
 
     _write_lines(config_dir / "rule_incremental" / "incremental_sequence", sequence)
     return len(sequence), len(edges) * (len(edges) - 1)
