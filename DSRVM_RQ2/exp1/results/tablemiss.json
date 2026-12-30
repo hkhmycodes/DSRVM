@@ -1,0 +1,31 @@
+{
+  "clean_dsrvm": "VALID",
+  "clean_oracle": "VALID",
+  "removed_dsrvm": "INVALID_tr(trace=(((0, 0), (0, 2)), (0,), 'drop'))",
+  "removed_oracle": "INVALID_tr(trace=(((0, 0), (0, 2)), (0,), 'drop'))",
+  "sample_trace": {
+    "z0": [
+      0,
+      0
+    ],
+    "states": [
+      [
+        0,
+        0
+      ],
+      [
+        0,
+        2
+      ]
+    ],
+    "outcome": "drop"
+  },
+  "all_sources_dropped_pointwise": true,
+  "drop_traces": 4,
+  "n_sources": 4,
+  "no_table_miss_raises": {
+    "dsrvm": true,
+    "oracle": true
+  },
+  "pass": true
+}

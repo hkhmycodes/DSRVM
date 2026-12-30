@@ -1,0 +1,21 @@
+{
+  "skipped": false,
+  "ovs": [
+    "ovs-vswitchd (Open vSwitch) 2.13.8"
+  ],
+  "n_scenarios": 48,
+  "n_packets": 1516,
+  "n_mismatch": 0,
+  "packets_per_class": {
+    "blackhole": 154,
+    "loop": 176,
+    "wrong_next_hop": 208,
+    "waypoint": 234,
+    "priority_shadowing": 118,
+    "rewrite": 316,
+    "link_failure": 142,
+    "clean_control": 168
+  },
+  "mismatch_per_class": {},
+  "mismatches": []
+}

@@ -1,0 +1,38 @@
+{
+  "part": "B",
+  "seed": 2,
+  "profile": {
+    "dnf_prob": 0.25,
+    "rewrite_prob": 0.25
+  },
+  "n_scenarios": 50,
+  "n_attempts": 53,
+  "n_states": 1050,
+  "n_events": 1000,
+  "verdict_hist": {
+    "VALID": 723,
+    "INVALID": 327
+  },
+  "intent_hist": {
+    "not_next_hop": 15,
+    "loop_free": 4,
+    "blackhole_free": 9,
+    "not_port": 13,
+    "reach": 5,
+    "reach_avoid": 4
+  },
+  "event_hist": {
+    "link_down": 225,
+    "modify": 216,
+    "link_up": 119,
+    "add": 235,
+    "remove": 205
+  },
+  "n_records_with_f_mismatch": 0,
+  "disagreements": [],
+  "f_mismatches": [],
+  "locality_failures": [],
+  "invariant_failures": [],
+  "witness_failures": [],
+  "invariants_checked": true
+}

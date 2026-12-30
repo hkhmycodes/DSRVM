@@ -1,0 +1,60 @@
+{
+  "mutants": {
+    "_baseline_alarms": [],
+    "ignore_priority": [
+      "A:verdict",
+      "A:forwarding",
+      "A:witness"
+    ],
+    "flip_tiebreak": [
+      "A:verdict",
+      "A:forwarding",
+      "A:witness"
+    ],
+    "no_shadowing (overlapping effective matches)": [
+      "A:invariant",
+      "A:witness"
+    ],
+    "match_uses_first_cube_only": [
+      "A:verdict",
+      "A:forwarding",
+      "A:witness"
+    ],
+    "rewrite_not_treated_as_var": [
+      "A:verdict",
+      "A:forwarding",
+      "A:invariant",
+      "A:witness"
+    ],
+    "forwarding_ignores_link_state": [
+      "A:verdict",
+      "A:forwarding",
+      "A:invariant"
+    ],
+    "table_miss_forwards_to_device0": [
+      "A:forwarding",
+      "A:invariant",
+      "A:witness"
+    ],
+    "loop_reported_as_drop": [
+      "A:verdict",
+      "A:witness"
+    ],
+    "rewrite_bit0_ignored": [
+      "A:verdict",
+      "A:forwarding",
+      "A:invariant",
+      "A:witness"
+    ],
+    "Phi_encoding_ignores_port": [
+      "A:invariant"
+    ],
+    "local_check_inspects_first_rule_per_device_only": [
+      "A:verdict"
+    ]
+  },
+  "n_mutants": 11,
+  "n_detected": 11,
+  "baseline_clean": true,
+  "all_detected": true
+}
