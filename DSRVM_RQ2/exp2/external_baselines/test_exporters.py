@@ -24,7 +24,7 @@ from external_baselines.exporters import (
 
 class ExternalBaselineExporterTests(unittest.TestCase):
     def setUp(self):
-        self.workload = workload(k=4, seed=7, batch_size=4)
+        self.workload = workload(4, 7, 4)
 
     def test_per_rule_workload_keeps_one_rule_per_event(self):
         result = per_rule_workload(self.workload)
