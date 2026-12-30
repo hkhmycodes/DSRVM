@@ -1,3 +1,0 @@
-# Experiment 1 has no third-party Python dependencies (standard library only,
-# Python >= 3.9).  The optional OVS cross-check needs Open vSwitch
-# (ovs-vsctl, ovs-ofctl, ovs-appctl, ovs-vswitchd); Mininet is NOT required.

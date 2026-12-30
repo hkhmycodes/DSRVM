@@ -220,3 +220,20 @@ python3 plot_fec_results.py
 
 See [PLOTS_AND_REGENERATION.md](output/fec-direct-successor-isolated/PLOTS_AND_REGENERATION.md)
 for generated figure names, output paths, and interpretation cautions.
+
+
+## Pinned external baseline checkouts
+
+The external baseline implementations are maintained as separate upstream repositories, not copied into DSRVM. From this directory, run:
+
+```bash
+bash setup_external_baselines.sh
+```
+
+This clones APKeep, Flash, and Tulkun into the ignored `vendor/` directory at immutable revisions documented in [external_baselines/README.md](external_baselines/README.md). To build the three tools using per-project Java settings, set `JAVA_HOME_APKEEP`, `JAVA_HOME_FLASH`, and `JAVA_HOME_TULKUN`, then run:
+
+```bash
+bash build_external_baselines.sh
+```
+
+These scripts install source checkouts and build the upstream programs. They do not yet constitute completed workload adapters or a measured cross-tool comparison; those remain separate correctness-gated tasks.
