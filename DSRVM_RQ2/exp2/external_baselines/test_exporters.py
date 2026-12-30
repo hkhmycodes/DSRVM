@@ -26,21 +26,31 @@ class ExternalBaselineExporterTests(unittest.TestCase):
     def setUp(self):
         self.workload = workload(4, 7, 4)
 
-    def test_tulkun_workload_expands_each_replace_to_delete_then_insert(self):
+    def test_tulkun_workload_uses_implicit_drop_and_route_primitives(self):
         result = per_rule_workload(self.workload)
         original_updates = [
             update for batch in self.workload["event_batches"] for update in batch["updates"]
         ]
-        replacements = sum(update["op"] == "replace" for update in original_updates)
-        self.assertEqual(len(result["event_batches"]), len(original_updates) + replacements)
+        self.assertEqual(len(original_updates), 22)
+        self.assertEqual(len(result["event_batches"]), 26)
         self.assertTrue(all(len(batch["updates"]) == 1 for batch in result["event_batches"]))
         self.assertFalse(any(update["op"] == "replace" for update in result["updates"]))
         self.assertTrue(all(update["op"] in {"add", "remove"} for update in result["updates"]))
+
+        # A transition to out=None is only a delete; the implicit default is
+        # DROP. Restoring from absence is only an insert.
         for batch in result["event_batches"]:
-            if batch["id"].endswith("-delete"):
-                self.assertEqual(batch["updates"][0]["op"], "remove")
-            if batch["id"].endswith("-insert"):
-                self.assertEqual(batch["updates"][0]["op"], "add")
+            update = batch["updates"][0]
+            if batch["source_batch_id"] in {"impact-drop", "unrelated-update"}:
+                self.assertEqual(update["op"], "remove")
+            if batch["source_batch_id"] in {"impact-restore", "unrelated-restore"}:
+                self.assertEqual(update["op"], "add")
+
+        loop_insert = [b for b in result["event_batches"]
+                       if b["source_batch_id"] == "loop-insert"]
+        self.assertEqual([b["updates"][0]["op"] for b in loop_insert], [
+            "remove", "add", "remove", "add", "add"
+        ])
 
     def test_apkeep_workload_expands_each_replace_to_two_primitives(self):
         result = apkeep_workload(self.workload)
@@ -141,19 +151,26 @@ class ExternalBaselineExporterTests(unittest.TestCase):
             ],
         )
 
-    def test_tulkun_replacements_use_delete_then_insert_primitives(self):
+    def test_tulkun_export_uses_implicit_default_drop(self):
         per_rule = per_rule_workload(self.workload)
         with tempfile.TemporaryDirectory() as directory:
             config = Path(directory) / "tulkun"
-            sequence_count, _ = export_tulkun(per_rule, config)
+            sequence_count, pair_count = export_tulkun(per_rule, config)
             sequence = (config / "rule_incremental" / "incremental_sequence").read_text(
                 encoding="utf-8"
             ).splitlines()
-            self.assertEqual(sequence_count, len(per_rule["event_batches"]))
+            self.assertEqual(sequence_count, 26)
             self.assertEqual(len(sequence), sequence_count)
+            self.assertEqual(pair_count, 56)
             self.assertFalse(any(" modify " in line for line in sequence))
+            self.assertFalse(any(" drop" in line for line in sequence))
             self.assertTrue(any(" delete " in line for line in sequence))
             self.assertTrue(any(" insert " in line for line in sequence))
+
+            for rule_file in (config / "rule").iterdir():
+                content = rule_file.read_text(encoding="utf-8")
+                self.assertNotIn("fw 0 0 drop", content)
+                self.assertNotIn(" drop", content)
 
 
 if __name__ == "__main__":
