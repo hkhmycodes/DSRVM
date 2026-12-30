@@ -482,7 +482,7 @@ def parse_tulkun_final_snapshot_pairs(stdout: str) -> dict[str, bool]:
 def parse_tulkun_final_snapshot_time_ns(stdout: str) -> int | None:
     """Return the measured duration of the read-only final verdict sweep."""
     match = re.search(
-        r"DSRVM_FINAL_INCREMENTAL_SNAPSHOT_TIME_NS=(\\d+)",
+        r"DSRVM_FINAL_INCREMENTAL_SNAPSHOT_TIME_NS=(\d+)",
         strip_ansi(stdout),
     )
     return int(match.group(1)) if match else None
