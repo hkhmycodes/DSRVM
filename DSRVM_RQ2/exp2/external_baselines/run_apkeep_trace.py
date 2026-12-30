@@ -71,6 +71,38 @@ def _check_output(output, context):
         raise RuntimeError(f"APKeep reported an error during {context}:\n{output[-4000:]}")
 
 
+class ProcessSampler:
+    def __init__(self, pid, interval=0.01):
+        self.pid = pid
+        self.interval = interval
+        self.peak_kib = 0
+        self.stop_event = __import__("threading").Event()
+        self.thread = __import__("threading").Thread(target=self._run, daemon=True)
+
+    def _sample(self):
+        try:
+            with open(f"/proc/{self.pid}/status", encoding="ascii") as stream:
+                for line in stream:
+                    if line.startswith("VmRSS:"):
+                        self.peak_kib = max(self.peak_kib, int(line.split()[1]))
+                        break
+        except (OSError, ValueError, ProcessLookupError):
+            pass
+
+    def _run(self):
+        while not self.stop_event.wait(self.interval):
+            self._sample()
+        self._sample()
+
+    def start(self):
+        self._sample()
+        self.thread.start()
+
+    def stop(self):
+        self.stop_event.set()
+        self.thread.join()
+
+
 def run(apkeep_jar, config_dir, output_dir, *, java="java",
         heap="4g", timeout=600):
     apkeep_jar = apkeep_jar.resolve()
@@ -85,11 +117,14 @@ def run(apkeep_jar, config_dir, output_dir, *, java="java",
     env = os.environ.copy()
     env.setdefault("TERM", "xterm")
     env["CLICOLOR"] = "0"
+    process_start = time.perf_counter_ns()
     process = subprocess.Popen(
-        [java, f"-Xms256m", f"-Xmx{heap}", "-jar", str(apkeep_jar)],
+        [java, "-Xms256m", f"-Xmx{heap}", "-jar", str(apkeep_jar)],
         stdin=slave, stdout=slave, stderr=slave, cwd=apkeep_jar.parent,
         env=env, close_fds=True,
     )
+    sampler = ProcessSampler(process.pid)
+    sampler.start()
     os.close(slave)
     records = []
     full_log = []
@@ -133,10 +168,27 @@ def run(apkeep_jar, config_dir, output_dir, *, java="java",
                 "reported_loop_marker_count": loop_output.count("loop found for"),
             })
 
-        exit_output, _ = _command(master, process, "exit", timeout)
-        full_log.append(exit_output)
-        process.wait(timeout=timeout)
+        os.write(master, b"exit\n")
+        try:
+            process.wait(timeout=timeout)
+        except subprocess.TimeoutExpired:
+            process.kill()
+            process.wait()
+            raise TimeoutError("APKeep did not exit after the exit command")
+        # Drain the PTY after process termination without waiting for another prompt.
+        while True:
+            ready, _, _ = select.select([master], [], [], 0.1)
+            if not ready:
+                break
+            try:
+                tail = os.read(master, 65536)
+            except OSError:
+                break
+            if not tail:
+                break
+            full_log.append(tail.decode("utf-8", errors="replace"))
     finally:
+        sampler.stop()
         if process.poll() is None:
             process.terminate()
             try:
@@ -148,8 +200,11 @@ def run(apkeep_jar, config_dir, output_dir, *, java="java",
 
     log_path = output_dir / "apkeep.stdout.log"
     log_path.write_text("".join(full_log), encoding="utf-8")
+    process_wall_ms = (time.perf_counter_ns() - process_start) / 1e6
     result = {
         "tool": "APKeep",
+        "process_wall_time_ms": process_wall_ms,
+        "peak_process_rss_kib_sampled": sampler.peak_kib,
         "measurement_note": (
             "APKeep internal PPM/check timers are native algorithm timings; outer wall time "
             "includes CLI/file-command overhead. Loop set is event-local and reflects "
