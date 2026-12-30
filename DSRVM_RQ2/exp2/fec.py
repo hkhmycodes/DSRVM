@@ -784,20 +784,15 @@ class BitSlicedFECModel:
 
     def _safe_closure(self, changed_masks, old_edges, new_edges):
         reverse = [[] for _ in self.names]
-        for source, old_map in enumerate(old_edges):
-            new_map = new_edges[source]
-            # Visit the union without allocating a temporary set per device.
-            for target, old_mask in old_map.items():
+        for source, (old_map, new_map) in enumerate(zip(old_edges, new_edges)):
+            # Merge the sorted target arrays directly. This avoids a binary
+            # search for every old/new target and decodes each mask once.
+            for target, old_mask, new_mask in old_map.iter_merged(new_map):
                 if target == self.sink:
                     continue
-                edge_mask = old_mask | new_map.get(target, 0)
+                edge_mask = old_mask | new_mask
                 if edge_mask:
                     reverse[target].append((source, edge_mask))
-            for target, new_mask in new_map.items():
-                if target == self.sink or target in old_map:
-                    continue
-                if new_mask:
-                    reverse[target].append((source, new_mask))
         safe = list(changed_masks)
         queue = deque(source for source, mask in enumerate(safe) if mask)
         queued = set(queue)
