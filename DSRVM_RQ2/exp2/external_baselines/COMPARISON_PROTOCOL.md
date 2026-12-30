@@ -1,0 +1,157 @@
+# External-baseline comparison protocol
+
+This folder contains the workload adapters and runner for the pinned APKeep,
+Flash, and Tulkun sources installed under exp2/vendor. It is separate from the
+original DSRVM RQ2 benchmark: the runner records the exact protocol used for
+each external system and does not force incompatible interfaces into a single
+performance ranking.
+
+## 1. Environment
+
+Build the upstream sources first, following ../external_baselines/README.md
+and the setup/build scripts in exp2:
+
+    bash setup_external_baselines.sh
+    bash build_external_baselines.sh
+
+The comparison runner expects:
+
+- DSRVM's Python environment with the packages used by exp2.
+- APKeep built at vendor/apkeep/target/apkeep-1.0.0.jar (JDK 11).
+- Flash built at vendor/flash/flash.jar (JDK 17).
+- Tulkun's executable JAR and its Python planner environment (JDK 8 and
+  Python 3.9 or newer).
+- util-linux script for APKeep's JLine command interface.
+
+Activate the Python environment used for DSRVM before running. Point the
+baseline runtimes at the installed JDKs if they are not already selected:
+
+    export JAVA_HOME_APKEEP=/usr/lib/jvm/java-11-openjdk-amd64
+    export JAVA_HOME_FLASH=/usr/lib/jvm/java-17-openjdk-amd64
+    export JAVA_HOME_TULKUN=/usr/lib/jvm/java-8-openjdk-amd64
+    export PYTHON_TULKUN="$HOME/DSRVM/DSRVM_RQ2/exp2/vendor/tulkun/.venv/bin/python"
+
+The runner pins Tulkun's thread-pool size to one and sets common BLAS/OpenMP
+thread variables to one. Java heap size defaults to 4 GiB and can be changed
+with --java-heap or the tool-specific *_JAVA_OPTS environment variables.
+
+## 2. Smoke run
+
+From DSRVM_RQ2/exp2:
+
+    python3 external_baselines/run_external_baselines.py \
+      --k 4 --seed 1 --batch-size 4 \
+      --warmups 1 --repeats 3 \
+      --tools flash tulkun apkeep
+
+The runner derives a unique output directory for this k/seed/batch tuple:
+
+    output/external-baselines/fat-tree-k4-b4-s1/
+
+It stores:
+- the canonical atomic workload and derived tool-specific workload files;
+- the exact Flash text input and Tulkun generated config;
+- per-repeat stdout/stderr logs;
+- DSRVM reference result JSON for each matching update protocol;
+- external-baseline result JSON and a Markdown summary.
+
+Run one tool at a time during initial debugging, for example:
+
+    python3 external_baselines/run_external_baselines.py \
+      --k 4 --seed 1 --batch-size 4 --tools flash --warmups 0 --repeats 1
+
+Do not start the full matrix until all tool statuses and semantic checks have
+been reviewed for the k=4 smoke run.
+
+## 3. Update protocols and comparability
+
+### Flash: atomic loop-presence checks
+
+The adapter uses the pinned Flash InverseModel API. All insertions/deletions
+in an original DSRVM event batch are submitted through one miniBatch call.
+Flash then runs its predicate-labelled PropertyChecker.checkLoop traversal on
+the post-batch model. The result is a boolean loop-presence verdict for each
+snapshot, including the initial state.
+
+The runner compares that boolean with the DSRVM incremental-safe-set and
+incremental-fec per-class loop verdicts collapsed to the same boolean. Detailed
+cycle witnesses and per-class counts are not claimed to be equivalent.
+
+### Tulkun: endpoint-pair reachability
+
+The runner splits each original batch into single-rule updates while retaining
+a replacement as one rule-level operation. This matches Tulkun's native
+insert/delete/modify sequence. Its generated DPVNet contains ordered pairs of
+edge switches only. Each destination edge is associated with the /24 prefix
+represented by that edge.
+
+The query uses Tulkun Planner's published path condition (exists >= 1, path
+length <= shortest+2). This follows its public evaluation convention; it is
+not a general all-path, all-packet-header equivalence test. The runner compares
+the final Tulkun pair results with the DSRVM endpoint-pair reachability for the
+corresponding destination /24.
+
+Tulkun's timing includes its event-propagation/simulation machinery. It must
+not be described as a centralized verifier-only latency. Its result is reported
+separately from Flash/APKeep and DSRVM's update-to-verdict timings.
+
+### APKeep: sequential primitive loop detection
+
+APKeep's public text input supports add/remove rules, but not one atomic
+replace command. The adapter therefore expands each DSRVM replacement into a
+withdrawal and an installation, each submitted and checked separately. DSRVM
+is run on that same primitive event stream for the timing reference.
+
+APKeep's public evaluator exposes loop witnesses discovered during the current
+update's affected-region checks. It does not expose a resettable complete
+full-network current-loop snapshot verdict. Consequently the runner reports
+APKeep's native update/property times and affected-update witness counts, but
+does not compare those counts to DSRVM/Flash full-snapshot loop booleans or use
+them for a full-snapshot speed ranking.
+
+## 4. Metrics and controls
+
+For each external tool the runner performs the requested warmups and measured
+fresh-process repetitions. It records process wall time, 10 ms sampled
+process-tree RSS, native per-snapshot/per-event times where exposed, and raw
+stdout/stderr. DSRVM is run with one worker and the same derived workload,
+using incremental-safe-set and incremental-fec with the selected FEC threshold.
+
+The runner sets BLAS/OpenMP-related thread environment variables to one. It
+also pins Tulkun's thread pool to one. It does not change CPU frequency,
+hypervisor scheduling, or other host-level settings. Keep the VM, CPU quota,
+heap limits, and background load stable across the full matrix, and record any
+changes in experiment notes.
+
+Sampled RSS is approximate and can miss short-lived peaks. Prefer repeated
+runs and report the sampling method.
+
+## 5. Matrix
+
+After the k=4 smoke run passes its relevant semantic checks, a suggested
+matrix is k in 4, 8, 16 and seeds 1 through 5. Keep batch-size fixed unless
+the research question explicitly studies it:
+
+    for k in 4 8 16; do
+      for seed in 1 2 3 4 5; do
+        python3 external_baselines/run_external_baselines.py \
+          --k "$k" --seed "$seed" --batch-size 4 \
+          --warmups 1 --repeats 5
+      done
+    done
+
+Each tuple has a separate output directory, so the JSON summaries are not
+overwritten by subsequent k/seed runs.
+
+## 6. Interpretation
+
+A run is not automatically a valid performance comparison merely because a
+baseline process exits successfully. Check the validation status in
+external-baseline-results.json first. Flash and Tulkun may be marked mismatch
+or inconclusive; investigate the specific snapshot/pair differences before
+including timing rows in a paper. APKeep is explicitly scope-limited.
+
+These adapters are an experimental integration layer over pinned public
+interfaces. They do not modify the vendored upstream algorithms. Preserve the
+raw logs, generated workload JSON, pinned revisions, and exact environment
+alongside any results used for publication.
