@@ -1,0 +1,16 @@
+k,seed,devices,edges,atomic_batches,atomic_updates,apkeep_events,flash_safe_validation,flash_fec_validation,flash_snapshot_mismatches,flash_native_early_mismatches,apkeep_validation,flash_debug_logs
+4,1,20,8,6,22,42,match,match,0,0,scope-limited,5
+4,2,20,8,6,22,42,match,match,0,0,scope-limited,5
+4,3,20,8,6,22,42,match,match,0,0,scope-limited,5
+4,4,20,8,6,22,42,match,match,0,0,scope-limited,5
+4,5,20,8,6,22,42,match,match,0,0,scope-limited,5
+8,1,80,32,6,22,42,match,match,0,0,scope-limited,5
+8,2,80,32,6,22,42,match,match,0,0,scope-limited,5
+8,3,80,32,6,22,42,match,match,0,0,scope-limited,5
+8,4,80,32,6,22,42,match,match,0,0,scope-limited,5
+8,5,80,32,6,22,42,match,match,0,0,scope-limited,5
+16,1,320,128,6,22,42,match,match,0,0,scope-limited,5
+16,2,320,128,6,22,42,match,match,0,0,scope-limited,5
+16,3,320,128,6,22,42,match,match,0,0,scope-limited,5
+16,4,320,128,6,22,42,match,match,0,0,scope-limited,5
+16,5,320,128,6,22,42,match,match,0,0,scope-limited,5

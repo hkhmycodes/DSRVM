@@ -1,0 +1,47 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1120" height="650" viewBox="0 0 1120 650">
+<rect width="100%" height="100%" fill="white"/>
+<text x="105" y="42" font-family="Arial,sans-serif" font-size="27" font-weight="bold">Primitive update timing</text>
+<text x="105" y="76" font-family="Arial,sans-serif" font-size="15" fill="#555">APKeep is update-only; DSRVM includes update-to-verdict. Timing boundaries differ.</text>
+<line x1="105" y1="505.0" x2="1080" y2="505.0" stroke="#ddd"/>
+<text x="93" y="510.0" text-anchor="end" font-family="Arial" font-size="13">0.00</text>
+<line x1="105" y1="429.0" x2="1080" y2="429.0" stroke="#ddd"/>
+<text x="93" y="434.0" text-anchor="end" font-family="Arial" font-size="13">1.99</text>
+<line x1="105" y1="353.0" x2="1080" y2="353.0" stroke="#ddd"/>
+<text x="93" y="358.0" text-anchor="end" font-family="Arial" font-size="13">3.98</text>
+<line x1="105" y1="277.0" x2="1080" y2="277.0" stroke="#ddd"/>
+<text x="93" y="282.0" text-anchor="end" font-family="Arial" font-size="13">5.97</text>
+<line x1="105" y1="201.0" x2="1080" y2="201.0" stroke="#ddd"/>
+<text x="93" y="206.0" text-anchor="end" font-family="Arial" font-size="13">7.96</text>
+<line x1="105" y1="125.0" x2="1080" y2="125.0" stroke="#ddd"/>
+<text x="93" y="130.0" text-anchor="end" font-family="Arial" font-size="13">9.95</text>
+<line x1="105" y1="125" x2="105" y2="505" stroke="#333" stroke-width="1.5"/>
+<line x1="105" y1="505" x2="1080" y2="505" stroke="#333" stroke-width="1.5"/>
+<text x="25" y="315.0" transform="rotate(-90 25 315.0)" text-anchor="middle" font-family="Arial" font-size="15">Median milliseconds</text>
+<rect x="186.5" y="501.9" width="46.4" height="3.1" fill="#315A7D"/>
+<text x="209.7" y="493.9" text-anchor="middle" font-family="Arial" font-size="12">0.0804</text>
+<rect x="240.5" y="497.4" width="46.4" height="7.6" fill="#D08A35"/>
+<text x="263.7" y="489.4" text-anchor="middle" font-family="Arial" font-size="12">0.199</text>
+<rect x="294.5" y="500.3" width="46.4" height="4.7" fill="#5B8E70"/>
+<text x="317.7" y="492.3" text-anchor="middle" font-family="Arial" font-size="12">0.124</text>
+<text x="267.5" y="533" text-anchor="middle" font-family="Arial" font-size="14">k=4</text>
+<rect x="511.5" y="497.4" width="46.4" height="7.6" fill="#315A7D"/>
+<text x="534.7" y="489.4" text-anchor="middle" font-family="Arial" font-size="12">0.2</text>
+<rect x="565.5" y="472.3" width="46.4" height="32.7" fill="#D08A35"/>
+<text x="588.7" y="464.3" text-anchor="middle" font-family="Arial" font-size="12">0.856</text>
+<rect x="619.5" y="501.1" width="46.4" height="3.9" fill="#5B8E70"/>
+<text x="642.7" y="493.1" text-anchor="middle" font-family="Arial" font-size="12">0.103</text>
+<text x="592.5" y="533" text-anchor="middle" font-family="Arial" font-size="14">k=8</text>
+<rect x="836.5" y="462.8" width="46.4" height="42.2" fill="#315A7D"/>
+<text x="859.7" y="454.8" text-anchor="middle" font-family="Arial" font-size="12">1.11</text>
+<rect x="890.5" y="183.0" width="46.4" height="322.0" fill="#D08A35"/>
+<text x="913.7" y="175.0" text-anchor="middle" font-family="Arial" font-size="12">8.44</text>
+<rect x="944.5" y="500.6" width="46.4" height="4.4" fill="#5B8E70"/>
+<text x="967.7" y="492.6" text-anchor="middle" font-family="Arial" font-size="12">0.116</text>
+<text x="917.5" y="533" text-anchor="middle" font-family="Arial" font-size="14">k=16</text>
+<rect x="262.5" y="585" width="16" height="16" fill="#315A7D"/>
+<text x="285.5" y="598" font-family="Arial" font-size="13">DSRVM Safe-set verdict</text>
+<rect x="482.5" y="585" width="16" height="16" fill="#D08A35"/>
+<text x="505.5" y="598" font-family="Arial" font-size="13">DSRVM FEC verdict</text>
+<rect x="702.5" y="585" width="16" height="16" fill="#5B8E70"/>
+<text x="725.5" y="598" font-family="Arial" font-size="13">APKeep update-only</text>
+</svg>

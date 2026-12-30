@@ -1,0 +1,38 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="650" viewBox="0 0 1280 650">
+<defs><marker id="arrow" markerWidth="10" markerHeight="10" refX="8" refY="3" orient="auto"><path d="M0,0 L0,6 L9,3 z" fill="#444"/></marker></defs>
+<rect width="100%" height="100%" fill="white"/>
+<text x="40" y="42" font-family="Arial" font-size="27" font-weight="bold">External-baseline reporting workflow</text>
+<text x="40" y="75" font-family="Arial" font-size="15" fill="#555">Timing boundaries remain separate; validation scope is not silently widened.</text>
+<rect x="40" y="130" width="220" height="120" rx="14" fill="#f3f6f8" stroke="#49657b" stroke-width="2"/>
+<text x="150.0" y="162" text-anchor="middle" font-family="Arial" font-size="17" font-weight="bold">Canonical workload</text>
+<text x="150.0" y="195" text-anchor="middle" font-family="Arial" font-size="13">Fat-tree topology</text>
+<text x="150.0" y="218" text-anchor="middle" font-family="Arial" font-size="13">Seeded update batches</text>
+<rect x="350" y="55" width="250" height="145" rx="14" fill="#f3f6f8" stroke="#49657b" stroke-width="2"/>
+<text x="475.0" y="87" text-anchor="middle" font-family="Arial" font-size="17" font-weight="bold">Atomic update track</text>
+<text x="475.0" y="120" text-anchor="middle" font-family="Arial" font-size="13">DSRVM Safe-set / FEC</text>
+<text x="475.0" y="143" text-anchor="middle" font-family="Arial" font-size="13">Flash miniBatch + detector</text>
+<rect x="350" y="300" width="250" height="145" rx="14" fill="#f3f6f8" stroke="#49657b" stroke-width="2"/>
+<text x="475.0" y="332" text-anchor="middle" font-family="Arial" font-size="17" font-weight="bold">Primitive update track</text>
+<text x="475.0" y="365" text-anchor="middle" font-family="Arial" font-size="13">DSRVM Safe-set / FEC</text>
+<text x="475.0" y="388" text-anchor="middle" font-family="Arial" font-size="13">APKeep sequential updates</text>
+<rect x="700" y="55" width="235" height="145" rx="14" fill="#f3f6f8" stroke="#49657b" stroke-width="2"/>
+<text x="817.5" y="87" text-anchor="middle" font-family="Arial" font-size="17" font-weight="bold">Correctness gate</text>
+<text x="817.5" y="120" text-anchor="middle" font-family="Arial" font-size="13">Flash full-snapshot oracle</text>
+<text x="817.5" y="143" text-anchor="middle" font-family="Arial" font-size="13">Boolean loop agreement</text>
+<rect x="700" y="300" width="235" height="145" rx="14" fill="#f3f6f8" stroke="#49657b" stroke-width="2"/>
+<text x="817.5" y="332" text-anchor="middle" font-family="Arial" font-size="17" font-weight="bold">Scope gate</text>
+<text x="817.5" y="365" text-anchor="middle" font-family="Arial" font-size="13">APKeep affected-update</text>
+<text x="817.5" y="388" text-anchor="middle" font-family="Arial" font-size="13">witnesses only</text>
+<rect x="1025" y="165" width="215" height="155" rx="14" fill="#f3f6f8" stroke="#49657b" stroke-width="2"/>
+<text x="1132.5" y="197" text-anchor="middle" font-family="Arial" font-size="17" font-weight="bold">Report artifacts</text>
+<text x="1132.5" y="230" text-anchor="middle" font-family="Arial" font-size="13">JSON / CSV / Markdown</text>
+<text x="1132.5" y="253" text-anchor="middle" font-family="Arial" font-size="13">LaTeX / SVG plots</text>
+<line x1="260" y1="190" x2="350" y2="127" stroke="#444" stroke-width="2.2" marker-end="url(#arrow)"/>
+<line x1="260" y1="190" x2="350" y2="372" stroke="#444" stroke-width="2.2" marker-end="url(#arrow)"/>
+<line x1="600" y1="127" x2="700" y2="127" stroke="#444" stroke-width="2.2" marker-end="url(#arrow)"/>
+<line x1="600" y1="372" x2="700" y2="372" stroke="#444" stroke-width="2.2" marker-end="url(#arrow)"/>
+<line x1="935" y1="127" x2="1025" y2="220" stroke="#444" stroke-width="2.2" marker-end="url(#arrow)"/>
+<line x1="935" y1="372" x2="1025" y2="260" stroke="#444" stroke-width="2.2" marker-end="url(#arrow)"/>
+<text x="40" y="540" font-family="Arial" font-size="14" fill="#555">RSS includes language runtime and wrapper processes; Java warm-up state is not retained between fresh JVM runs.</text>
+<text x="40" y="570" font-family="Arial" font-size="14" fill="#555">APKeep update-only time is not equivalent to DSRVM update-to-verdict time.</text>
+</svg>
