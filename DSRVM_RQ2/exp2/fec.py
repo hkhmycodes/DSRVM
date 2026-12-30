@@ -16,6 +16,14 @@ from common import DROP
 from incremental import PrefixTable, prefix_bounds, IPV4_END
 
 
+def _bit_count(value):
+    """Count set bits, retaining support for Python versions before 3.10."""
+    native = getattr(int, "bit_count", None)
+    if native is not None:
+        return native(value)
+    return bin(value).count("1")
+
+
 def _bits(mask):
     while mask:
         bit = mask & -mask
@@ -38,7 +46,7 @@ class FECMask:
     def from_int(cls, value, nbits):
         if value == 0:
             return None
-        count = value.bit_count()
+        count = _bit_count(value)
         dense_bytes = sys.getsizeof(value)
         # bytes objects have a fixed header; estimate the sparse payload size
         # without constructing it.  Dense masks are common in the topology
@@ -817,8 +825,8 @@ class BitSlicedFECModel:
             if mask:
                 changed_devices.add(device)
                 changed_classes |= mask
-        changed_interval_count = changed_classes.bit_count()
-        safe_pairs = sum(mask.bit_count() for mask in safe_masks)
+        changed_interval_count = _bit_count(changed_classes)
+        safe_pairs = sum(_bit_count(mask) for mask in safe_masks)
         safe_union = sum(1 for mask in safe_masks if mask)
         max_safe = 0
         for class_index in _bits(changed_classes):
@@ -1082,7 +1090,7 @@ class BitSlicedFECModel:
         fec_devices = [fec for fec in self.fecs if fec is not None]
         group_count = sum(len(fec) for fec in fec_devices)
         membership_count = sum(
-            mask.bit_count() for fec in fec_devices for mask in fec.values()
+            _bit_count(mask) for fec in fec_devices for mask in fec.values()
         )
         payload_bytes = sum(fec.mask_payload_bytes for fec in fec_devices)
         fec_structure_bytes = sum(fec.storage_bytes for fec in fec_devices)
