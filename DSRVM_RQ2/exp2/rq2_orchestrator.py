@@ -305,7 +305,7 @@ def _apply_batch_to_rules(rules, batch):
             raise ValueError(f"unknown update operation {operation}")
 
 
-def _one_run(prepared, track, engine, executor=None):
+def _one_run(prepared, track, engine, executor=None, fec_min_saving=0.20):
     names = prepared["names"]
     links = prepared["links"]
     endpoints = prepared["raw"]["destination_edges"]
@@ -339,7 +339,10 @@ def _one_run(prepared, track, engine, executor=None):
             # The FEC engine is currently single-process.  Its bit-sliced
             # representation already batches work across packet classes.
             if model is None:
-                model = BitSlicedFECModel(names, links, rules, endpoints)
+                model = BitSlicedFECModel(
+                    names, links, rules, endpoints,
+                    fec_min_saving=fec_min_saving,
+                )
             elif batch is not None:
                 model.apply_batch(batch)
         else:
@@ -391,7 +394,9 @@ def _one_run(prepared, track, engine, executor=None):
     return rows
 
 
-def _summary_for_engine(prepared, track, engine, workers, warmups, repeats):
+def _summary_for_engine(
+    prepared, track, engine, workers, warmups, repeats, fec_min_saving=None
+):
     if workers < 1:
         raise ValueError("workers must be >= 1")
     executor = None
@@ -407,11 +412,17 @@ def _summary_for_engine(prepared, track, engine, workers, warmups, repeats):
     sampler.start()
     try:
         for _ in range(warmups):
-            _one_run(prepared, track, engine, executor=executor)
+            _one_run(
+                prepared, track, engine, executor=executor,
+                fec_min_saving=(0.20 if fec_min_saving is None else fec_min_saving),
+            )
         timing_runs = []
         canonical_verdicts = None
         for _ in range(repeats):
-            run = _one_run(prepared, track, engine, executor=executor)
+            run = _one_run(
+                prepared, track, engine, executor=executor,
+                fec_min_saving=(0.20 if fec_min_saving is None else fec_min_saving),
+            )
             current_verdicts = [row.pop("verdict") for row in run]
             if canonical_verdicts is None:
                 canonical_verdicts = current_verdicts
@@ -436,6 +447,7 @@ def _summary_for_engine(prepared, track, engine, workers, warmups, repeats):
     return {
         "engine": engine,
         "track": track,
+        "fec_min_saving": fec_min_saving,
         "workers": workers,
         "parallel_backend": "ProcessPoolExecutor" if workers > 1 else "serial",
         "worker_pool_startup_ms": pool_init_ms,
@@ -475,20 +487,29 @@ def _summary_for_engine(prepared, track, engine, workers, warmups, repeats):
     }
 
 
-def run_experiment(workload_path, *, engines, tracks, worker_counts,
-                   warmups=1, repeats=5):
+def run_experiment(
+    workload_path, *, engines, tracks, worker_counts,
+    warmups=1, repeats=5, fec_min_savings=(0.0, 0.10, 0.20, 0.30, 0.40, 0.50)
+):
     prepared = load_workload(workload_path)
     metadata = prepared["raw"].get("metadata", {})
+    thresholds = sorted(set(float(value) for value in fec_min_savings))
+    if not thresholds or any(value < 0.0 or value > 1.0 for value in thresholds):
+        raise ValueError("fec_min_savings must contain values between 0.0 and 1.0")
     results = []
     for track in tracks:
         for engine in engines:
-            # This first FEC implementation is intentionally serial; avoid
-            # presenting duplicate worker-count runs as parallel experiments.
+            # The FEC engine is serial; repeat it for every policy threshold so
+            # representation choice is measured on the exact same workload.
             selected_workers = [1] if engine == "incremental-fec" else worker_counts
+            policies = thresholds if engine == "incremental-fec" else [None]
             for workers in selected_workers:
-                result = _summary_for_engine(
-                    prepared, track, engine, workers, warmups, repeats)
-                results.append(result)
+                for threshold in policies:
+                    result = _summary_for_engine(
+                        prepared, track, engine, workers, warmups, repeats,
+                        fec_min_saving=threshold,
+                    )
+                    results.append(result)
     return {
         "experiment": "DSRVM-RQ2-fat-tree-orchestrated",
         "workload": str(Path(workload_path).name),
@@ -504,6 +525,7 @@ def run_experiment(workload_path, *, engines, tracks, worker_counts,
             "engines": engines,
             "tracks": tracks,
             "worker_counts": worker_counts,
+            "fec_min_savings": thresholds,
             "parallelism": "device-local prefix-table workers + packet-class graph/cache workers; coordinator merges slices and commits one verdict per atomic batch",
             "timing_boundary": "update delivered to post-batch verdict; pool startup reported separately; input parsing excluded",
             "memory_boundary": "sampled parent plus live process-pool children; sampling interval 10 ms",
