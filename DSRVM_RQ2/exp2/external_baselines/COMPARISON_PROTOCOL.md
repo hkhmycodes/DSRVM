@@ -163,36 +163,55 @@ v2 patch added trie removal on deletion, but the v2 smoke run still showed
 cannot be treated as one coherent final snapshot because Tulkun re-emits only
 invariants affected by each update.
 
-The v3 build applies the combined repository patch
-`patches/tulkun-compatibility-v3.patch` only while packaging the JAR and
-restores the original `Node.java`, `Device.java`, `Trie.java`,
-`SimulationRunner.java`, and `IncrementalEvaluator.java` afterward. The
-patch retains the null-CIB guard and prefix-trie removal, and adds a
-non-FIB-mutating final-result sweep. At the end of the sequential update stream,
-`IncrementalEvaluator` prints
-`DSRVM_FINAL_INCREMENTAL_SNAPSHOT_BEGIN`, invokes
-`SimulationRunner.showAllResults()` (which calls `Node.showResult()` for
-each node), and prints `DSRVM_FINAL_INCREMENTAL_SNAPSHOT_END`. The runner
-parses only the invariant results between those markers. This is a coherent
-read of the live incremental verifier state after the final update. The
-reporting call refreshes each node's `lastResult`/`hasResult` cache, but it
-does not modify forwarding rules or the computed forwarding state. The sweep
-is excluded from per-update timings.
+The v4 patch
+`patches/tulkun-compatibility-v4.patch` retains the null-CIB guard and
+prefix-trie removal, and replaces the invalid v3 all-node reporting sweep with
+an ingress-only final snapshot. The v3 smoke log contained 1,472 invariant
+lines for 56 endpoint-pair queries because internal nodes were included; three
+last-record values disagreed with DSRVM even though the independent static
+final-FIB check matched. Those v3 values are not valid endpoint-level
+snapshot results.
+
+The v4 patch adds `Node.showIngressResult()`, which rejects non-ingress nodes
+and checks that the ingress node has a current result and has received all
+successor results. `SimulationRunner.showIngressResults()` iterates only
+`Device.srcNodes`, the nodes marked ingress during graph construction.
+After the final primitive update, `IncrementalEvaluator` waits for pending
+tasks and emits the markers
+`DSRVM_FINAL_INCREMENTAL_SNAPSHOT_BEGIN` and
+`DSRVM_FINAL_INCREMENTAL_SNAPSHOT_END`, along with
+`DSRVM_FINAL_INCREMENTAL_SNAPSHOT_INGRESS_COUNT`. The current generated
+edge-to-edge workload has one ingress result per ordered endpoint-pair query.
+
+The runner requires exactly one invariant result for each expected ordered
+endpoint pair. Its strict parser rejects duplicate, missing, malformed, or
+unexpected records, checks marker order and the ingress count, and applies
+the same one-record-per-pair validation to the static snapshot. Result-cache
+refresh does not modify forwarding rules; the measured final sweep is
+excluded from per-update timing.
+
+Apply and build v4 using `patch_tulkun_v4_local.sh`. It verifies the pinned
+upstream revision, creates timestamped source backups under
+`vendor/tulkun/.dsrvm-backups/`, applies the patch, builds the JAR, and leaves
+the patched Java sources in place for inspection. The runner verifies the
+v4 patch marker and SHA-256 before executing Tulkun. Restore the latest source
+backup with `bash patch_tulkun_v4_local.sh --restore-latest`; rebuild after
+any source or patch change.
 
 The exporter also writes the fully derived final FIB under `rule_final/`.
 The runner performs a separate `BurstEvaluator` (`bs`) verification over
 that FIB from a clean verifier instance. The `live_incremental_final_snapshot`
-comparison validates the actual incremental state; `final_static_fib`
+comparison validates the live incremental state; `final_static_fib`
 independently validates the final FIB translation. Both must match DSRVM on
 all endpoint pairs for a full correctness pass. The static check's runtime
 is diagnostic only and is excluded from incremental performance measurements.
 
-The runner verifies the v3 patch marker and hash, captures asynchronous task
-exceptions and rejected-update warnings from stderr, and refuses to classify
-a run as completed when either occurs. A complete smoke run must have all
-expected primitive events, stable final-sweep outputs across repeats, all
-per-event task times, both output markers, no asynchronous exceptions or
-rejected-update warnings, and matching live and static final-state results.
+The runner captures asynchronous task exceptions and rejected-update
+warnings from stderr. A complete smoke run requires all expected primitive
+events, exactly one ingress result for every ordered pair in the warmup and
+each measured repeat, stable results across repeats, all per-event task times,
+a complete static snapshot, no asynchronous exceptions or rejected-update
+warnings, and matching live and static final-state results.
 
 Tulkun's timing includes its event-propagation/simulation machinery. It must
 not be described as a centralized verifier-only latency. Its result is reported
