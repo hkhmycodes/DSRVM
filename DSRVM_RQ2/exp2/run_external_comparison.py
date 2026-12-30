@@ -106,10 +106,11 @@ def tulkun_pairs(result, endpoints):
     tick = chr(96)
     for row in result.get("invariant_result_updates", []):
         path = row.get("path", "").replace(tick, "")
-        for source in endpoints:
-            for destination in endpoints:
-                if source != destination and source + ".*" + destination in path:
-                    latest[(source, destination)] = bool(row["result"])
+        match = re.search(r"([A-Za-z0-9_-]+)\\.\\*([A-Za-z0-9_-]+)", path)
+        if match:
+            source, destination = match.groups()
+            if source in endpoints and destination in endpoints and source != destination:
+                latest[(source, destination)] = bool(row["result"])
     return latest
 
 
@@ -127,7 +128,7 @@ def prepare_workload(k, seed, batch_size, root, tulkun_repo, tulkun_python):
     apkeep_config = folder / "apkeep-config"
     export_apkeep.export(sequential, apkeep_config)
 
-    network = "dsrvm_" + stem.replace("-", "_") + "_seq"
+    network = "dsrvm_" + root.name.replace("-", "_") + "_" + stem.replace("-", "_") + "_seq"
     (tulkun_repo / "config").mkdir(exist_ok=True)
     tulkun_config = tulkun_repo / "config" / network
     exporter = HERE / "external_baselines" / "export_tulkun.py"
@@ -274,7 +275,7 @@ def main():
     output = args.out_dir if args.out_dir.is_absolute() else HERE / args.out_dir
     output = output.resolve()
     output.mkdir(parents=True, exist_ok=True)
-    run_id = time.strftime("%Y%m%d-%H%M%S")
+    run_id = time.strftime("%Y%m%d-%H%M%S") + "-{:06d}".format(time.time_ns() % 1000000)
     run_root = output / run_id
     run_root.mkdir()
 
