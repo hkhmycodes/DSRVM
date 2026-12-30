@@ -166,9 +166,22 @@ public final class FlashLoopAdapter {
         long buildStart = System.nanoTime();
         Network network = new Network("DSRVM-RQ2");
         Map<String, Device> devices = new HashMap<>();
+
+        // Flash's network loaders assign every device a dense, unique UID
+        // before constructing InverseModel. PersistentPorts relies on the
+        // invariant 0 <= uid < Device.cnt; omitting this initialization leaves
+        // every UID at 0 and Device.cnt at 0, causing subMap(from > to) during
+        // the first model update.
+        Device.cnt = 0;
         for (String name : names) {
             Device d = network.addDevice(name);
+            d.uid = Device.cnt++;
             devices.put(name, d);
+        }
+        if (Device.cnt != devices.size()) {
+            throw new IllegalStateException(
+                    "Flash device UID initialization failed: cnt=" + Device.cnt
+                    + ", devices=" + devices.size());
         }
         for (String[] link : links) {
             network.addLink(link[0], link[1], link[2], link[3]);
