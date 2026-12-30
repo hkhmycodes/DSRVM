@@ -654,8 +654,8 @@ def markdown_summary(result: dict[str, Any]) -> str:
         for row in result["baselines"]["flash"]["snapshots"][1:]:
             lines.append(
                 f"| {row['index']} | {row['event']} | "
-                f"{row['update_to_verdict_ms']['median']} | "
-                f"{row['update_to_verdict_ms']['p95']} | "
+                f"{row['update_to_detection_ms']['median']} | "
+                f"{row['update_to_detection_ms']['p95']} | "
                 f"{row['full_snapshot_verify_ms']['median']} | "
                 f"{row['early_loop_detected']} |"
             )
