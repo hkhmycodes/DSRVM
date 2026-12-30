@@ -209,6 +209,15 @@ class PackedSuccessorIndex:
         items = sorted((target, mask) for target, mask in mapping.items() if mask)
         targets = _uint_array(target for target, _mask in items)
         width = (nbits + 7) // 8
+        overflow = [
+            (target, mask.bit_length()) for target, mask in items
+            if mask.bit_length() > nbits
+        ]
+        if overflow:
+            raise ValueError(
+                f"successor mask exceeds class count: nbits={nbits}, "
+                f"offending target/bit-length pairs={overflow[:8]}"
+            )
         masks = b"".join(
             mask.to_bytes(width, "little", signed=False)
             for _target, mask in items
