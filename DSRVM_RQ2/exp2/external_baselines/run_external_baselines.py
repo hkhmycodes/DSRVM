@@ -623,6 +623,43 @@ def markdown_summary(result: dict[str, Any]) -> str:
         wall = item.get("wall_seconds", {})
         mem = item.get("peak_rss_mib_sampled", {})
         lines.append(f"| {name} | {wall.get('median')} | {wall.get('p95')} | {mem.get('median')} |")
+    if "flash" in result.get("baselines", {}):
+        lines += [
+            "", "## Flash native EarlyDetector event metrics", "",
+            "| Snapshot | Event | Native update-to-detection median (ms) | P95 (ms) | Full-snapshot oracle median (ms) | Early loop found |",
+            "|---:|---|---:|---:|---:|---|",
+        ]
+        for row in result["baselines"]["flash"]["snapshots"][1:]:
+            lines.append(
+                f"| {row['index']} | {row['event']} | "
+                f"{row['update_to_verdict_ms']['median']} | "
+                f"{row['update_to_verdict_ms']['p95']} | "
+                f"{row['full_snapshot_verify_ms']['median']} | "
+                f"{row['early_loop_detected']} |"
+            )
+    if "tulkun" in result.get("baselines", {}):
+        lines += [
+            "", "## Tulkun native update-task metrics", "",
+            "| Rule event | Median task time (ms) | P95 (ms) |",
+            "|---:|---:|---:|",
+        ]
+        for row in result["baselines"]["tulkun"].get("native_update_to_result_ms_by_event", []):
+            lines.append(
+                f"| {row['event']} | {row['task_time_ms']['median']} | "
+                f"{row['task_time_ms']['p95']} |"
+            )
+    if "apkeep" in result.get("baselines", {}):
+        lines += [
+            "", "## APKeep affected-update metrics", "",
+            "| Primitive event | Native average update median (us) | Property-check median (ms) | Loop witnesses median |",
+            "|---:|---:|---:|---:|",
+        ]
+        for row in result["baselines"]["apkeep"]["events"]:
+            lines.append(
+                f"| {row['index']} | {row['native_average_update_us']['median']} | "
+                f"{row['native_property_ms']['median']} | "
+                f"{row['affected_update_loop_witness_count']['median']} |"
+            )
     lines += [
         "", "## DSRVM update-to-verdict", "",
         "| Workload | Track | Engine | Median (ms) | P95 (ms) | P99 (ms) |",
