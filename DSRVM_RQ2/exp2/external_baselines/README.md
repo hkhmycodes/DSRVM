@@ -78,35 +78,53 @@ incremental log. That result did not establish whether the live final state
 was wrong, because Tulkun does not re-emit every invariant after every update.
 
 DSRVM carries the combined patch
-`patches/tulkun-compatibility-v3.patch`. It retains the null-CIB guard and
-prefix-trie removal, and adds a non-FIB-mutating final-result sweep to the pinned
-incremental evaluator. After the last primitive update, the patched
-`SimulationRunner` calls `Node.showResult()` for every verifier node between
-the markers `DSRVM_FINAL_INCREMENTAL_SNAPSHOT_BEGIN` and
-`DSRVM_FINAL_INCREMENTAL_SNAPSHOT_END`. The runner parses only the results
-inside this bracket, so all live incremental verdicts come from one coherent
-in-memory state after the final event. The non-FIB-mutating verdict sweep does not modify
-forwarding state and is excluded from per-update timing.
+`patches/tulkun-compatibility-v4.patch`. It retains the null-CIB guard and
+prefix-trie deletion maintenance, and corrects the final live-state reporting
+boundary. The earlier v3 sweep called `Node.showResult()` on every internal
+node. The uploaded v3 smoke logs consequently contained 1,472 invariant lines
+for 56 endpoint-pair queries, including repeated and conflicting local
+intermediate-node results. Those results were not a valid endpoint-level
+snapshot.
+
+The v4 patch adds `Node.showIngressResult()`. It rejects non-ingress nodes and
+checks that an ingress node has a result and has received results from all of
+its successor nodes before emitting its verdict. `SimulationRunner` now
+iterates only over `Device.srcNodes`, which are the nodes marked as ingress
+nodes during graph construction. `IncrementalEvaluator` waits for pending
+tasks, emits the markers `DSRVM_FINAL_INCREMENTAL_SNAPSHOT_BEGIN` and
+`DSRVM_FINAL_INCREMENTAL_SNAPSHOT_END`, and reports
+`DSRVM_FINAL_INCREMENTAL_SNAPSHOT_INGRESS_COUNT`. For the current
+edge-to-edge workload, one ingress result is expected for each ordered
+endpoint-pair query.
+
+The Python runner requires exactly one result record for every expected
+ordered pair. It rejects duplicate, missing, malformed, or unexpected
+records, validates the ingress count and marker order, and applies the same
+one-record-per-pair validation to the independent clean-state check. This
+prevents the previous last-record-wins parser from silently hiding repeated
+results. The final sweep refreshes reporting caches but does not modify
+forwarding rules; its measured time is excluded from per-update timings.
 
 The exporter also writes the derived final FIB to `rule_final/`. After the
 incremental experiment, the runner launches a separate `BurstEvaluator`
-(`bs`) check over that FIB. This second check validates the final FIB
-translation from a clean verifier state. Both the live incremental final
-snapshot and the static final-FIB check must agree with DSRVM for a full
-correctness pass; the static run's runtime is diagnostic only.
+(`bs`) check over that FIB. This independently validates the final FIB
+translation from a clean verifier state. Both the live incremental snapshot
+and the static final-FIB check must agree with DSRVM for a full correctness
+pass; the static run's runtime is diagnostic only.
 
-The v3 build helper applies the combined patch only while Maven packages
-Tulkun, then restores the original `Node.java`, `Device.java`, `Trie.java`,
-`SimulationRunner.java`, and `IncrementalEvaluator.java` byte-for-byte.
-The vendor checkout remains at the pinned upstream commit. A patch marker
-containing the upstream revision and patch SHA-256 is written under
-`vendor/tulkun/target/`; the comparison runner refuses to use a JAR whose
-marker does not match the checked-in patch.
+Apply and build the local patch with `patch_tulkun_v4_local.sh`. The script
+verifies the pinned upstream revision, saves timestamped backups under
+`vendor/tulkun/.dsrvm-backups/`, applies the patch, builds with Maven, and
+leaves the five patched Java sources in place for inspection. The runner
+checks the marker under `vendor/tulkun/target/`, including the pinned
+revision and exact patch SHA-256. Use
+`bash patch_tulkun_v4_local.sh --restore-latest` to restore the latest
+backed-up source files; rebuild after any source or patch change.
 
 This is an explicitly documented local compatibility build, not an upstream
 Tulkun release or an unmodified-upstream measurement. Preserve the patch file,
-its SHA-256, the upstream pin, and the generated JAR build environment with
-any results used in a paper.
+its SHA-256, the upstream pin, the generated JAR, the local build environment,
+and the regression-test outputs with any results used in a paper.
 
 
 ### Tulkun repeated-modify and DROP representation workarounds
@@ -127,16 +145,18 @@ represented by deleting that specific route; restoring the route is an
 insert. Route-to-route changes remain delete then insert. DSRVM receives the
 identical derived primitive trace, including intermediate states.
 
-The v2 smoke completed all 26 primitive events with 56 unique
-last-emitted pair keys per repeat and no rejected-update warnings or
-asynchronous exceptions. Its merged incremental-log output differs from
-DSRVM on 14 pairs, but those values may represent different sequence
-positions rather than one final snapshot. The v3 patch adds a coherent
-non-FIB-mutating verdict sweep of the live incremental verifier after the last event; this
-v3 build has not yet been smoke-validated. Require both the live incremental
-final-snapshot comparison and the separate `BurstEvaluator` check over
-`rule_final/` to match all 56 DSRVM pairs before starting the full matrix or
-using Tulkun timings for paper-level claims.
+The v2 smoke completed all 26 primitive events with 56 unique last-emitted
+pair keys per repeat and no rejected-update warnings or asynchronous
+exceptions. Its merged incremental-log output differed from DSRVM on 14
+pairs, but those values represented different sequence positions rather than
+one final snapshot. The v3 smoke then exposed the all-node reporting mistake:
+its marker block contained 1,472 lines for 56 pair keys and its last-record
+values disagreed on three pairs, while the clean static final-FIB check
+matched. These v3 live-snapshot values are invalid and must not be used as
+correctness or performance evidence. The v4 ingress-only sweep and strict
+runner validation require a fresh smoke run; do not start the full matrix or
+use Tulkun timings for paper-level claims until both live and static checks
+match all 56 DSRVM pairs.
 
 After the Tulkun planner environment has been installed, rebuild only Tulkun
 with:
@@ -152,7 +172,7 @@ build needs to be refreshed.
 ## Existing integration status
 
 - APKeep's primitive update adapter has passed its k=4 smoke check. Its witnesses remain affected-update scoped, not full-network snapshot verdicts.
-- Flash's k=4 injected-loop smoke check matches both DSRVM engines across all seven snapshots. Tulkun's v3 build adds an in-memory final verdict sweep; it still needs a fresh smoke test. The v2 incremental-log discrepancy is unresolved and its timings are diagnostic only.
+- Flash's k=4 injected-loop smoke check matches both DSRVM engines across all seven snapshots. Tulkun's v4 ingress-only snapshot and strict result parser are implemented; the v4 k=4 smoke test is pending. The v2/v3 incremental-log outputs are diagnostic history only.
 - Cloning or building a tool does not establish a fair comparison. Each adapter must preserve the same topology, forwarding decisions, packet-class scope, event boundaries, and expected verdicts. Unsupported constructs and excluded measurements must be reported explicitly.
 - Do not compare APKeep's per-rule checking directly with DSRVM's atomic four-rule transaction timing. Use a separate sequential-update experiment for APKeep and Tulkun, and retain an atomic-batch experiment only where the external tool exposes equivalent batch semantics.
 - Flash's consistency/early-detection experiments should be reported as a separate experiment unless a matching consistency model and snapshot boundary are implemented for the other tools.
