@@ -123,6 +123,13 @@ class FatTreeRQ2Test(unittest.TestCase):
                 self.assertEqual(actions, expected,
                                  f"FEC actions at step {step}, class {class_index}")
                 for device, (target, _port) in enumerate(actions):
+                    self.assertEqual(
+                        fec.class_successors[
+                            device * fec.classes_count + class_index
+                        ], target,
+                        f"direct successor mismatch at step {step}, "
+                        f"device {device}, class {class_index}",
+                    )
                     row = expected_successor_masks[device]
                     row[target] = row.get(target, 0) | (1 << class_index)
 
@@ -180,6 +187,42 @@ class FatTreeRQ2Test(unittest.TestCase):
         self.assertFalse(sparse.contains(1023))
         self.assertTrue(sparse.contains(4095))
 
+    def test_packed_fec_updates_only_changed_class_memberships(self):
+        from ipaddress import IPv4Network
+
+        names = ["A", "B", "C"]
+        links = {(0, 1): 1, (0, 2): 2, (1, 1): 2, (2, 1): 1}
+        initial = {
+            index: (0, IPv4Network((index << 26, 6)), 1 + (index % 2))
+            for index in range(64)
+        }
+        fec = BitSlicedFECModel(
+            names, links, initial, names, fec_min_saving=0.0
+        )
+        self.assertIsNotNone(fec.fecs[0])
+        self.assertGreater(fec.fec_statistics()["fec_group_count"], 0)
+
+        def forbid_full_device_expansion(_device):
+            raise AssertionError("packed update expanded a complete device action vector")
+        fec._device_actions = forbid_full_device_expansion
+
+        replacement = (0, IPv4Network("0.0.0.0/6"), 2)
+        fec.apply_batch([("replace", 0, replacement)])
+        self.assertIsNotNone(fec.fecs[0])
+        expected_successors = [{} for _ in names]
+        for class_index in range(fec.classes_count):
+            for device, (target, _port) in enumerate(fec.actions_at(class_index)):
+                row = expected_successors[device]
+                row[target] = row.get(target, 0) | (1 << class_index)
+        self.assertEqual(fec.successor_masks, expected_successors)
+        for track in ("reach", "loop"):
+            self.assertEqual(
+                fec.verdict(track),
+                independent_graph_verdict(
+                    fec.boundaries, fec, names, names, track
+                ),
+            )
+
     def test_fec_uses_compact_fallback_for_low_aggregation_and_updates_it(self):
         from ipaddress import IPv4Network
 
@@ -214,6 +257,13 @@ class FatTreeRQ2Test(unittest.TestCase):
                 )
 
         assert_oracle()
+
+        # The optimized update path must not materialize full device action
+        # vectors, even while splitting and collapsing packet-class boundaries.
+        def forbid_full_device_expansion(_device):
+            raise AssertionError("update path expanded a complete device action vector")
+        fec._device_actions = forbid_full_device_expansion
+
         # Split one destination class and then retire the new boundary.  This
         # exercises fallback action-ID insertion/removal and cache remapping.
         split = (0, IPv4Network("0.0.0.0/7"), 0)
@@ -237,8 +287,10 @@ class FatTreeRQ2Test(unittest.TestCase):
         fec = BitSlicedFECModel(names, links, rules, names)
         before_loop = fec.verdict("loop")
         before_reach = fec.verdict("reach")
+        old_successor_index = fec.successor_masks[0]
         replacement = (0, __import__("ipaddress").IPv4Network("0.0.0.0/0"), 2)
         fec.apply_batch([("replace", 0, replacement)])
+        self.assertIs(fec.successor_masks[0], old_successor_index)
         self.assertEqual(fec.verdict("loop"), before_loop)
         self.assertEqual(fec.verdict("reach"), before_reach)
 
@@ -256,7 +308,7 @@ class FatTreeRQ2Test(unittest.TestCase):
         }
         packed = PackedFEC.from_mapping(mapping, 13)
         self.assertEqual(dict(packed.items()), mapping)
-        self.assertEqual(sum(mask.bit_count() for mask in packed.values()), 5)
+        self.assertEqual(sum(bin(mask).count("1") for mask in packed.values()), 5)
         self.assertLess(
             packed.storage_bytes,
             sum(

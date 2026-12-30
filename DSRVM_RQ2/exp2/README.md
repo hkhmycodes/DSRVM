@@ -6,8 +6,22 @@ Experiment 2 contains matched local runs for reachability and loop verification,
 - [Cumulative verification results](cumulative_results.md) compare the online DSRVM engine with its symbolic rebuild and the matched Flash, APKeep, and Tulkun runs.
 - [Track A baseline](track_a_results.md) records reachability on two synthetic topologies.
 - [Track B baseline](track_b_results.md) records loop verification on a controlled update stream and an Internet2 projection.
+- [Matched FEC baseline comparison](FEC_BASELINE_COMPARISON.md) defines the exact in-repository baselines, fairness checks, and workloads for testing where adaptive FEC can win.
 
 The [incremental algorithm guide](incremental_algorithm.md) explains how to compute and inspect each safe set.
+
+## Matched FEC baseline matrix
+
+The current FEC evaluation has matched in-repository implementations for full rebuild, incremental interval verification, incremental Safe-Set verification, the frozen cached-successor FEC implementation, and the proposed hybrid. The primary non-FEC comparison is incremental Safe-Set because it already performs selective source re-verification without the proposed FEC representation.
+
+From this directory, run the fresh-process matrix and validate its output:
+
+```bash
+bash run_fec_baseline_matrix.sh
+python3 summarize_fec_baseline_matrix.py --input-dir output/fec-baseline-matrix/classes-1-batch-4
+```
+
+To stress the proposed aggregation regime, use PREFIXES_PER_EDGE=2, 4, or 8. This subdivides destination prefixes while keeping topology and forwarding next-hop choices unchanged. Vary BATCH_SIZE separately to test update locality. The summary tool rejects workload-hash or snapshot-verdict mismatches. External APKeep, Flash, and Tulkun comparisons remain a separate artifact-adapter layer.
 
 ## 1. Run DSRVM
 
@@ -188,3 +202,21 @@ python3 exp2/run_rq2.py --k 4 --batch-size 4 --seed 1 \
 The runner compares full rebuild, interval incremental, and Safe-Set incremental modes. Each supports serial execution (`--workers 1`) and persistent process-worker execution (`--workers 2 4 8`). It writes workload, raw timings, sampled process-tree memory, per-batch impact statistics, and a summary. Every snapshot is checked against an independent graph walk.
 
 The current process-pool decomposition is implemented for measurement, not asserted to be faster. The preliminary smoke matrix shows coordination/serialization overhead at the tested sizes; use the full k/batch/seed matrix to quantify the break-even point before making any parallel-speedup claim. Fat-tree Flash/APKeep/Tulkun adapters are still required for the external-baseline part of RQ2.
+
+## 3. Plot the isolated FEC matrix
+
+The reproducible plotting script for the k=4, 8, and 16 isolated FEC
+experiments is [plot_fec_results.py](plot_fec_results.py). It validates the
+matched cached/hybrid workloads and verdicts before generating latency,
+tail-latency, memory, update-phase, seed-variation, and FEC-coverage plots,
+plus a conceptual architecture diagram. It exports the plotted values to CSV.
+
+From this directory:
+
+```bash
+python3 -m pip install -r requirements-plot.txt
+python3 plot_fec_results.py
+```
+
+See [PLOTS_AND_REGENERATION.md](output/fec-direct-successor-isolated/PLOTS_AND_REGENERATION.md)
+for generated figure names, output paths, and interpretation cautions.
