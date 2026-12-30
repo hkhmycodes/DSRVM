@@ -591,6 +591,56 @@ def run_tulkun(workload: dict[str, Any], *, out_dir: Path, warmups: int,
 
     warmup_results = [one_run(f"warmup-{i+1}") for i in range(warmups)]
     reps = [one_run(f"repeat-{i+1}") for i in range(repeats)]
+
+    # Independently verify the exact final FIB from a clean Tulkun instance.
+    # IncrementalEvaluator only emits invariants whose verdict changes, so
+    # taking the last line for each pair can otherwise combine observations
+    # from different sequence positions. BurstEvaluator loads rule_final/ and
+    # rechecks the complete pair set from one static final-state snapshot.
+    final_rule_path = config_dir / "rule_final"
+    final_command = [
+        str(java_home / "bin" / "java"), *java_opts, "-jar", str(jar.resolve()),
+        "bs", config_name, "-t", "1", "--thread_pool_size", "1",
+        "--show_result", "--rule_path", str(final_rule_path.resolve()),
+    ]
+    final_snapshot_run = run_process(
+        final_command, cwd=vendor, env=env, timeout=timeout
+    )
+    (out_dir / "final-state.stdout.log").write_text(
+        final_snapshot_run["stdout"], encoding="utf-8"
+    )
+    (out_dir / "final-state.stderr.log").write_text(
+        final_snapshot_run["stderr"], encoding="utf-8"
+    )
+    final_snapshot_pairs = parse_tulkun_pairs(final_snapshot_run["stdout"])
+    final_snapshot_runtime_errors = parse_tulkun_runtime_errors(
+        final_snapshot_run["stderr"]
+    )
+    final_snapshot_update_warnings = parse_tulkun_update_warnings(
+        final_snapshot_run["stderr"]
+    )
+    final_snapshot_status = (
+        "completed"
+        if final_snapshot_run["returncode"] == 0
+        and len(final_snapshot_pairs) == pair_count
+        and not final_snapshot_runtime_errors
+        and not final_snapshot_update_warnings
+        else "incomplete"
+    )
+    final_state_snapshot = {
+        "status": final_snapshot_status,
+        "pair_result_count": len(final_snapshot_pairs),
+        "expected_pair_count": pair_count,
+        "pair_results": final_snapshot_pairs,
+        "runtime_errors": final_snapshot_runtime_errors,
+        "update_warnings": final_snapshot_update_warnings,
+        "returncode": final_snapshot_run["returncode"],
+        "wall_seconds": final_snapshot_run["wall_seconds"],
+        "peak_rss_kib_sampled": final_snapshot_run["peak_rss_kib_sampled"],
+        "verification_mode": "BurstEvaluator over complete exported final FIB",
+        "timing_role": "correctness diagnostic only; excluded from incremental timing metrics",
+    }
+
     complete = all(r["pair_result_count"] == pair_count for r in reps)
     canonical = reps[0]["pair_results"]
     stable = complete and all(r["pair_results"] == canonical for r in reps[1:])
@@ -653,6 +703,7 @@ def run_tulkun(workload: dict[str, Any], *, out_dir: Path, warmups: int,
         "configuration_path": str(config_snapshot),
         "vendor_configuration_path": str(config_dir),
         "final_pair_results": canonical,
+        "final_state_snapshot": final_state_snapshot,
         "time_summaries": [r["time_summaries"] for r in reps],
         "wall_seconds": summarize([r["wall_seconds"] for r in reps]),
         "peak_rss_mib_sampled": summarize([r["peak_rss_kib"] / 1024 for r in reps]),
