@@ -112,6 +112,7 @@ def run(apkeep_jar, config_dir, output_dir, *, java="java",
         raise FileNotFoundError(apkeep_jar)
     if not (config_dir / "initial").is_file():
         raise FileNotFoundError(config_dir / "initial")
+    (apkeep_jar.parent / "results").mkdir(parents=True, exist_ok=True)
 
     master, slave = pty.openpty()
     env = os.environ.copy()
