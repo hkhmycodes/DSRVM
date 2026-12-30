@@ -216,13 +216,13 @@ class FatTreeRQ2Test(unittest.TestCase):
         assert_oracle()
         # Split one destination class and then retire the new boundary.  This
         # exercises fallback action-ID insertion/removal and cache remapping.
-        split = (0, IPv4Network("0.0.0.0/4"), 0)
+        split = (0, IPv4Network("0.0.0.0/7"), 0)
         fec.apply_batch([("replace", 0, split)])
-        self.assertIn(1 << 28, fec.boundaries)
+        self.assertIn(1 << 25, fec.boundaries)
         self.assertEqual(fec.boundaries, sorted(set(fec.boundaries)))
         assert_oracle()
         fec.apply_batch([("remove", 0, None)])
-        self.assertNotIn(1 << 28, fec.boundaries)
+        self.assertNotIn(1 << 25, fec.boundaries)
         assert_oracle()
 
     def test_fec_port_only_changes_do_not_invalidate_graph_verdicts(self):
