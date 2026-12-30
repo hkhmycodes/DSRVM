@@ -492,6 +492,36 @@ def parse_tulkun_runtime_errors(stderr: str) -> list[str]:
 def run_tulkun(workload: dict[str, Any], *, out_dir: Path, warmups: int,
                repeats: int, heap: str, timeout: int) -> dict[str, Any]:
     vendor = EXP2 / "vendor" / "tulkun"
+
+    # Require the reproducibly built JAR containing our narrow compatibility
+    # patch. The upstream Git HEAD remains pinned and is restored after build.
+    patch_id = "tulkun-null-cib-guard-v1"
+    patch_file = HERE / "patches" / "tulkun-null-cib-guard.patch"
+    marker = vendor / "target" / f"dsrvm-{patch_id}.txt"
+    if not patch_file.is_file() or not marker.is_file():
+        raise RuntimeError(
+            "Tulkun compatibility-patched JAR is not built. "
+            "Run: bash build_external_baselines.sh"
+        )
+    patch_sha256 = file_sha256(patch_file)
+    marker_text = marker.read_text(encoding="utf-8")
+    required_marker = (
+        f"upstream_revision={EXPECTED_BASELINE_REVISIONS['tulkun']}\\n"
+        f"patch_id={patch_id}\\n"
+        f"patch_sha256={patch_sha256}\\n"
+    )
+    if marker_text != required_marker:
+        raise RuntimeError(
+            "Tulkun JAR patch marker does not match the checked-in patch. "
+            "Rebuild with: bash build_external_baselines.sh"
+        )
+    source_patch = {
+        "id": patch_id,
+        "sha256": patch_sha256,
+        "application": "build-time source patch; upstream checkout restored after packaging",
+        "upstream_revision": EXPECTED_BASELINE_REVISIONS["tulkun"],
+    }
+
     jar = find_tulkun_jar(vendor)
     java_home = Path(os.environ.get(
         "JAVA_HOME_TULKUN", "/usr/lib/jvm/java-8-openjdk-amd64"))
@@ -573,6 +603,7 @@ def run_tulkun(workload: dict[str, Any], *, out_dir: Path, warmups: int,
         "per_repeat_runtime_error_count": [len(r["runtime_errors"]) for r in reps],
         "warmup_runtime_error_count": [len(r["runtime_errors"]) for r in warmup_results],
         "property": "endpoint-pair reachability",
+        "source_patch": source_patch,
         "verification_scope": (
             "Tulkun ordered edge-switch pairs; destination /24 packet-space; Planner "
             "generates path queries bounded by shortest+2, matching its public evaluation convention."
