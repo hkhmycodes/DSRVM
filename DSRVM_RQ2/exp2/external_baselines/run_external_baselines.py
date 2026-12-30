@@ -489,6 +489,20 @@ def parse_tulkun_runtime_errors(stderr: str) -> list[str]:
     return errors
 
 
+def parse_tulkun_update_warnings(stderr: str) -> list[str]:
+    """Detect rejected FIB changes that Tulkun logs without failing the process."""
+    rejected = []
+    for line in stderr.splitlines():
+        line = line.strip()
+        if (
+            "rule is not exists" in line
+            or "rule change type error" in line
+        ):
+            if line not in rejected:
+                rejected.append(line)
+    return rejected
+
+
 def run_tulkun(workload: dict[str, Any], *, out_dir: Path, warmups: int,
                repeats: int, heap: str, timeout: int) -> dict[str, Any]:
     vendor = EXP2 / "vendor" / "tulkun"
@@ -558,10 +572,12 @@ def run_tulkun(workload: dict[str, Any], *, out_dir: Path, warmups: int,
         pairs = parse_tulkun_pairs(result["stdout"])
         time_summaries = parse_tulkun_times(result["stdout"])
         runtime_errors = parse_tulkun_runtime_errors(result["stderr"])
+        update_warnings = parse_tulkun_update_warnings(result["stderr"])
         return {
             "pair_results": pairs, "pair_result_count": len(pairs),
             "time_summaries": time_summaries,
             "runtime_errors": runtime_errors,
+            "update_warnings": update_warnings,
             "wall_seconds": result["wall_seconds"],
             "peak_rss_kib": result["peak_rss_kib_sampled"],
         }
@@ -590,9 +606,14 @@ def run_tulkun(workload: dict[str, Any], *, out_dir: Path, warmups: int,
     runtime_errors = sorted({
         error for run in all_runs for error in run["runtime_errors"]
     })
+    update_warnings = sorted({
+        warning for run in all_runs for warning in run["update_warnings"]
+    })
     runtime_clean = not runtime_errors
+    updates_clean = not update_warnings
     status = (
         "runtime-error" if not runtime_clean
+        else "update-rejected" if not updates_clean
         else "completed" if stable and task_times_complete
         else "needs-output-validation"
     )
@@ -600,15 +621,19 @@ def run_tulkun(workload: dict[str, Any], *, out_dir: Path, warmups: int,
         "status": status,
         "runtime_errors_absent": runtime_clean,
         "runtime_errors": runtime_errors,
+        "update_warnings_absent": updates_clean,
+        "update_warnings": update_warnings,
         "per_repeat_runtime_error_count": [len(r["runtime_errors"]) for r in reps],
         "warmup_runtime_error_count": [len(r["runtime_errors"]) for r in warmup_results],
+        "per_repeat_update_warning_count": [len(r["update_warnings"]) for r in reps],
+        "warmup_update_warning_count": [len(r["update_warnings"]) for r in warmup_results],
         "property": "endpoint-pair reachability",
         "source_patch": source_patch,
         "verification_scope": (
             "Tulkun ordered edge-switch pairs; destination /24 packet-space; Planner "
             "generates path queries bounded by shortest+2, matching its public evaluation convention."
         ),
-        "update_protocol": "sequential single-rule events; native atomic modify for replacement",
+        "update_protocol": "sequential single-rule delete/insert primitives; every replacement is delete then insert and DSRVM uses the identical trace",
         "warmups": warmups, "repeats": repeats,
         "sequence_event_count": sequence_count,
         "expected_endpoint_pair_queries": pair_count,
@@ -681,6 +706,7 @@ def validate_tulkun(tulkun: dict[str, Any], dsrvm: dict[str, Any],
             "task exceptions or incomplete update-task timing prevent a correctness pass."
         )
         comparison["runtime_errors"] = tulkun.get("runtime_errors", [])
+        comparison["update_warnings"] = tulkun.get("update_warnings", [])
     else:
         comparison["status"] = comparison.pop("pair_result_status")
     return comparison
@@ -698,7 +724,7 @@ def markdown_summary(result: dict[str, Any]) -> str:
         "|---|---|---|---|",
         "| DSRVM | Loop + reachability | Atomic batch or one rule, matching each derived workload | Full per-class; endpoint reachability projected to edge switches |",
         "| Flash | Loop | Atomic multi-rule batch | Native EarlyDetector event detection plus full-snapshot boolean oracle |",
-        "| Tulkun | Reachability | One rule; native modify for replacement | Ordered edge-pair queries, destination /24, shortest+2 path bound |",
+        "| Tulkun | Reachability | One rule; replacement split into delete then insert | Ordered edge-pair queries, destination /24, shortest+2 path bound |",
         "| APKeep | Loop detection | Primitive one-rule events; replace split remove/add | Affected-update loop witnesses, not a full-state snapshot API |",
         "",
         "APKeep witness counts are reported separately and are not used for full-snapshot equality or a direct speed ranking. Tulkun's timing includes its distributed single-machine simulation; it is not treated as a centralized verifier-only latency.",
@@ -881,14 +907,14 @@ def main() -> int:
 
     if "tulkun" in args.tools:
         rule_wl = per_rule_workload(atomic)
-        rule_path = out / f"{stem}.per-rule.workload.json"
+        rule_path = out / f"{stem}.tulkun-primitive.workload.json"
         write_json(rule_path, rule_wl)
         dsrvm = run_dsrvm(
             rule_path, k=args.k, seed=args.seed, batch_size=args.batch_size,
             track="reach", warmups=args.warmups, repeats=args.repeats,
-            out_dir=out / "dsrvm-per-rule-reach",
+            out_dir=out / "dsrvm-tulkun-primitive-reach",
             fec_min_saving=args.fec_min_saving, timeout=args.timeout)
-        result["dsrvm"]["per-rule-reach"] = dsrvm
+        result["dsrvm"]["tulkun-primitive-reach"] = dsrvm
         tulkun_dir = out / "tulkun"
         tulkun_dir.mkdir(exist_ok=True)
         tulkun = run_tulkun(
@@ -897,7 +923,7 @@ def main() -> int:
         result["baselines"]["tulkun"] = tulkun
         result["validation"]["tulkun-vs-dsrvm"] = validate_tulkun(
             tulkun, dsrvm, atomic["destination_edges"])
-        result["artifacts"]["per_rule_workload"] = str(rule_path)
+        result["artifacts"]["tulkun_primitive_workload"] = str(rule_path)
         result["artifacts"]["tulkun_config"] = tulkun["configuration_path"]
 
     if "apkeep" in args.tools:
