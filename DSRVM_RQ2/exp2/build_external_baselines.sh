@@ -58,6 +58,13 @@ echo "Building APKeep (upstream documents JDK 11 / Maven 3.9.x)..."
   trap - EXIT
 )
 
+# Allow validating APKeep independently before installing the JDKs required by
+# Flash and Tulkun. Invoke with: bash build_external_baselines.sh --apkeep-only
+if [[ "${1:-}" == "--apkeep-only" ]]; then
+  echo "APKeep build completed. Flash and Tulkun were intentionally skipped."
+  exit 0
+fi
+
 echo "Building Flash (artifact POM targets JDK 17)..."
 (
   if [[ -n "${JAVA_HOME_FLASH:-}" ]]; then
