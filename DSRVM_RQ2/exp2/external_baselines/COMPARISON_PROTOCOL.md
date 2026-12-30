@@ -66,7 +66,9 @@ Run one tool at a time during initial debugging, for example:
       --k 4 --seed 1 --batch-size 4 --tools flash --warmups 0 --repeats 1
 
 Do not start the full matrix until all tool statuses and semantic checks have
-been reviewed for the k=4 smoke run.
+been reviewed for the k=4 smoke run. The adapter unit tests can be run first:
+
+    python3 -m unittest external_baselines.test_exporters
 
 ## 3. Update protocols and comparability
 
@@ -137,13 +139,12 @@ After the k=4 smoke run passes its relevant semantic checks, a suggested
 matrix is k in 4, 8, 16 and seeds 1 through 5. Keep batch-size fixed unless
 the research question explicitly studies it:
 
-    for k in 4 8 16; do
-      for seed in 1 2 3 4 5; do
-        python3 external_baselines/run_external_baselines.py \
-          --k "$k" --seed "$seed" --batch-size 4 \
-          --warmups 1 --repeats 5
-      done
-    done
+    bash external_baselines/run_external_baseline_matrix.sh
+
+The matrix wrapper defaults to k=4,8,16 and seeds 1 through 5. Its values can
+be overridden through K_VALUES, SEEDS, BATCH_SIZE, WARMUPS, REPEATS, TOOLS,
+JAVA_HEAP, and TIMEOUT environment variables. For example, use TOOLS=flash to
+run only the Flash loop comparison.
 
 Each tuple has a separate output directory, so the JSON summaries are not
 overwritten by subsequent k/seed runs.
