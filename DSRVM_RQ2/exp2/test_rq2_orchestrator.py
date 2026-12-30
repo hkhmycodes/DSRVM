@@ -185,10 +185,12 @@ class FatTreeRQ2Test(unittest.TestCase):
 
         names = ["A"] + [f"B{i}" for i in range(8)]
         # Port zero is reserved for the table-miss/drop action in DSRVM.
-        links = {(0, i + 1): i + 1 for i in range(8)}
+        # A dense action alphabet makes the packed action-ID fallback smaller
+        # than one separate packet-class mask per action.
+        links = {(0, port): ((port - 1) % 8) + 1 for port in range(1, 65)}
         initial = {
-            index: (0, IPv4Network((index << 29, 3)), index + 1)
-            for index in range(8)
+            index: (0, IPv4Network((index << 26, 6)), index + 1)
+            for index in range(64)
         }
         fec = BitSlicedFECModel(names, links, initial, names)
         stats = fec.fec_statistics()
