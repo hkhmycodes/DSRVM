@@ -189,6 +189,7 @@ public final class FlashLoopAdapter {
 
         int snapshot = 0;
         for (Batch batch : batches) {
+            long maintenanceStart = System.nanoTime();
             List<Rule> insertions = new ArrayList<>();
             List<Rule> deletions = new ArrayList<>();
             Set<Device> newClosed = new HashSet<>();
@@ -238,7 +239,6 @@ public final class FlashLoopAdapter {
                 }
             }
 
-            long maintenanceStart = System.nanoTime();
             ConflictFreeChanges changes = model.miniBatch(insertions, deletions);
             model.update(changes);
             long maintained = System.nanoTime();
