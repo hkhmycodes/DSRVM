@@ -1,0 +1,129 @@
+diff --git a/src/main/java/org/sngroup/verifier/Node.java b/src/main/java/org/sngroup/verifier/Node.java
+--- a/src/main/java/org/sngroup/verifier/Node.java
++++ b/src/main/java/org/sngroup/verifier/Node.java
+@@ -324,8 +324,12 @@
+             if ( oldCorrelation || newCorrelation){
+                 Collection<CibTuple> oldCibs = actionToCib.get(change.getOldAction());
+-                if (oldCibs == null) oldCibs = new Vector<>();
+-                oldCibs.addAll(actionToCib.get(ForwardAction.getNullAction()));
+-                oldCibs = new Vector<>(oldCibs); // å æåä¼äº§çæªç¥BUG
+-                for (CibTuple cib: oldCibs){
++                Collection<CibTuple> nullActionCibs =
++                        actionToCib.get(ForwardAction.getNullAction());
++                Vector<CibTuple> oldCibsToProcess = new Vector<>();
++                if (oldCibs != null) oldCibsToProcess.addAll(oldCibs);
++                if (nullActionCibs != null && nullActionCibs != oldCibs) {
++                    oldCibsToProcess.addAll(nullActionCibs);
++                }
++                for (CibTuple cib: oldCibsToProcess){
+                     int intersection = bdd.and(pre, cib.predicate);
+                     if (intersection != 0) {
+@@ -557,7 +561,27 @@
+     }
+ 
+ 
++    /**
++     * Emit the final verdict for an ingress node only after all of its
++     * successor result streams have been observed. Internal nodes are not
++     * endpoint-pair verdicts and must not be included in the final snapshot.
++     */
++    public synchronized void showIngressResult() {
++        if (!isIngress) {
++            throw new IllegalStateException(
++                    "Final snapshot requested for non-ingress node: " + getNodeName());
++        }
++        if (!hasResult || cibInStore.size() != next.size()) {
++            throw new IllegalStateException(
++                    "Incomplete ingress result at " + getNodeName()
++                    + ": hasResult=" + hasResult
++                    + ", received=" + cibInStore.size()
++                    + ", expected=" + next.size());
++        }
++        showResult();
++    }
++
+     public synchronized void showResult() {
+         if (Configuration.getConfiguration().isShowResult()) {
+             Map<Count, Integer> cibOut = getCibOut();
+             CibMessage cibMessage = new CibMessage();
+diff --git a/src/main/java/org/sngroup/verifier/Trie.java b/src/main/java/org/sngroup/verifier/Trie.java
+--- a/src/main/java/org/sngroup/verifier/Trie.java
++++ b/src/main/java/org/sngroup/verifier/Trie.java
+@@ -68,5 +68,23 @@
+         t.add(rule);
+         return ret;
+     }
+ 
++    /**
++     * Remove a rule from the prefix index when it is deleted from a device.
++     * Keep empty trie nodes in place; they are harmless and avoid restructuring
++     * the prefix tree during incremental updates.
++     */
++    public boolean remove(Rule rule) {
++        TrieNode t = this.root;
++        long dstIp = rule.ip;
++        long bit = 1L << 31;
++        for (int i = 0; i < rule.getPriority(); i++) {
++            boolean flag = (bit & dstIp) == 0;
++            t = flag ? t.left : t.right;
++            if (t == null) return false;
++            bit >>= 1;
++        }
++        return t.getRules().remove(rule);
++    }
++
+ }
+diff --git a/src/main/java/org/sngroup/verifier/Device.java b/src/main/java/org/sngroup/verifier/Device.java
+--- a/src/main/java/org/sngroup/verifier/Device.java
++++ b/src/main/java/org/sngroup/verifier/Device.java
+@@ -689,6 +689,7 @@
+         List<Change> changes = new LinkedList<>();
+         TSBDD bdd = bddEngine.getBDD();
+         int hit = rule.getHit();
++        trie.remove(rule);
+         rules.remove(rule);
+         rule2Rule.remove(rule);
+         rules.sort(Comparator0.comparingInt(r -> r.prefixLen));
+diff --git a/src/main/java/org/sngroup/test/runner/SimulationRunner.java b/src/main/java/org/sngroup/test/runner/SimulationRunner.java
+--- a/src/main/java/org/sngroup/test/runner/SimulationRunner.java
+@@ -51,7 +51,11 @@
+     public Device getDevice(String name){
+         return devices.get(name);
+    }
+ 
++    public int showIngressResults() {
++        int count = 0;
++        for (Device device : devices.values()) {
++            for (org.sngroup.verifier.Node node : device.srcNodes) {
++                node.showIngressResult();
++                count++;
++            }
++        }
++        return count;
++    }
++
+     @Override
+     public void build() {
+         threadPool = ThreadPool.FixedThreadPool(Configuration.getConfiguration().getThreadPoolSize());
+diff --git a/src/main/java/org/sngroup/test/evaluator/IncrementalEvaluator.java b/src/main/java/org/sngroup/test/evaluator/IncrementalEvaluator.java
+--- a/src/main/java/org/sngroup/test/evaluator/IncrementalEvaluator.java
++++ b/src/main/java/org/sngroup/test/evaluator/IncrementalEvaluator.java
+@@ -72,6 +72,14 @@
+         } catch (IOException e) {
+             e.printStackTrace();
+        }
++        if (!(runner instanceof SimulationRunner)) {
++            throw new IllegalStateException("Final snapshot requires SimulationRunner");
++        }
++        runner.awaitFinished();
++        long finalSnapshotStart = System.nanoTime();
++        System.out.println("DSRVM_FINAL_INCREMENTAL_SNAPSHOT_BEGIN");
++        int ingressCount = ((SimulationRunner) runner).showIngressResults();
++        System.out.println(
++                "DSRVM_FINAL_INCREMENTAL_SNAPSHOT_INGRESS_COUNT=" + ingressCount);
++        System.out.println("DSRVM_FINAL_INCREMENTAL_SNAPSHOT_END");
++        System.out.println("DSRVM_FINAL_INCREMENTAL_SNAPSHOT_TIME_NS="
++                + (System.nanoTime() - finalSnapshotStart));
+         List<Long> computingTimeList = Evaluator.getTaskTime(Configuration.getConfiguration().isShowTimelist());
+         computingTimeList.remove(0);
+         System.out.println("verification time: " + computingTimeList + ",\n\t avg: " + Utility.nanotimeToMillsTime(Utility.avg(computingTimeList)) + "ms");
