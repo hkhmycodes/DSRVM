@@ -67,11 +67,13 @@ def _markdown(result):
         mask_bytes_text = f"{mean_mask_bytes:.0f}" if mean_mask_bytes is not None else "—"
         fallback_bytes_text = f"{mean_fallback_bytes:.0f}" if mean_fallback_bytes is not None else "—"
         successor_bytes_text = f"{mean_successor_bytes:.0f}" if mean_successor_bytes is not None else "—"
+        fec_saving_text = (
+            f"{item['fec_min_saving']:.2f}"
+            if item["fec_min_saving"] is not None else "—"
+        )
         lines.append(
             f"| {item['track']} | {item['engine']} | {item['workers']} | "
-            f"{item['fec_min_saving']:.2f} | " if item["fec_min_saving"] is not None else
-            f"| {item['track']} | {item['engine']} | {item['workers']} | — | "
-            f"{init['median']:.4f} | {update['median']:.4f} | "
+            f"{fec_saving_text} | {init['median']:.4f} | {update['median']:.4f} | "
             f"{update['p95']:.4f} | {update['p99']:.4f} | "
             f"{mean_changed:.2f} | {mean_safe:.3f} | {rss:.1f} | "
             f"{fec_groups_text} | {fallback_text} | {mask_bytes_text} | "
@@ -84,8 +86,8 @@ def _markdown(result):
         "- `rebuild` reconstructs the interval relation for every post-batch snapshot.",
         "- `incremental-interval` updates only changed device/prefix ranges but re-verifies all sources in affected packet classes.",
         "- `incremental-safe-set` additionally restricts recomputation to reverse-reachable sources in the old and new graphs.",
-        "- `incremental-fec` chooses between packed action-equivalence masks and compact action-ID arrays per device. Its `--fec-min-savings` sweep requires a minimum estimated memory saving before selecting packed FEC; compare thresholds on identical workloads rather than treating one as optimal. The engine is serial. The structure estimate reports mask, fallback, and successor-index storage; process-tree RSS remains the authority for total memory.
-- The FEC update path merges sorted old/new successor indexes and batches packet-class partition remapping for newly introduced and retired boundaries.",
+        "- `incremental-fec` chooses between packed action-equivalence masks and compact action-ID arrays per device. Its `--fec-min-savings` sweep requires a minimum estimated memory saving before selecting packed FEC; compare thresholds on identical workloads rather than treating one as optimal. The engine is serial. The structure estimate reports mask, fallback, and successor-index storage; process-tree RSS remains the authority for total memory.",
+        "- The FEC update path merges sorted old/new successor indexes and batches packet-class partition remapping for newly introduced and retired boundaries.",
         "- Worker counts above one use persistent process workers. Pool startup is reported separately; it is not included in update-to-verdict latency.",
         "- An atomic batch is applied completely before the next verdict is published. Single-rule and multi-device update costs are distinguished in the raw JSON.",
         "- Reachability is measured between edge-switch endpoints (representing attached host subnets), not arbitrary intermediate switches.",
