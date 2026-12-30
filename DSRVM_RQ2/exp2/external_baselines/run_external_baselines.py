@@ -459,15 +459,96 @@ def parse_tulkun_pairs(stdout: str) -> dict[str, bool]:
     return latest
 
 
-def parse_tulkun_final_snapshot_pairs(stdout: str) -> dict[str, bool]:
-    """Read only the read-only full-state sweep emitted after all updates."""
+TULKUN_RESULT_PATTERN = re.compile(
+    r"invariants:\\s*\\((.*?),\\s*(.*?)\\)\\s*,\\s*result:\\s*(true|false)", re.I
+)
+
+
+def parse_tulkun_snapshot_result_lines(
+    output: str, expected_pairs: set[str]
+) -> dict[str, bool]:
+    """Parse a complete snapshot and reject duplicate, missing, or unknown pairs."""
+    observed: dict[str, bool] = {}
+    errors: list[str] = []
+    invariant_lines = [
+        (line_no, line)
+        for line_no, line in enumerate(strip_ansi(output).splitlines(), start=1)
+        if "invariants:" in line.lower()
+    ]
+
+    for line_no, line in invariant_lines:
+        match = TULKUN_RESULT_PATTERN.search(line)
+        if not match:
+            errors.append(f"line {line_no}: malformed invariant result")
+            continue
+        path = match.group(2).strip().strip("'\\\" ")
+        if path.count(".*") != 1:
+            errors.append(f"line {line_no}: unexpected invariant path {path!r}")
+            continue
+        source, destination = (
+            token.strip().strip("'\\\" ") for token in path.split(".*", 1)
+        )
+        pair = f"{source}->{destination}"
+        if pair not in expected_pairs:
+            errors.append(f"line {line_no}: unexpected endpoint pair {pair}")
+            continue
+        if pair in observed:
+            errors.append(f"line {line_no}: duplicate endpoint pair {pair}")
+            continue
+        observed[pair] = match.group(3).lower() == "true"
+
+    missing = sorted(expected_pairs - set(observed))
+    if missing:
+        errors.append(f"missing endpoint pairs: {missing[:12]}")
+    if len(invariant_lines) != len(expected_pairs):
+        errors.append(
+            f"snapshot emitted {len(invariant_lines)} invariant lines; "
+            f"expected exactly {len(expected_pairs)}"
+        )
+    if errors:
+        raise ValueError(
+            "Invalid complete Tulkun snapshot: " + "; ".join(errors[:12])
+        )
+    return observed
+
+
+def parse_tulkun_snapshot_ingress_count(stdout: str) -> int | None:
+    """Return the unique v4 ingress-count marker, or None if malformed/absent."""
+    text = strip_ansi(stdout)
+    pattern = re.compile(
+        r"^DSRVM_FINAL_INCREMENTAL_SNAPSHOT_INGRESS_COUNT=(\\d+)\\s*$",
+        re.M,
+    )
+    matches = pattern.findall(text)
+    return int(matches[0]) if len(matches) == 1 else None
+
+
+def parse_tulkun_final_snapshot_pairs(
+    stdout: str,
+    expected_pairs: set[str],
+    expected_ingress_count: int,
+) -> dict[str, bool]:
+    """Strictly parse the v4 ingress-only final snapshot."""
     text = strip_ansi(stdout)
     begin = "DSRVM_FINAL_INCREMENTAL_SNAPSHOT_BEGIN"
     end = "DSRVM_FINAL_INCREMENTAL_SNAPSHOT_END"
-    if begin not in text or end not in text:
-        return {}
-    section = text.split(begin, 1)[1].split(end, 1)[0]
-    return parse_tulkun_pairs(section)
+    if text.count(begin) != 1 or text.count(end) != 1:
+        raise ValueError("expected exactly one begin marker and one end marker")
+    begin_at = text.index(begin)
+    end_at = text.index(end)
+    if begin_at >= end_at:
+        raise ValueError("final snapshot markers are out of order")
+
+    ingress_count = parse_tulkun_snapshot_ingress_count(text)
+    if ingress_count is None:
+        raise ValueError("missing, duplicate, or malformed ingress-count marker")
+    if ingress_count != expected_ingress_count:
+        raise ValueError(
+            f"ingress count {ingress_count} != expected {expected_ingress_count}"
+        )
+
+    section = text[begin_at + len(begin):end_at]
+    return parse_tulkun_snapshot_result_lines(section, expected_pairs)
 
 
 def parse_tulkun_final_snapshot_time_ns(stdout: str) -> int | None:
@@ -529,13 +610,13 @@ def run_tulkun(workload: dict[str, Any], *, out_dir: Path, warmups: int,
 
     # Require the reproducibly built JAR containing our narrow compatibility
     # patch. The upstream Git HEAD remains pinned and is restored after build.
-    patch_id = "tulkun-compatibility-v3"
+    patch_id = "tulkun-compatibility-v4"
     patch_file = HERE / "patches" / f"{patch_id}.patch"
     marker = vendor / "target" / f"dsrvm-{patch_id}.txt"
     if not patch_file.is_file() or not marker.is_file():
         raise RuntimeError(
             "Tulkun compatibility-patched JAR is not built. "
-            "Run: bash build_tulkun_compat.sh"
+            "Run: bash patch_tulkun_v4_local.sh"
         )
     patch_sha256 = file_sha256(patch_file)
     marker_text = marker.read_text(encoding="utf-8")
@@ -596,7 +677,20 @@ def run_tulkun(workload: dict[str, Any], *, out_dir: Path, warmups: int,
         if result["returncode"] != 0:
             raise RuntimeError(f"Tulkun failed ({label}): {result['stdout'][-2500:]}\n"
                                f"{result['stderr'][-2500:]}")
-        pairs = parse_tulkun_final_snapshot_pairs(result["stdout"])
+        ingress_count = parse_tulkun_snapshot_ingress_count(result["stdout"])
+        snapshot_validation_error = None
+        expected_pairs = {
+            f"{source}->{destination}"
+            for source in endpoints for destination in endpoints
+            if source != destination
+        }
+        try:
+            pairs = parse_tulkun_final_snapshot_pairs(
+                result["stdout"], expected_pairs, pair_count
+            )
+        except ValueError as exc:
+            pairs = {}
+            snapshot_validation_error = str(exc)
         trace_log_pairs = parse_tulkun_pairs(result["stdout"])
         final_snapshot_sweep_time_ns = parse_tulkun_final_snapshot_time_ns(
             result["stdout"]
@@ -613,8 +707,12 @@ def run_tulkun(workload: dict[str, Any], *, out_dir: Path, warmups: int,
         update_warnings = parse_tulkun_update_warnings(result["stderr"])
         return {
             "pair_results": pairs, "pair_result_count": len(pairs),
-            "final_snapshot_marker_present": "DSRVM_FINAL_INCREMENTAL_SNAPSHOT_BEGIN" in result["stdout"]
-                and "DSRVM_FINAL_INCREMENTAL_SNAPSHOT_END" in result["stdout"],
+            "final_snapshot_marker_present": (
+                result["stdout"].count("DSRVM_FINAL_INCREMENTAL_SNAPSHOT_BEGIN") == 1
+                and result["stdout"].count("DSRVM_FINAL_INCREMENTAL_SNAPSHOT_END") == 1
+            ),
+            "ingress_count": ingress_count,
+            "snapshot_validation_error": snapshot_validation_error,
             "final_snapshot_sweep_time_ns": final_snapshot_sweep_time_ns,
             "trace_log_last_emitted_pair_results": trace_log_pairs,
             "time_summaries": time_summaries,
@@ -648,7 +746,20 @@ def run_tulkun(workload: dict[str, Any], *, out_dir: Path, warmups: int,
     (out_dir / "final-state.stderr.log").write_text(
         final_snapshot_run["stderr"], encoding="utf-8"
     )
-    final_snapshot_pairs = parse_tulkun_pairs(final_snapshot_run["stdout"])
+    expected_pairs = {
+        f"{source}->{destination}"
+        for source in workload["destination_edges"]
+        for destination in workload["destination_edges"]
+        if source != destination
+    }
+    static_snapshot_validation_error = None
+    try:
+        final_snapshot_pairs = parse_tulkun_snapshot_result_lines(
+            final_snapshot_run["stdout"], expected_pairs
+        )
+    except ValueError as exc:
+        final_snapshot_pairs = {}
+        static_snapshot_validation_error = str(exc)
     final_snapshot_runtime_errors = parse_tulkun_runtime_errors(
         final_snapshot_run["stderr"]
     )
@@ -658,6 +769,7 @@ def run_tulkun(workload: dict[str, Any], *, out_dir: Path, warmups: int,
     final_snapshot_status = (
         "completed"
         if final_snapshot_run["returncode"] == 0
+        and static_snapshot_validation_error is None
         and len(final_snapshot_pairs) == pair_count
         and not final_snapshot_runtime_errors
         and not final_snapshot_update_warnings
@@ -668,6 +780,7 @@ def run_tulkun(workload: dict[str, Any], *, out_dir: Path, warmups: int,
         "pair_result_count": len(final_snapshot_pairs),
         "expected_pair_count": pair_count,
         "pair_results": final_snapshot_pairs,
+        "snapshot_validation_error": static_snapshot_validation_error,
         "runtime_errors": final_snapshot_runtime_errors,
         "update_warnings": final_snapshot_update_warnings,
         "returncode": final_snapshot_run["returncode"],
@@ -677,11 +790,14 @@ def run_tulkun(workload: dict[str, Any], *, out_dir: Path, warmups: int,
         "timing_role": "correctness diagnostic only; excluded from incremental timing metrics",
     }
 
+    all_runs_for_snapshot_validation = warmup_results + reps
     complete = all(
         r["pair_result_count"] == pair_count
         and r["final_snapshot_marker_present"]
+        and r["ingress_count"] == pair_count
+        and r["snapshot_validation_error"] is None
         and r["final_snapshot_sweep_time_ns"] is not None
-        for r in reps
+        for r in all_runs_for_snapshot_validation
     )
     canonical = reps[0]["pair_results"]
     stable = complete and all(r["pair_results"] == canonical for r in reps[1:])
@@ -712,7 +828,10 @@ def run_tulkun(workload: dict[str, Any], *, out_dir: Path, warmups: int,
     status = (
         "runtime-error" if not runtime_clean
         else "update-rejected" if not updates_clean
-        else "completed" if stable and task_times_complete
+        else "completed" if (
+            complete and stable and task_times_complete
+            and final_state_snapshot["status"] == "completed"
+        )
         else "needs-output-validation"
     )
     return {
@@ -737,6 +856,17 @@ def run_tulkun(workload: dict[str, Any], *, out_dir: Path, warmups: int,
         "expected_endpoint_pair_queries": pair_count,
         "planner_endpoint_pair_queries": query_count,
         "per_repeat_pair_result_count": [r["pair_result_count"] for r in reps],
+        "warmup_pair_result_count": [r["pair_result_count"] for r in warmup_results],
+        "per_repeat_ingress_count": [r["ingress_count"] for r in reps],
+        "warmup_ingress_count": [r["ingress_count"] for r in warmup_results],
+        "per_repeat_snapshot_validation_error": [
+            r["snapshot_validation_error"] for r in reps
+        ],
+        "warmup_snapshot_validation_error": [
+            r["snapshot_validation_error"] for r in warmup_results
+        ],
+        "final_state_snapshot_validation_error": static_snapshot_validation_error,
+        "snapshot_outputs_complete": complete,
         "pair_results_stable_across_repeats": stable,
         "per_repeat_update_task_time_count": task_time_lengths,
         "update_task_times_complete": task_times_complete,
@@ -744,9 +874,10 @@ def run_tulkun(workload: dict[str, Any], *, out_dir: Path, warmups: int,
         "configuration_path": str(config_snapshot),
         "vendor_configuration_path": str(config_dir),
         "pair_result_semantics": (
-            "Node.showResult sweep of all Tulkun invariants after the last incremental "
-            "event; updates result-reporting caches but does not change forwarding rules; "
-            "all pair verdicts come from one live verifier state"
+            "v4 ingress-only Node.showIngressResult sweep after the last incremental "
+            "event; exactly one result is required for each ordered edge-pair query, "
+            "with complete ingress successor inputs; reporting refreshes result caches "
+            "but does not change forwarding rules"
         ),
         "final_pair_results": canonical,
         "incremental_log_last_emitted_pair_results": (
