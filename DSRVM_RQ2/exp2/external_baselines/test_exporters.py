@@ -172,6 +172,22 @@ class ExternalBaselineExporterTests(unittest.TestCase):
                 self.assertNotIn("fw 0 0 drop", content)
                 self.assertNotIn(" drop", content)
 
+            final_rule_dir = config / "rule_final"
+            self.assertTrue(final_rule_dir.is_dir())
+            final_files = sorted(final_rule_dir.iterdir())
+            self.assertEqual(
+                {item.name for item in final_files},
+                set(self.workload["devices"]),
+            )
+            final_rule_count = 0
+            for rule_file in final_files:
+                final_content = rule_file.read_text(encoding="utf-8")
+                self.assertTrue(final_content.strip(), rule_file.name)
+                self.assertNotIn("fw 0 0 drop", final_content)
+                self.assertNotIn(" drop", final_content)
+                final_rule_count += len(final_content.splitlines())
+            self.assertEqual(final_rule_count, len(self.workload["rules"]))
+
 
 if __name__ == "__main__":
     unittest.main(verbosity=2)
