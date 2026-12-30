@@ -58,7 +58,7 @@ The APKeep build helper applies two local build-only compatibility settings: its
 
 ### Archived Tulkun compatibility investigation (excluded from active baselines)
 
-The pinned Tulkun revision was investigated for two update-path defects that affect this workload. The investigation is retained for reproducibility, but Tulkun has been removed from the active baseline set after its live incremental results failed the correctness gate.
+The pinned Tulkun revision was investigated for two update-path concerns that may affect this workload. The investigation is retained for reproducibility, but Tulkun has been removed from the active baseline set after its live incremental results failed the correctness gate.
 
 First, asynchronous propagation can throw a `NullPointerException` when
 `Node.updateByChange()` calls `addAll()` on a missing null-action CIB
