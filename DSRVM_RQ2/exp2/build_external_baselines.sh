@@ -189,7 +189,7 @@ echo "Preparing Tulkun planner environment (Python 3.9+)..."
   .venv/bin/python -m pip install --upgrade pip
   .venv/bin/python -m pip install -r scripts/requirements.txt
 
-  bash "$HERE/build_tulkun_compat.sh"
+  bash "$HERE/patch_tulkun_v4_local.sh"
 )
 
 echo
