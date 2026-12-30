@@ -358,6 +358,33 @@ def export_tulkun(workload: dict[str, Any], config_dir: Path) -> tuple[int, int]
             )
 
     _write_lines(config_dir / "rule_incremental" / "incremental_sequence", sequence)
+
+    # Produce an independent final-state FIB snapshot. Tulkun's incremental
+    # evaluator prints only invariants affected by updates, so its log may not
+    # contain a fresh result for every pair at the final sequence position.
+    # BurstEvaluator can load this complete FIB and recheck all DPVNet pairs
+    # from a clean verifier state.
+    final_by_device = {device: [] for device in devices}
+    for rule in active.values():
+        ip, prefix = _ip_prefix(rule)
+        if prefix != 24:
+            raise ValueError(
+                "Tulkun final-state snapshot currently requires exact /24 "
+                f"forwarding rules; got {rule['prefix']} on {rule['device']}"
+            )
+        final_by_device[rule["device"]].append(
+            f"fw {ip} {prefix} {_out_port(rule)}"
+        )
+    final_rule_dir = config_dir / "rule_final"
+    final_rule_dir.mkdir()
+    for device in devices:
+        if not final_by_device[device]:
+            raise ValueError(
+                f"Tulkun cannot synthesize its implicit DROP default for {device}: "
+                "the final FIB contains no rules"
+            )
+        _write_lines(final_rule_dir / device, sorted(final_by_device[device]))
+
     return len(sequence), len(edges) * (len(edges) - 1)
 
 
