@@ -12,6 +12,8 @@ This directory documents the upstream source checkouts used for the DSRVM extern
 
 The commits are pinned so that subsequent upstream branch changes do not silently alter the baseline. Update a pin only as an explicit experiment change, then record the new commit and rebuild all relevant results.
 
+For Flash, the pinned artifact POM only lists the assembly plugin under `pluginManagement`, and its old `assembly:assembly` invocation is not supported by Assembly Plugin 3.x. The build helper therefore makes a temporary local POM edit that activates `assembly:single` in the `package` phase (with the upstream `jar-with-dependencies` descriptor and `org.snlab.evaluation.Main` manifest entry). It restores the exact pinned POM on success or failure. This is a build compatibility adjustment only; it does not modify the pinned upstream source or change Flash's verification algorithm.
+
 ## Install the source checkouts on the VM
 
 From `DSRVM_RQ2/exp2`:
