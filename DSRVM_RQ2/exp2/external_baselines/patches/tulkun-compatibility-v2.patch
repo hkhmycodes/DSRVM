@@ -21,7 +21,7 @@ diff --git a/src/main/java/org/sngroup/verifier/Node.java b/src/main/java/org/sn
 diff --git a/src/main/java/org/sngroup/verifier/Trie.java b/src/main/java/org/sngroup/verifier/Trie.java
 --- a/src/main/java/org/sngroup/verifier/Trie.java
 +++ b/src/main/java/org/sngroup/verifier/Trie.java
-@@ -67,6 +67,21 @@
+@@ -67,6 +67,24 @@
          t.add(rule);
          return ret;
      }
