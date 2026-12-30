@@ -73,16 +73,18 @@ diff --git a/src/main/java/org/sngroup/test/runner/SimulationRunner.java b/src/m
 diff --git a/src/main/java/org/sngroup/test/evaluator/IncrementalEvaluator.java b/src/main/java/org/sngroup/test/evaluator/IncrementalEvaluator.java
 --- a/src/main/java/org/sngroup/test/evaluator/IncrementalEvaluator.java
 +++ b/src/main/java/org/sngroup/test/evaluator/IncrementalEvaluator.java
-@@ -72,6 +72,12 @@
+@@ -72,6 +72,14 @@
          } catch (IOException e) {
              e.printStackTrace();
          }
 +        if (!(runner instanceof SimulationRunner)) {
 +            throw new IllegalStateException("Final snapshot requires SimulationRunner");
 +        }
++        long finalSnapshotStart = System.nanoTime();
 +        System.out.println("DSRVM_FINAL_INCREMENTAL_SNAPSHOT_BEGIN");
 +        ((SimulationRunner) runner).showAllResults();
 +        System.out.println("DSRVM_FINAL_INCREMENTAL_SNAPSHOT_END");
++        System.out.println("DSRVM_FINAL_INCREMENTAL_SNAPSHOT_TIME_NS=" + (System.nanoTime() - finalSnapshotStart));
          List<Long> computingTimeList = Evaluator.getTaskTime(Configuration.getConfiguration().isShowTimeList());
          computingTimeList.remove(0);
          System.out.println("verification time: " + computingTimeList + ",\n\t avg: " + Utility.nanotimeToMillsTime(Utility.avg(computingTimeList)) + "ms");
