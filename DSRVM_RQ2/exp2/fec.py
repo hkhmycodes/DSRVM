@@ -954,7 +954,10 @@ class BitSlicedFECModel:
             return
 
         # Remap all newly introduced boundaries once before taking the snapshot.
-        self._split_many(new_boundaries)
+        self._split_many(
+            boundary for boundary in new_boundaries
+            if self.endpoint_users[boundary] > 0
+        )
         old_edges = self.successor_masks.copy()
         updates_by_device = {}
         for device, ranges in affected.items():
