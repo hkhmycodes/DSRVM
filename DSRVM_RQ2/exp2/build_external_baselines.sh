@@ -189,35 +189,7 @@ echo "Preparing Tulkun planner environment (Python 3.9+)..."
   .venv/bin/python -m pip install --upgrade pip
   .venv/bin/python -m pip install -r scripts/requirements.txt
 
-  # Tulkun's pinned update propagation has a null-collection bug in
-  # Node.updateByChange(): it unconditionally addAll()s the null-action CIB
-  # collection even when the map has no such entry. Apply our narrow,
-  # version-checked compatibility patch only while compiling the JAR, then
-  # restore the exact pinned upstream source. The generated JAR therefore
-  # contains the patch while the vendor Git checkout remains clean/pinned.
-  tulkun_patch="$HERE/external_baselines/patches/tulkun-null-cib-guard.patch"
-  tulkun_source="$VENDOR/tulkun/src/main/java/org/sngroup/verifier/Node.java"
-  tulkun_marker="$VENDOR/tulkun/target/dsrvm-tulkun-null-cib-guard-v1.txt"
-  [[ -f "$tulkun_patch" && -f "$tulkun_source" ]] || {
-    echo "Missing Tulkun patch or source: $tulkun_patch / $tulkun_source" >&2
-    exit 1
-  }
-  rm -f "$tulkun_marker"
-  tulkun_source_backup="$(mktemp)"
-  cp "$tulkun_source" "$tulkun_source_backup"
-  restore_tulkun_source() {
-    cp "$tulkun_source_backup" "$tulkun_source"
-    rm -f "$tulkun_source_backup"
-  }
-  trap restore_tulkun_source EXIT
-  git -C "$VENDOR/tulkun" apply --check "$tulkun_patch"
-  git -C "$VENDOR/tulkun" apply "$tulkun_patch"
-  mvn -B -DskipTests package
-  tulkun_patch_sha256="$(sha256sum "$tulkun_patch" | awk '{print $1}')"
-  printf 'upstream_revision=%s\npatch_id=tulkun-null-cib-guard-v1\npatch_sha256=%s\n' \
-    "e6be5ef0c10c9b3698edd3d1cddd34d8c2fbc326" "$tulkun_patch_sha256" > "$tulkun_marker"
-  restore_tulkun_source
-  trap - EXIT
+  bash "$HERE/build_tulkun_compat.sh"
 )
 
 echo
