@@ -459,6 +459,17 @@ def parse_tulkun_pairs(stdout: str) -> dict[str, bool]:
     return latest
 
 
+def parse_tulkun_final_snapshot_pairs(stdout: str) -> dict[str, bool]:
+    """Read only the read-only full-state sweep emitted after all updates."""
+    text = strip_ansi(stdout)
+    begin = "DSRVM_FINAL_INCREMENTAL_SNAPSHOT_BEGIN"
+    end = "DSRVM_FINAL_INCREMENTAL_SNAPSHOT_END"
+    if begin not in text or end not in text:
+        return {}
+    section = text.split(begin, 1)[1].split(end, 1)[0]
+    return parse_tulkun_pairs(section)
+
+
 def parse_tulkun_times(stdout: str) -> list[dict[str, Any]]:
     text = strip_ansi(stdout)
     output = []
@@ -509,7 +520,7 @@ def run_tulkun(workload: dict[str, Any], *, out_dir: Path, warmups: int,
 
     # Require the reproducibly built JAR containing our narrow compatibility
     # patch. The upstream Git HEAD remains pinned and is restored after build.
-    patch_id = "tulkun-compatibility-v2"
+    patch_id = "tulkun-compatibility-v3"
     patch_file = HERE / "patches" / f"{patch_id}.patch"
     marker = vendor / "target" / f"dsrvm-{patch_id}.txt"
     if not patch_file.is_file() or not marker.is_file():
@@ -576,12 +587,16 @@ def run_tulkun(workload: dict[str, Any], *, out_dir: Path, warmups: int,
         if result["returncode"] != 0:
             raise RuntimeError(f"Tulkun failed ({label}): {result['stdout'][-2500:]}\n"
                                f"{result['stderr'][-2500:]}")
-        pairs = parse_tulkun_pairs(result["stdout"])
+        pairs = parse_tulkun_final_snapshot_pairs(result["stdout"])
+        trace_log_pairs = parse_tulkun_pairs(result["stdout"])
         time_summaries = parse_tulkun_times(result["stdout"])
         runtime_errors = parse_tulkun_runtime_errors(result["stderr"])
         update_warnings = parse_tulkun_update_warnings(result["stderr"])
         return {
             "pair_results": pairs, "pair_result_count": len(pairs),
+            "final_snapshot_marker_present": "DSRVM_FINAL_INCREMENTAL_SNAPSHOT_BEGIN" in result["stdout"]
+                and "DSRVM_FINAL_INCREMENTAL_SNAPSHOT_END" in result["stdout"],
+            "trace_log_last_emitted_pair_results": trace_log_pairs,
             "time_summaries": time_summaries,
             "runtime_errors": runtime_errors,
             "update_warnings": update_warnings,
@@ -641,7 +656,10 @@ def run_tulkun(workload: dict[str, Any], *, out_dir: Path, warmups: int,
         "timing_role": "correctness diagnostic only; excluded from incremental timing metrics",
     }
 
-    complete = all(r["pair_result_count"] == pair_count for r in reps)
+    complete = all(
+        r["pair_result_count"] == pair_count and r["final_snapshot_marker_present"]
+        for r in reps
+    )
     canonical = reps[0]["pair_results"]
     stable = complete and all(r["pair_results"] == canonical for r in reps[1:])
     task_time_lengths = [
@@ -702,15 +720,17 @@ def run_tulkun(workload: dict[str, Any], *, out_dir: Path, warmups: int,
         "native_update_to_result_ms_by_event": update_time_by_event,
         "configuration_path": str(config_snapshot),
         "vendor_configuration_path": str(config_dir),
-        # IncrementalEvaluator emits only changed invariant verdicts after
-        # the initial full report. This merged map is the last emitted value
-        # per pair across the log, not necessarily one coherent final snapshot.
-        "incremental_log_pair_semantics": (
-            "last emitted result per endpoint pair across the incremental trace log; "
-            "not a coherent final-state snapshot"
+        "pair_result_semantics": (
+            "read-only Node.showResult sweep of all Tulkun invariants after the last "
+            "incremental event; all pair verdicts come from one live verifier state"
         ),
-        "incremental_log_last_emitted_pair_results": canonical,
-        "final_pair_results": canonical,  # legacy key; see semantics above
+        "final_pair_results": canonical,
+        "incremental_log_last_emitted_pair_results": (
+            reps[0]["trace_log_last_emitted_pair_results"]
+        ),
+        "per_repeat_final_snapshot_marker_present": [
+            r["final_snapshot_marker_present"] for r in reps
+        ],
         "final_state_snapshot": final_state_snapshot,
         "time_summaries": [r["time_summaries"] for r in reps],
         "wall_seconds": summarize([r["wall_seconds"] for r in reps]),
@@ -764,11 +784,7 @@ def validate_tulkun(tulkun: dict[str, Any], dsrvm: dict[str, Any],
             "mismatches": mismatches,
         }
 
-    incremental_results = tulkun.get(
-        "incremental_log_last_emitted_pair_results",
-        tulkun.get("final_pair_results", {}),
-    )
-    incremental_comparison = compare_pairs(incremental_results)
+    incremental_comparison = compare_pairs(tulkun.get("final_pair_results", {}))
     final_snapshot = tulkun.get("final_state_snapshot", {})
     static_comparison = compare_pairs(final_snapshot.get("pair_results", {}))
     if final_snapshot.get("status") != "completed":
@@ -783,7 +799,7 @@ def validate_tulkun(tulkun: dict[str, Any], dsrvm: dict[str, Any],
     comparison = {
         "compared_property": "final edge-to-edge reachability under destination /24",
         "pair_count": len(expected),
-        "incremental_trace_output": incremental_comparison,
+        "live_incremental_final_snapshot": incremental_comparison,
         "final_static_fib": static_comparison,
         # Retain the original top-level mismatch field for compatibility;
         # it describes the incremental-run output only.
@@ -833,7 +849,7 @@ def markdown_summary(result: dict[str, Any]) -> str:
         if "status" in checks:
             lines.append(f"- Status: **{checks['status']}**")
             if "incremental_trace_output" in checks:
-                incremental = checks["incremental_trace_output"]
+                incremental = checks["live_incremental_final_snapshot"]
                 static = checks.get("final_static_fib", {})
                 lines.append(
                     "- Incremental trace-output mismatches: "
