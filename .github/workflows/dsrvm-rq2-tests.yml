@@ -5,6 +5,7 @@ on:
     branches:
       - feat/bit-sliced-fec-rq2
       - perf/rq2-fec-cached-successors
+      - perf/rq2-fec-compact-memory
   pull_request:
     branches:
       - main
