@@ -187,6 +187,12 @@ class ExternalBaselineExporterTests(unittest.TestCase):
                 self.assertNotIn(" drop", final_content)
                 final_rule_count += len(final_content.splitlines())
             self.assertEqual(final_rule_count, len(self.workload["rules"]))
+            for device in self.workload["devices"]:
+                self.assertEqual(
+                    (final_rule_dir / device).read_text(encoding="utf-8"),
+                    (config / "rule" / device).read_text(encoding="utf-8"),
+                    f"the workload should restore the original final FIB for {device}",
+                )
 
 
 if __name__ == "__main__":
