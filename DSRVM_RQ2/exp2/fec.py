@@ -547,19 +547,21 @@ class BitSlicedFECModel:
         targets whenever the sink identifier fits, otherwise 32-bit targets.
         """
         typecode = "H" if self.sink <= 0xFFFF else "I"
-        rows = []
+        class_count = self.classes_count
+        successors = array(
+            typecode, [self.sink]
+        ) * (len(self.names) * class_count)
         for device, fec in enumerate(self.fecs):
-            successors = array(typecode, [self.sink]) * self.classes_count
+            base = device * class_count
             if fec is None:
                 targets, _ports, codes = self.fallback[device]
                 for class_index, action_id in enumerate(codes):
-                    successors[class_index] = targets[action_id]
+                    successors[base + class_index] = targets[action_id]
             else:
                 for (target, _port), mask in fec.items():
                     for class_index in _bits(mask):
-                        successors[class_index] = target
-            rows.append(successors)
-        return rows
+                        successors[base + class_index] = target
+        return successors
 
     def _device_actions(self, device):
         """Expand one device only, in O(K) membership work, for a local update."""
@@ -784,9 +786,16 @@ class BitSlicedFECModel:
                 new_fallback.append((targets, ports, expanded))
 
         self.fecs, self.fallback = new_fecs, new_fallback
-        self.class_successors = [
-            _expand_codes(row, lengths) for row in self.class_successors
-        ]
+        old_count = len(lengths)
+        expanded_successors = array(self.class_successors.typecode)
+        for device in range(len(self.names)):
+            base = device * old_count
+            expanded_successors.extend(
+                _expand_codes(
+                    self.class_successors[base:base + old_count], lengths
+                )
+            )
+        self.class_successors = expanded_successors
         self.successor_masks = [
             row.expand_classes(starts, lengths, new_count)
             for row in self.successor_masks
@@ -883,6 +892,7 @@ class BitSlicedFECModel:
         # 0=unseen, 1=on current path, 2=known acyclic, 3=known looping.
         state = bytearray(len(self.names))
         successors = self.class_successors
+        class_count = self.classes_count
         for start in affected:
             if state[start]:
                 continue
@@ -906,7 +916,7 @@ class BitSlicedFECModel:
                     break
                 state[node] = 1
                 path.append(node)
-                node = successors[node][class_index]
+                node = successors[node * class_count + class_index]
 
             for source in reversed(path):
                 state[source] = 3 if looping else 2
@@ -975,13 +985,13 @@ class BitSlicedFECModel:
 
         reverse = [[] for _ in self.names]
         active_indices = list(_bits(active_classes))
-        for source, (old_row, new_row) in enumerate(
-            zip(old_successors, new_successors)
-        ):
+        class_count = self.classes_count
+        for source in range(len(self.names)):
+            base = source * class_count
             for class_index in active_indices:
                 bit = 1 << class_index
-                old_target = old_row[class_index]
-                new_target = new_row[class_index]
+                old_target = old_successors[base + class_index]
+                new_target = new_successors[base + class_index]
                 if old_target != self.sink:
                     reverse[old_target].append((source, bit))
                 if new_target != self.sink and new_target != old_target:
@@ -1090,9 +1100,16 @@ class BitSlicedFECModel:
                 new_fallback.append(None)
 
         self.fecs, self.fallback = new_fecs, new_fallback
-        self.class_successors = [
-            _collapse_codes(row, groups) for row in self.class_successors
-        ]
+        old_count = len(old_to_new)
+        collapsed_successors = array(self.class_successors.typecode)
+        for device in range(len(self.names)):
+            base = device * old_count
+            collapsed_successors.extend(
+                _collapse_codes(
+                    self.class_successors[base:base + old_count], groups
+                )
+            )
+        self.class_successors = collapsed_successors
         self.successor_masks = [
             row.collapse_classes(old_to_new, new_count)
             for row in self.successor_masks
@@ -1195,30 +1212,25 @@ class BitSlicedFECModel:
                 self.successor_masks[device] = (
                     self.successor_masks[device].replace_class_targets(target_updates)
                 )
-                updated_successors = array(
-                    self.class_successors[device].typecode,
-                    self.class_successors[device],
-                )
+                base = device * self.classes_count
                 for class_index, (old_target, new_target) in target_updates.items():
-                    if updated_successors[class_index] != old_target:
+                    if self.class_successors[base + class_index] != old_target:
                         raise AssertionError(
                             f"class successor mismatch at {self.names[device]}, "
                             f"class {class_index}"
                         )
-                    updated_successors[class_index] = new_target
-                self.class_successors[device] = updated_successors
+                    self.class_successors[base + class_index] = new_target
 
         changed_masks = [0] * len(self.names)
         # The direct class successor vectors make change detection O(K) for
         # each edited device, without decoding target-to-class masks.
         for device in updates_by_device:
-            old_row = old_successors[device]
-            new_row = self.class_successors[device]
+            base = device * self.classes_count
             changed = 0
-            for class_index, (old_target, new_target) in enumerate(
-                zip(old_row, new_row)
-            ):
-                if old_target != new_target:
+            for class_index in range(self.classes_count):
+                if old_successors[base + class_index] != self.class_successors[
+                    base + class_index
+                ]:
                     changed |= 1 << class_index
             changed_masks[device] = changed
 
@@ -1309,10 +1321,7 @@ class BitSlicedFECModel:
         packed_successor_bytes = sum(
             row.storage_bytes for row in self.successor_masks
         )
-        class_successor_bytes = (
-            sys.getsizeof(self.class_successors)
-            + sum(sys.getsizeof(row) for row in self.class_successors)
-        )
+        class_successor_bytes = sys.getsizeof(self.class_successors)
         successor_index_bytes = packed_successor_bytes + class_successor_bytes
         return {
             "fec_group_count": group_count,
