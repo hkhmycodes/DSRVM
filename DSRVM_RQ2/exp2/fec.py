@@ -452,9 +452,12 @@ class BitSlicedFECModel:
             self.endpoint_users.update(prefix_bounds(prefix))
         self.boundaries = sorted({0, IPV4_END} | self.endpoint_users.keys())
         self.fecs, self.fallback = self._build_fecs()
-        # Successor masks are a graph-oriented index shared by verification
-        # and update closure.  Keep them across batches: rebuilding them from
-        # all per-device action vectors on every update was a major hot path.
+        # Direct class -> successor rows make functional-graph operations O(1)
+        # per (device, class).  They are compact uint16/uint32 arrays and are
+        # kept alongside the target-labelled masks used by reachability.
+        self.class_successors = self._build_class_successors()
+        # Successor masks are a graph-oriented index shared by reachability
+        # and update closure.  Keep them across batches for grouped traversal.
         self.successor_masks = self._edge_masks()
         self.loop_cache = None
         self.reach_cache = None
@@ -534,6 +537,29 @@ class BitSlicedFECModel:
             fallbacks.append(fallback)
             del actions
         return fecs, fallbacks
+
+    def _build_class_successors(self):
+        """Build a compact direct successor vector for every device.
+
+        Each device has exactly one forwarding successor per packet class.
+        Keeping this functional view avoids scanning every target-labelled mask
+        to answer a class-specific successor query.  The vector uses 16-bit
+        targets whenever the sink identifier fits, otherwise 32-bit targets.
+        """
+        typecode = "H" if self.sink <= 0xFFFF else "I"
+        rows = []
+        for device, fec in enumerate(self.fecs):
+            successors = array(typecode, [self.sink]) * self.classes_count
+            if fec is None:
+                targets, _ports, codes = self.fallback[device]
+                for class_index, action_id in enumerate(codes):
+                    successors[class_index] = targets[action_id]
+            else:
+                for (target, _port), mask in fec.items():
+                    for class_index in _bits(mask):
+                        successors[class_index] = target
+            rows.append(successors)
+        return rows
 
     def _device_actions(self, device):
         """Expand one device only, in O(K) membership work, for a local update."""
@@ -758,6 +784,9 @@ class BitSlicedFECModel:
                 new_fallback.append((targets, ports, expanded))
 
         self.fecs, self.fallback = new_fecs, new_fallback
+        self.class_successors = [
+            _expand_codes(row, lengths) for row in self.class_successors
+        ]
         self.successor_masks = [
             row.expand_classes(starts, lengths, new_count)
             for row in self.successor_masks
@@ -835,33 +864,25 @@ class BitSlicedFECModel:
         return looping, reached
 
     def _recompute_loop_class(self, class_index, affected_mask, cache):
-        """Reclassify loop status for affected sources in O(|affected|).
+        """Reclassify affected sources using O(1) successor lookup per step.
 
-        A forwarding graph in one packet class is functional: every device has
-        exactly one successor.  A single iterative color walk therefore
-        classifies all affected sources, instead of running a fresh graph walk
-        from every source.  If a path exits the affected set, its suffix is
-        unchanged and the old cached loop bit is a valid terminal result.
+        A forwarding graph in one packet class is functional.  The compact
+        class_successors row stores exactly one next hop per device, so this
+        walk does not scan/decode every target-labelled mask for each source.
+        If a path exits the affected set, its suffix is unchanged and the old
+        cached loop bit is a valid terminal result.
         """
         if not affected_mask:
             return
         bit = 1 << class_index
         affected = list(_bits(affected_mask))
         in_scope = bytearray(len(self.names))
-        successors = [self.sink] * len(self.names)
         for source in affected:
             in_scope[source] = 1
-            for target, class_bits in self.successor_masks[source].items():
-                if class_bits & bit:
-                    successors[source] = target
-                    break
-            else:
-                raise AssertionError(
-                    f"missing successor for {self.names[source]} in class {class_index}"
-                )
 
         # 0=unseen, 1=on current path, 2=known acyclic, 3=known looping.
         state = bytearray(len(self.names))
+        successors = self.class_successors
         for start in affected:
             if state[start]:
                 continue
@@ -885,7 +906,7 @@ class BitSlicedFECModel:
                     break
                 state[node] = 1
                 path.append(node)
-                node = successors[node]
+                node = successors[node][class_index]
 
             for source in reversed(path):
                 state[source] = 3 if looping else 2
@@ -938,17 +959,34 @@ class BitSlicedFECModel:
                 for destination, mask in new_reach.items():
                     row[destination] = row.get(destination, 0) | mask
 
-    def _safe_closure(self, changed_masks, old_edges, new_edges):
+    def _safe_closure(self, changed_masks, old_successors, new_successors):
+        """Compute old/new reverse reachability only for changed classes.
+
+        Every device has one successor per class.  Building reverse adjacency
+        from the class-indexed vectors costs O(|D| * changed_classes), rather
+        than decoding every target mask in every device row on every update.
+        Both old and new edges are retained so additions and removals are safe.
+        """
+        active_classes = 0
+        for mask in changed_masks:
+            active_classes |= mask
+        if not active_classes:
+            return list(changed_masks)
+
         reverse = [[] for _ in self.names]
-        for source, (old_map, new_map) in enumerate(zip(old_edges, new_edges)):
-            # Merge the sorted target arrays directly. This avoids a binary
-            # search for every old/new target and decodes each mask once.
-            for target, old_mask, new_mask in old_map.iter_merged(new_map):
-                if target == self.sink:
-                    continue
-                edge_mask = old_mask | new_mask
-                if edge_mask:
-                    reverse[target].append((source, edge_mask))
+        active_indices = list(_bits(active_classes))
+        for source, (old_row, new_row) in enumerate(
+            zip(old_successors, new_successors)
+        ):
+            for class_index in active_indices:
+                bit = 1 << class_index
+                old_target = old_row[class_index]
+                new_target = new_row[class_index]
+                if old_target != self.sink:
+                    reverse[old_target].append((source, bit))
+                if new_target != self.sink and new_target != old_target:
+                    reverse[new_target].append((source, bit))
+
         safe = list(changed_masks)
         queue = deque(source for source, mask in enumerate(safe) if mask)
         queued = set(queue)
@@ -1052,6 +1090,9 @@ class BitSlicedFECModel:
                 new_fallback.append(None)
 
         self.fecs, self.fallback = new_fecs, new_fallback
+        self.class_successors = [
+            _collapse_codes(row, groups) for row in self.class_successors
+        ]
         self.successor_masks = [
             row.collapse_classes(old_to_new, new_count)
             for row in self.successor_masks
@@ -1118,7 +1159,7 @@ class BitSlicedFECModel:
             boundary for boundary in new_boundaries
             if self.endpoint_users[boundary] > 0
         )
-        old_edges = self.successor_masks.copy()
+        old_successors = self.class_successors.copy()
         updates_by_device = {}
         for device, ranges in affected.items():
             ordered = sorted(ranges)
@@ -1154,21 +1195,36 @@ class BitSlicedFECModel:
                 self.successor_masks[device] = (
                     self.successor_masks[device].replace_class_targets(target_updates)
                 )
+                updated_successors = array(
+                    self.class_successors[device].typecode,
+                    self.class_successors[device],
+                )
+                for class_index, (old_target, new_target) in target_updates.items():
+                    if updated_successors[class_index] != old_target:
+                        raise AssertionError(
+                            f"class successor mismatch at {self.names[device]}, "
+                            f"class {class_index}"
+                        )
+                    updated_successors[class_index] = new_target
+                self.class_successors[device] = updated_successors
 
-        new_edges = self.successor_masks
-        full = (1 << self.classes_count) - 1
         changed_masks = [0] * len(self.names)
-        # Only edited devices can have changed successor rows.  A sorted merge
-        # replaces per-target binary searches when comparing old and new masks.
+        # The direct class successor vectors make change detection O(K) for
+        # each edited device, without decoding target-to-class masks.
         for device in updates_by_device:
-            same = 0
-            for _target, old_mask, new_mask in old_edges[device].iter_merged(
-                new_edges[device]
+            old_row = old_successors[device]
+            new_row = self.class_successors[device]
+            changed = 0
+            for class_index, (old_target, new_target) in enumerate(
+                zip(old_row, new_row)
             ):
-                same |= old_mask & new_mask
-            changed_masks[device] = full & ~same
+                if old_target != new_target:
+                    changed |= 1 << class_index
+            changed_masks[device] = changed
 
-        safe_masks = self._safe_closure(changed_masks, old_edges, new_edges)
+        safe_masks = self._safe_closure(
+            changed_masks, old_successors, self.class_successors
+        )
         self._update_caches(safe_masks)
 
         # Collapse every now-unused boundary in one remapping pass. Audit bits
@@ -1250,9 +1306,14 @@ class BitSlicedFECModel:
             for fallback in self.fallback if fallback is not None
             for targets, ports, codes in (fallback,)
         )
-        successor_index_bytes = sum(
+        packed_successor_bytes = sum(
             row.storage_bytes for row in self.successor_masks
         )
+        class_successor_bytes = (
+            sys.getsizeof(self.class_successors)
+            + sum(sys.getsizeof(row) for row in self.class_successors)
+        )
+        successor_index_bytes = packed_successor_bytes + class_successor_bytes
         return {
             "fec_group_count": group_count,
             "fec_membership_count": membership_count,
@@ -1271,6 +1332,7 @@ class BitSlicedFECModel:
             ),
             "fec_fallback_bytes": fallback_bytes,
             "fec_successor_index_bytes": successor_index_bytes,
+            "fec_class_successor_bytes": class_successor_bytes,
             "fec_structure_bytes": (
                 fec_structure_bytes + fallback_bytes + successor_index_bytes
             ),
