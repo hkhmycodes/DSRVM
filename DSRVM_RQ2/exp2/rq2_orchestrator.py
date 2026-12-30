@@ -494,7 +494,7 @@ def _summary_for_engine(
                 "fec_successor_index_bytes", "fec_structure_bytes", "fec_min_saving"
             )}
             for row in timing_runs[0]
-        ] if timing_runs and engine == "incremental-fec" else [],
+        ] if timing_runs and engine in ("incremental-fec", "incremental-fec-cached") else [],
     }
 
 
