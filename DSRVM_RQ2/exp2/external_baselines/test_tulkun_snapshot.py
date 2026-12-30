@@ -89,7 +89,7 @@ class TulkunSnapshotParserTests(unittest.TestCase):
             )
         with self.assertRaisesRegex(ValueError, "ingress-count marker"):
             parse_tulkun_final_snapshot_pairs(
-                live_output(rows, COUNT + "\\n" + COUNT), EXPECTED, 2
+                live_output(rows, COUNT + "\n" + COUNT), EXPECTED, 2
             )
 
     def test_rejects_missing_or_reordered_snapshot_markers(self):
@@ -99,20 +99,20 @@ class TulkunSnapshotParserTests(unittest.TestCase):
         ]
         with self.assertRaisesRegex(ValueError, "exactly one"):
             parse_tulkun_final_snapshot_pairs(
-                COUNT + "\\n" + "\\n".join(good_rows) + "\\n" + END,
+                COUNT + "\n" + "\n".join(good_rows) + "\n" + END,
                 EXPECTED, 2,
             )
         with self.assertRaisesRegex(ValueError, "out of order"):
             parse_tulkun_final_snapshot_pairs(
-                END + "\\n" + BEGIN + "\\n" + COUNT + "\\n"
-                + "\\n".join(good_rows),
+                END + "\n" + BEGIN + "\n" + COUNT + "\n"
+                + "\n".join(good_rows),
                 EXPECTED, 2,
             )
 
     def test_static_snapshot_parser_rejects_duplicate_and_missing_records(self):
         with self.assertRaisesRegex(ValueError, "duplicate endpoint pair"):
             parse_tulkun_snapshot_result_lines(
-                "\\n".join([
+                "\n".join([
                     result("edge-a", "edge-b", True),
                     result("edge-a", "edge-b", True),
                 ]),
