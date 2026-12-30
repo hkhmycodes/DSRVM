@@ -144,7 +144,7 @@ trap rollback_on_error EXIT
 
 # Confirm every intended v4 source marker is present before attempting a build.
 grep -q 'public synchronized void showIngressResult()' "${VENDOR}/src/main/java/org/sngroup/verifier/Node.java"
-grep -q 'oldCibsToProcess' "${VENDOR}/src/main/java/org/sngroup/verifier/Node.java"
+grep -q 'nullActionCibs' "${VENDOR}/src/main/java/org/sngroup/verifier/Node.java"
 grep -q 'public boolean remove(Rule rule)' "${VENDOR}/src/main/java/org/sngroup/verifier/Trie.java"
 grep -q 'trie.remove(rule);' "${VENDOR}/src/main/java/org/sngroup/verifier/Device.java"
 grep -q 'public int showIngressResults()' "${VENDOR}/src/main/java/org/sngroup/test/runner/SimulationRunner.java"
