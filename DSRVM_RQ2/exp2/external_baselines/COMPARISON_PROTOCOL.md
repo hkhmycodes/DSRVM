@@ -49,7 +49,7 @@ APKeep's native timers are parsed from its own Total time, Update PPM time, and 
 
 ### Tulkun
 
-The Tulkun adapter uses the pinned planner to generate ordered edge-endpoint reachability invariants. Each query is scoped to the destination edge's packet-space label and uses a path-length bound of shortest-path length plus the number of switches, which includes every simple path in this finite topology.
+The Tulkun adapter uses the pinned planner to generate ordered edge-endpoint reachability invariants. Each query is scoped to the destination edge's packet-space label and uses a pair-specific bound of at most N-1 hops (where N is the switch count). The planner expression is set to shortest-path length plus the difference between N-1 and that pair's shortest distance, so every simple path is included without extending the search beyond the simple-path bound.
 
 The run is incremental (is mode), with exactly one update line per sequential event and --thread_pool_size 1. --show_result and --show_time_list are enabled. The runner parses the last reported result for each endpoint pair and compares the final pair set with an independent destination-prefix forwarding walk. If the output does not report every pair, validation is marked incomplete; missing output is never treated as a negative reachability result.
 
@@ -131,6 +131,8 @@ Each invocation creates a timestamped run directory under **DSRVM_RQ2/exp2/outpu
 - Tulkun translated topology, packet spaces, rule files, sequential event file and generated DPVNet.puml;
 - one directory for each warm-up and measured repetition, with raw logs and result JSON;
 - per-workload comparison manifests and a run-level comparison_summary.json.
+
+Tulkun's translated configuration is stored under the ignored vendor/tulkun/config/ directory; the workload manifest records its path and SHA-256. APKeep's translated configuration is stored in the timestamped run directory.
 
 The output is designed for auditability, not automatic publication. Inspect all correctness statuses, logs, memory limits, event counts, and version manifests before interpreting any result.
 
