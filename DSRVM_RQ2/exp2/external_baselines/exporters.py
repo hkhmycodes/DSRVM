@@ -128,10 +128,21 @@ def export_apkeep(workload: dict[str, Any], directory: Path, name: str) -> int:
         json.dumps(parameters, indent=2) + "\n", encoding="utf-8"
     )
     _write_lines(directory / "devices.txt", names)
-    _write_lines(directory / "topo.txt", (
-        f"{names[src]} {port} {names[dst]} exp2-in-{src}-{port}"
-        for (src, port), dst in links.items()
-    ))
+    reverse_port = {
+        (dst, src): local_port
+        for (src, local_port), dst in links.items()
+    }
+    topology_lines = []
+    for (src, port), dst in sorted(links.items()):
+        peer_port = reverse_port.get((dst, src))
+        if peer_port is None:
+            raise ValueError(
+                f"APKeep link {names[src]}:{port}->{names[dst]} has no reverse local port"
+            )
+        topology_lines.append(
+            f"{names[src]} {port} {names[dst]} {peer_port}"
+        )
+    _write_lines(directory / "topo.txt", topology_lines)
     _write_lines(directory / "initial", (
         format_rule("+", rule) for _, rule in sorted(initial.items())
     ))
