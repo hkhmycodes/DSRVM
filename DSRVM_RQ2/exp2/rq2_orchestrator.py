@@ -42,6 +42,14 @@ from fec_cached_successors import BitSlicedFECModel as CachedSuccessorFECModel
 _FEC_MODELS = (BitSlicedFECModel, CachedSuccessorFECModel)
 
 
+def _bit_count(value):
+    """Count set bits, retaining support for Python versions before 3.10."""
+    native = getattr(int, "bit_count", None)
+    if native is not None:
+        return native(value)
+    return bin(value).count("1")
+
+
 def _rank(values, percentile):
     values = sorted(values)
     if not values:
@@ -278,7 +286,7 @@ def _state_change_audit(old_boundaries, old_actions, new_model, names):
         old_pred = _predecessor_masks(previous, n)
         new_pred = _predecessor_masks(current, n)
         safe = predecessor_set(new_pred, changed, old_pred)
-        safe_count = safe.bit_count()
+        safe_count = _bit_count(safe)
         safe_pairs += safe_count
         max_safe = max(max_safe, safe_count)
         safe_union.update(names[device] for device in range(n) if safe & (1 << device))
