@@ -848,11 +848,11 @@ def markdown_summary(result: dict[str, Any]) -> str:
         lines.append(f"### {name}")
         if "status" in checks:
             lines.append(f"- Status: **{checks['status']}**")
-            if "incremental_trace_output" in checks:
+            if "live_incremental_final_snapshot" in checks:
                 incremental = checks["live_incremental_final_snapshot"]
                 static = checks.get("final_static_fib", {})
                 lines.append(
-                    "- Incremental trace-output mismatches: "
+                    "- Live incremental final-snapshot mismatches: "
                     f"{len(incremental.get('mismatches', []))} "
                     f"({incremental.get('status', 'not available')})"
                 )
