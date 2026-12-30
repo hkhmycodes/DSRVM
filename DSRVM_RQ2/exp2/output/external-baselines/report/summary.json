@@ -1,0 +1,916 @@
+{
+  "input_root": "/home/vboxuser/DSRVM/DSRVM_RQ2/exp2/output/external-baselines",
+  "configurations": [
+    {
+      "k": 4,
+      "seed": 1,
+      "path": "/home/vboxuser/DSRVM/DSRVM_RQ2/exp2/output/external-baselines/fat-tree-k4-b4-s1"
+    },
+    {
+      "k": 4,
+      "seed": 2,
+      "path": "/home/vboxuser/DSRVM/DSRVM_RQ2/exp2/output/external-baselines/fat-tree-k4-b4-s2"
+    },
+    {
+      "k": 4,
+      "seed": 3,
+      "path": "/home/vboxuser/DSRVM/DSRVM_RQ2/exp2/output/external-baselines/fat-tree-k4-b4-s3"
+    },
+    {
+      "k": 4,
+      "seed": 4,
+      "path": "/home/vboxuser/DSRVM/DSRVM_RQ2/exp2/output/external-baselines/fat-tree-k4-b4-s4"
+    },
+    {
+      "k": 4,
+      "seed": 5,
+      "path": "/home/vboxuser/DSRVM/DSRVM_RQ2/exp2/output/external-baselines/fat-tree-k4-b4-s5"
+    },
+    {
+      "k": 8,
+      "seed": 1,
+      "path": "/home/vboxuser/DSRVM/DSRVM_RQ2/exp2/output/external-baselines/fat-tree-k8-b4-s1"
+    },
+    {
+      "k": 8,
+      "seed": 2,
+      "path": "/home/vboxuser/DSRVM/DSRVM_RQ2/exp2/output/external-baselines/fat-tree-k8-b4-s2"
+    },
+    {
+      "k": 8,
+      "seed": 3,
+      "path": "/home/vboxuser/DSRVM/DSRVM_RQ2/exp2/output/external-baselines/fat-tree-k8-b4-s3"
+    },
+    {
+      "k": 8,
+      "seed": 4,
+      "path": "/home/vboxuser/DSRVM/DSRVM_RQ2/exp2/output/external-baselines/fat-tree-k8-b4-s4"
+    },
+    {
+      "k": 8,
+      "seed": 5,
+      "path": "/home/vboxuser/DSRVM/DSRVM_RQ2/exp2/output/external-baselines/fat-tree-k8-b4-s5"
+    },
+    {
+      "k": 16,
+      "seed": 1,
+      "path": "/home/vboxuser/DSRVM/DSRVM_RQ2/exp2/output/external-baselines/fat-tree-k16-b4-s1"
+    },
+    {
+      "k": 16,
+      "seed": 2,
+      "path": "/home/vboxuser/DSRVM/DSRVM_RQ2/exp2/output/external-baselines/fat-tree-k16-b4-s2"
+    },
+    {
+      "k": 16,
+      "seed": 3,
+      "path": "/home/vboxuser/DSRVM/DSRVM_RQ2/exp2/output/external-baselines/fat-tree-k16-b4-s3"
+    },
+    {
+      "k": 16,
+      "seed": 4,
+      "path": "/home/vboxuser/DSRVM/DSRVM_RQ2/exp2/output/external-baselines/fat-tree-k16-b4-s4"
+    },
+    {
+      "k": 16,
+      "seed": 5,
+      "path": "/home/vboxuser/DSRVM/DSRVM_RQ2/exp2/output/external-baselines/fat-tree-k16-b4-s5"
+    }
+  ],
+  "expected_revisions": {
+    "flash": "b22993080047daaa3ab8cf8b21ad665b5a10dc86",
+    "apkeep": "7b71bff46f247ca623d39ccab65c03c0ec01cb6b"
+  },
+  "host_records": [
+    "{\"dsrvm_python\": \"/home/vboxuser/venvs/dsrvm-rq2/bin/python\", \"java_homes\": {\"apkeep\": \"/usr/lib/jvm/java-11-openjdk-amd64\", \"flash\": \"/usr/lib/jvm/java-17-openjdk-amd64\"}, \"logical_cpus\": 4, \"machine\": \"x86_64\", \"orchestrator_python\": \"/home/vboxuser/venvs/dsrvm-rq2-py315/bin/python\", \"platform\": \"Linux-5.15.0-139-generic-x86_64-with-glibc2.31\", \"python\": \"3.15.3\"}"
+  ],
+  "matrix_audit": [
+    {
+      "k": 4,
+      "seed": 1,
+      "devices": 20,
+      "edges": 8,
+      "atomic_batches": 6,
+      "atomic_updates": 22,
+      "apkeep_events": 42,
+      "flash_safe_validation": "match",
+      "flash_fec_validation": "match",
+      "flash_snapshot_mismatches": 0,
+      "flash_native_early_mismatches": 0,
+      "apkeep_validation": "scope-limited",
+      "flash_debug_logs": 5
+    },
+    {
+      "k": 4,
+      "seed": 2,
+      "devices": 20,
+      "edges": 8,
+      "atomic_batches": 6,
+      "atomic_updates": 22,
+      "apkeep_events": 42,
+      "flash_safe_validation": "match",
+      "flash_fec_validation": "match",
+      "flash_snapshot_mismatches": 0,
+      "flash_native_early_mismatches": 0,
+      "apkeep_validation": "scope-limited",
+      "flash_debug_logs": 5
+    },
+    {
+      "k": 4,
+      "seed": 3,
+      "devices": 20,
+      "edges": 8,
+      "atomic_batches": 6,
+      "atomic_updates": 22,
+      "apkeep_events": 42,
+      "flash_safe_validation": "match",
+      "flash_fec_validation": "match",
+      "flash_snapshot_mismatches": 0,
+      "flash_native_early_mismatches": 0,
+      "apkeep_validation": "scope-limited",
+      "flash_debug_logs": 5
+    },
+    {
+      "k": 4,
+      "seed": 4,
+      "devices": 20,
+      "edges": 8,
+      "atomic_batches": 6,
+      "atomic_updates": 22,
+      "apkeep_events": 42,
+      "flash_safe_validation": "match",
+      "flash_fec_validation": "match",
+      "flash_snapshot_mismatches": 0,
+      "flash_native_early_mismatches": 0,
+      "apkeep_validation": "scope-limited",
+      "flash_debug_logs": 5
+    },
+    {
+      "k": 4,
+      "seed": 5,
+      "devices": 20,
+      "edges": 8,
+      "atomic_batches": 6,
+      "atomic_updates": 22,
+      "apkeep_events": 42,
+      "flash_safe_validation": "match",
+      "flash_fec_validation": "match",
+      "flash_snapshot_mismatches": 0,
+      "flash_native_early_mismatches": 0,
+      "apkeep_validation": "scope-limited",
+      "flash_debug_logs": 5
+    },
+    {
+      "k": 8,
+      "seed": 1,
+      "devices": 80,
+      "edges": 32,
+      "atomic_batches": 6,
+      "atomic_updates": 22,
+      "apkeep_events": 42,
+      "flash_safe_validation": "match",
+      "flash_fec_validation": "match",
+      "flash_snapshot_mismatches": 0,
+      "flash_native_early_mismatches": 0,
+      "apkeep_validation": "scope-limited",
+      "flash_debug_logs": 5
+    },
+    {
+      "k": 8,
+      "seed": 2,
+      "devices": 80,
+      "edges": 32,
+      "atomic_batches": 6,
+      "atomic_updates": 22,
+      "apkeep_events": 42,
+      "flash_safe_validation": "match",
+      "flash_fec_validation": "match",
+      "flash_snapshot_mismatches": 0,
+      "flash_native_early_mismatches": 0,
+      "apkeep_validation": "scope-limited",
+      "flash_debug_logs": 5
+    },
+    {
+      "k": 8,
+      "seed": 3,
+      "devices": 80,
+      "edges": 32,
+      "atomic_batches": 6,
+      "atomic_updates": 22,
+      "apkeep_events": 42,
+      "flash_safe_validation": "match",
+      "flash_fec_validation": "match",
+      "flash_snapshot_mismatches": 0,
+      "flash_native_early_mismatches": 0,
+      "apkeep_validation": "scope-limited",
+      "flash_debug_logs": 5
+    },
+    {
+      "k": 8,
+      "seed": 4,
+      "devices": 80,
+      "edges": 32,
+      "atomic_batches": 6,
+      "atomic_updates": 22,
+      "apkeep_events": 42,
+      "flash_safe_validation": "match",
+      "flash_fec_validation": "match",
+      "flash_snapshot_mismatches": 0,
+      "flash_native_early_mismatches": 0,
+      "apkeep_validation": "scope-limited",
+      "flash_debug_logs": 5
+    },
+    {
+      "k": 8,
+      "seed": 5,
+      "devices": 80,
+      "edges": 32,
+      "atomic_batches": 6,
+      "atomic_updates": 22,
+      "apkeep_events": 42,
+      "flash_safe_validation": "match",
+      "flash_fec_validation": "match",
+      "flash_snapshot_mismatches": 0,
+      "flash_native_early_mismatches": 0,
+      "apkeep_validation": "scope-limited",
+      "flash_debug_logs": 5
+    },
+    {
+      "k": 16,
+      "seed": 1,
+      "devices": 320,
+      "edges": 128,
+      "atomic_batches": 6,
+      "atomic_updates": 22,
+      "apkeep_events": 42,
+      "flash_safe_validation": "match",
+      "flash_fec_validation": "match",
+      "flash_snapshot_mismatches": 0,
+      "flash_native_early_mismatches": 0,
+      "apkeep_validation": "scope-limited",
+      "flash_debug_logs": 5
+    },
+    {
+      "k": 16,
+      "seed": 2,
+      "devices": 320,
+      "edges": 128,
+      "atomic_batches": 6,
+      "atomic_updates": 22,
+      "apkeep_events": 42,
+      "flash_safe_validation": "match",
+      "flash_fec_validation": "match",
+      "flash_snapshot_mismatches": 0,
+      "flash_native_early_mismatches": 0,
+      "apkeep_validation": "scope-limited",
+      "flash_debug_logs": 5
+    },
+    {
+      "k": 16,
+      "seed": 3,
+      "devices": 320,
+      "edges": 128,
+      "atomic_batches": 6,
+      "atomic_updates": 22,
+      "apkeep_events": 42,
+      "flash_safe_validation": "match",
+      "flash_fec_validation": "match",
+      "flash_snapshot_mismatches": 0,
+      "flash_native_early_mismatches": 0,
+      "apkeep_validation": "scope-limited",
+      "flash_debug_logs": 5
+    },
+    {
+      "k": 16,
+      "seed": 4,
+      "devices": 320,
+      "edges": 128,
+      "atomic_batches": 6,
+      "atomic_updates": 22,
+      "apkeep_events": 42,
+      "flash_safe_validation": "match",
+      "flash_fec_validation": "match",
+      "flash_snapshot_mismatches": 0,
+      "flash_native_early_mismatches": 0,
+      "apkeep_validation": "scope-limited",
+      "flash_debug_logs": 5
+    },
+    {
+      "k": 16,
+      "seed": 5,
+      "devices": 320,
+      "edges": 128,
+      "atomic_batches": 6,
+      "atomic_updates": 22,
+      "apkeep_events": 42,
+      "flash_safe_validation": "match",
+      "flash_fec_validation": "match",
+      "flash_snapshot_mismatches": 0,
+      "flash_native_early_mismatches": 0,
+      "apkeep_validation": "scope-limited",
+      "flash_debug_logs": 5
+    }
+  ],
+  "engine_comparison": [
+    {
+      "k": 4,
+      "switches": 20,
+      "safe_atomic_median_ms": 0.2784905,
+      "safe_atomic_p95_ms": 0.458363,
+      "fec_atomic_median_ms": 0.5121435000000001,
+      "fec_atomic_p95_ms": 0.688714,
+      "flash_atomic_median_ms": 2.7345245,
+      "flash_atomic_p95_ms": 47.014388999999994,
+      "safe_primitive_median_ms": 0.0803905,
+      "safe_primitive_p95_ms": 0.145149,
+      "fec_primitive_median_ms": 0.19850600000000002,
+      "fec_primitive_p95_ms": 0.314738,
+      "apkeep_update_only_median_ms": 0.1240555,
+      "apkeep_update_only_p95_ms": 0.310543,
+      "apkeep_property_median_ms": 0.0,
+      "safe_rss_mib": 17.52734375,
+      "fec_rss_mib": 17.94921875,
+      "flash_rss_mib": 59.625,
+      "apkeep_rss_mib": 2363.3359375,
+      "fec_structure_bytes": 9226.0,
+      "fec_mask_bytes": 0.0,
+      "fec_fallback_bytes": 5338.0,
+      "fec_successor_index_bytes": 3888.0,
+      "fec_packed_mask_groups": 0.0,
+      "fec_fallback_devices": 20.0
+    },
+    {
+      "k": 8,
+      "switches": 80,
+      "safe_atomic_median_ms": 0.6857495,
+      "safe_atomic_p95_ms": 0.794433,
+      "fec_atomic_median_ms": 1.441241,
+      "fec_atomic_p95_ms": 3.090689,
+      "flash_atomic_median_ms": 9.453477,
+      "flash_atomic_p95_ms": 47.6332,
+      "safe_primitive_median_ms": 0.199655,
+      "safe_primitive_p95_ms": 0.317615,
+      "fec_primitive_median_ms": 0.855877,
+      "fec_primitive_p95_ms": 1.324868,
+      "apkeep_update_only_median_ms": 0.1033245,
+      "apkeep_update_only_p95_ms": 0.305534,
+      "apkeep_property_median_ms": 0.0,
+      "safe_rss_mib": 23.6796875,
+      "fec_rss_mib": 24.11328125,
+      "flash_rss_mib": 75.6484375,
+      "apkeep_rss_mib": 2385.37890625,
+      "fec_structure_bytes": 44546.0,
+      "fec_mask_bytes": 0.0,
+      "fec_fallback_bytes": 23762.0,
+      "fec_successor_index_bytes": 20784.0,
+      "fec_packed_mask_groups": 0.0,
+      "fec_fallback_devices": 80.0
+    },
+    {
+      "k": 16,
+      "switches": 320,
+      "safe_atomic_median_ms": 3.6998835,
+      "safe_atomic_p95_ms": 7.898113,
+      "fec_atomic_median_ms": 10.270392000000001,
+      "fec_atomic_p95_ms": 22.246817,
+      "flash_atomic_median_ms": 16.950758,
+      "flash_atomic_p95_ms": 85.119429,
+      "safe_primitive_median_ms": 1.105545,
+      "safe_primitive_p95_ms": 2.237626,
+      "fec_primitive_median_ms": 8.4356305,
+      "fec_primitive_p95_ms": 18.146299,
+      "apkeep_update_only_median_ms": 0.1156545,
+      "apkeep_update_only_p95_ms": 0.361873,
+      "apkeep_property_median_ms": 0.0,
+      "safe_rss_mib": 114.9921875,
+      "fec_rss_mib": 115.4921875,
+      "flash_rss_mib": 368.89453125,
+      "apkeep_rss_mib": 2603.40234375,
+      "fec_structure_bytes": 303360.5,
+      "fec_mask_bytes": 4360.5,
+      "fec_fallback_bytes": 83584.0,
+      "fec_successor_index_bytes": 184640.0,
+      "fec_packed_mask_groups": 256.5,
+      "fec_fallback_devices": 192.0
+    }
+  ],
+  "event_timing": [
+    {
+      "k": 4,
+      "event": "impact-drop",
+      "engine": "fec",
+      "median_ms": 0.570776,
+      "p95_ms": 0.662089,
+      "n": 25
+    },
+    {
+      "k": 4,
+      "event": "impact-drop",
+      "engine": "flash",
+      "median_ms": 10.863424,
+      "p95_ms": 13.669402,
+      "n": 25
+    },
+    {
+      "k": 4,
+      "event": "impact-drop",
+      "engine": "safe",
+      "median_ms": 0.309424,
+      "p95_ms": 0.558189,
+      "n": 25
+    },
+    {
+      "k": 4,
+      "event": "impact-restore",
+      "engine": "fec",
+      "median_ms": 0.526076,
+      "p95_ms": 0.687023,
+      "n": 25
+    },
+    {
+      "k": 4,
+      "event": "impact-restore",
+      "engine": "flash",
+      "median_ms": 2.902559,
+      "p95_ms": 4.043201,
+      "n": 25
+    },
+    {
+      "k": 4,
+      "event": "impact-restore",
+      "engine": "safe",
+      "median_ms": 0.282498,
+      "p95_ms": 0.383487,
+      "n": 25
+    },
+    {
+      "k": 4,
+      "event": "loop-insert",
+      "engine": "fec",
+      "median_ms": 0.43917,
+      "p95_ms": 0.617246,
+      "n": 25
+    },
+    {
+      "k": 4,
+      "event": "loop-insert",
+      "engine": "flash",
+      "median_ms": 43.525203,
+      "p95_ms": 49.904036000000005,
+      "n": 25
+    },
+    {
+      "k": 4,
+      "event": "loop-insert",
+      "engine": "safe",
+      "median_ms": 0.22615,
+      "p95_ms": 0.276686,
+      "n": 25
+    },
+    {
+      "k": 4,
+      "event": "loop-remove",
+      "engine": "fec",
+      "median_ms": 0.418949,
+      "p95_ms": 0.48854,
+      "n": 25
+    },
+    {
+      "k": 4,
+      "event": "loop-remove",
+      "engine": "flash",
+      "median_ms": 1.978038,
+      "p95_ms": 2.769537,
+      "n": 25
+    },
+    {
+      "k": 4,
+      "event": "loop-remove",
+      "engine": "safe",
+      "median_ms": 0.238932,
+      "p95_ms": 0.409643,
+      "n": 25
+    },
+    {
+      "k": 4,
+      "event": "unrelated-restore",
+      "engine": "fec",
+      "median_ms": 0.555178,
+      "p95_ms": 0.869612,
+      "n": 25
+    },
+    {
+      "k": 4,
+      "event": "unrelated-restore",
+      "engine": "flash",
+      "median_ms": 1.453729,
+      "p95_ms": 2.332307,
+      "n": 25
+    },
+    {
+      "k": 4,
+      "event": "unrelated-restore",
+      "engine": "safe",
+      "median_ms": 0.294205,
+      "p95_ms": 0.551737,
+      "n": 25
+    },
+    {
+      "k": 4,
+      "event": "unrelated-update",
+      "engine": "fec",
+      "median_ms": 0.563771,
+      "p95_ms": 0.689424,
+      "n": 25
+    },
+    {
+      "k": 4,
+      "event": "unrelated-update",
+      "engine": "flash",
+      "median_ms": 1.530074,
+      "p95_ms": 3.020524,
+      "n": 25
+    },
+    {
+      "k": 4,
+      "event": "unrelated-update",
+      "engine": "safe",
+      "median_ms": 0.31687,
+      "p95_ms": 0.437236,
+      "n": 25
+    },
+    {
+      "k": 8,
+      "event": "impact-drop",
+      "engine": "fec",
+      "median_ms": 1.482619,
+      "p95_ms": 3.146533,
+      "n": 25
+    },
+    {
+      "k": 8,
+      "event": "impact-drop",
+      "engine": "flash",
+      "median_ms": 17.605967,
+      "p95_ms": 26.825077,
+      "n": 25
+    },
+    {
+      "k": 8,
+      "event": "impact-drop",
+      "engine": "safe",
+      "median_ms": 0.690383,
+      "p95_ms": 0.794433,
+      "n": 25
+    },
+    {
+      "k": 8,
+      "event": "impact-restore",
+      "engine": "fec",
+      "median_ms": 1.440978,
+      "p95_ms": 2.871352,
+      "n": 25
+    },
+    {
+      "k": 8,
+      "event": "impact-restore",
+      "engine": "flash",
+      "median_ms": 13.114556,
+      "p95_ms": 15.640120000000001,
+      "n": 25
+    },
+    {
+      "k": 8,
+      "event": "impact-restore",
+      "engine": "safe",
+      "median_ms": 0.687161,
+      "p95_ms": 0.789089,
+      "n": 25
+    },
+    {
+      "k": 8,
+      "event": "loop-insert",
+      "engine": "fec",
+      "median_ms": 1.420337,
+      "p95_ms": 2.838045,
+      "n": 25
+    },
+    {
+      "k": 8,
+      "event": "loop-insert",
+      "engine": "flash",
+      "median_ms": 45.869209,
+      "p95_ms": 61.985274,
+      "n": 25
+    },
+    {
+      "k": 8,
+      "event": "loop-insert",
+      "engine": "safe",
+      "median_ms": 0.642631,
+      "p95_ms": 0.750033,
+      "n": 25
+    },
+    {
+      "k": 8,
+      "event": "loop-remove",
+      "engine": "fec",
+      "median_ms": 1.358587,
+      "p95_ms": 2.830381,
+      "n": 25
+    },
+    {
+      "k": 8,
+      "event": "loop-remove",
+      "engine": "flash",
+      "median_ms": 5.375614,
+      "p95_ms": 6.206186,
+      "n": 25
+    },
+    {
+      "k": 8,
+      "event": "loop-remove",
+      "engine": "safe",
+      "median_ms": 0.69949,
+      "p95_ms": 0.772077,
+      "n": 25
+    },
+    {
+      "k": 8,
+      "event": "unrelated-restore",
+      "engine": "fec",
+      "median_ms": 1.450135,
+      "p95_ms": 3.106328,
+      "n": 25
+    },
+    {
+      "k": 8,
+      "event": "unrelated-restore",
+      "engine": "flash",
+      "median_ms": 4.527163,
+      "p95_ms": 5.564184,
+      "n": 25
+    },
+    {
+      "k": 8,
+      "event": "unrelated-restore",
+      "engine": "safe",
+      "median_ms": 0.675761,
+      "p95_ms": 0.779808,
+      "n": 25
+    },
+    {
+      "k": 8,
+      "event": "unrelated-update",
+      "engine": "fec",
+      "median_ms": 1.488118,
+      "p95_ms": 3.175951,
+      "n": 25
+    },
+    {
+      "k": 8,
+      "event": "unrelated-update",
+      "engine": "flash",
+      "median_ms": 4.735561,
+      "p95_ms": 6.218414,
+      "n": 25
+    },
+    {
+      "k": 8,
+      "event": "unrelated-update",
+      "engine": "safe",
+      "median_ms": 0.710358,
+      "p95_ms": 0.832085,
+      "n": 25
+    },
+    {
+      "k": 16,
+      "event": "impact-drop",
+      "engine": "fec",
+      "median_ms": 10.463172,
+      "p95_ms": 22.001623,
+      "n": 25
+    },
+    {
+      "k": 16,
+      "event": "impact-drop",
+      "engine": "flash",
+      "median_ms": 58.423509,
+      "p95_ms": 86.895938,
+      "n": 25
+    },
+    {
+      "k": 16,
+      "event": "impact-drop",
+      "engine": "safe",
+      "median_ms": 3.731754,
+      "p95_ms": 7.953572,
+      "n": 25
+    },
+    {
+      "k": 16,
+      "event": "impact-restore",
+      "engine": "fec",
+      "median_ms": 10.148267,
+      "p95_ms": 21.939907,
+      "n": 25
+    },
+    {
+      "k": 16,
+      "event": "impact-restore",
+      "engine": "flash",
+      "median_ms": 21.113062,
+      "p95_ms": 32.341584,
+      "n": 25
+    },
+    {
+      "k": 16,
+      "event": "impact-restore",
+      "engine": "safe",
+      "median_ms": 3.713922,
+      "p95_ms": 7.653367,
+      "n": 25
+    },
+    {
+      "k": 16,
+      "event": "loop-insert",
+      "engine": "fec",
+      "median_ms": 10.291926,
+      "p95_ms": 23.051287,
+      "n": 25
+    },
+    {
+      "k": 16,
+      "event": "loop-insert",
+      "engine": "flash",
+      "median_ms": 56.52461,
+      "p95_ms": 90.425677,
+      "n": 25
+    },
+    {
+      "k": 16,
+      "event": "loop-insert",
+      "engine": "safe",
+      "median_ms": 3.337502,
+      "p95_ms": 7.347816,
+      "n": 25
+    },
+    {
+      "k": 16,
+      "event": "loop-remove",
+      "engine": "fec",
+      "median_ms": 9.913301,
+      "p95_ms": 21.792682,
+      "n": 25
+    },
+    {
+      "k": 16,
+      "event": "loop-remove",
+      "engine": "flash",
+      "median_ms": 9.042937,
+      "p95_ms": 29.200023,
+      "n": 25
+    },
+    {
+      "k": 16,
+      "event": "loop-remove",
+      "engine": "safe",
+      "median_ms": 3.549376,
+      "p95_ms": 7.769127,
+      "n": 25
+    },
+    {
+      "k": 16,
+      "event": "unrelated-restore",
+      "engine": "fec",
+      "median_ms": 10.338693,
+      "p95_ms": 22.155693,
+      "n": 25
+    },
+    {
+      "k": 16,
+      "event": "unrelated-restore",
+      "engine": "flash",
+      "median_ms": 8.671544,
+      "p95_ms": 15.915991,
+      "n": 25
+    },
+    {
+      "k": 16,
+      "event": "unrelated-restore",
+      "engine": "safe",
+      "median_ms": 3.730728,
+      "p95_ms": 7.898113,
+      "n": 25
+    },
+    {
+      "k": 16,
+      "event": "unrelated-update",
+      "engine": "fec",
+      "median_ms": 10.416725,
+      "p95_ms": 22.406885,
+      "n": 25
+    },
+    {
+      "k": 16,
+      "event": "unrelated-update",
+      "engine": "flash",
+      "median_ms": 9.640648,
+      "p95_ms": 20.747976,
+      "n": 25
+    },
+    {
+      "k": 16,
+      "event": "unrelated-update",
+      "engine": "safe",
+      "median_ms": 3.738898,
+      "p95_ms": 8.081926,
+      "n": 25
+    }
+  ],
+  "flash_debug_logs": [
+    "fat-tree-k4-b4-s1/flash/repeat-1.stdout.log",
+    "fat-tree-k4-b4-s1/flash/repeat-2.stdout.log",
+    "fat-tree-k4-b4-s1/flash/repeat-3.stdout.log",
+    "fat-tree-k4-b4-s1/flash/repeat-4.stdout.log",
+    "fat-tree-k4-b4-s1/flash/repeat-5.stdout.log",
+    "fat-tree-k4-b4-s2/flash/repeat-1.stdout.log",
+    "fat-tree-k4-b4-s2/flash/repeat-2.stdout.log",
+    "fat-tree-k4-b4-s2/flash/repeat-3.stdout.log",
+    "fat-tree-k4-b4-s2/flash/repeat-4.stdout.log",
+    "fat-tree-k4-b4-s2/flash/repeat-5.stdout.log",
+    "fat-tree-k4-b4-s3/flash/repeat-1.stdout.log",
+    "fat-tree-k4-b4-s3/flash/repeat-2.stdout.log",
+    "fat-tree-k4-b4-s3/flash/repeat-3.stdout.log",
+    "fat-tree-k4-b4-s3/flash/repeat-4.stdout.log",
+    "fat-tree-k4-b4-s3/flash/repeat-5.stdout.log",
+    "fat-tree-k4-b4-s4/flash/repeat-1.stdout.log",
+    "fat-tree-k4-b4-s4/flash/repeat-2.stdout.log",
+    "fat-tree-k4-b4-s4/flash/repeat-3.stdout.log",
+    "fat-tree-k4-b4-s4/flash/repeat-4.stdout.log",
+    "fat-tree-k4-b4-s4/flash/repeat-5.stdout.log",
+    "fat-tree-k4-b4-s5/flash/repeat-1.stdout.log",
+    "fat-tree-k4-b4-s5/flash/repeat-2.stdout.log",
+    "fat-tree-k4-b4-s5/flash/repeat-3.stdout.log",
+    "fat-tree-k4-b4-s5/flash/repeat-4.stdout.log",
+    "fat-tree-k4-b4-s5/flash/repeat-5.stdout.log",
+    "fat-tree-k8-b4-s1/flash/repeat-1.stdout.log",
+    "fat-tree-k8-b4-s1/flash/repeat-2.stdout.log",
+    "fat-tree-k8-b4-s1/flash/repeat-3.stdout.log",
+    "fat-tree-k8-b4-s1/flash/repeat-4.stdout.log",
+    "fat-tree-k8-b4-s1/flash/repeat-5.stdout.log",
+    "fat-tree-k8-b4-s2/flash/repeat-1.stdout.log",
+    "fat-tree-k8-b4-s2/flash/repeat-2.stdout.log",
+    "fat-tree-k8-b4-s2/flash/repeat-3.stdout.log",
+    "fat-tree-k8-b4-s2/flash/repeat-4.stdout.log",
+    "fat-tree-k8-b4-s2/flash/repeat-5.stdout.log",
+    "fat-tree-k8-b4-s3/flash/repeat-1.stdout.log",
+    "fat-tree-k8-b4-s3/flash/repeat-2.stdout.log",
+    "fat-tree-k8-b4-s3/flash/repeat-3.stdout.log",
+    "fat-tree-k8-b4-s3/flash/repeat-4.stdout.log",
+    "fat-tree-k8-b4-s3/flash/repeat-5.stdout.log",
+    "fat-tree-k8-b4-s4/flash/repeat-1.stdout.log",
+    "fat-tree-k8-b4-s4/flash/repeat-2.stdout.log",
+    "fat-tree-k8-b4-s4/flash/repeat-3.stdout.log",
+    "fat-tree-k8-b4-s4/flash/repeat-4.stdout.log",
+    "fat-tree-k8-b4-s4/flash/repeat-5.stdout.log",
+    "fat-tree-k8-b4-s5/flash/repeat-1.stdout.log",
+    "fat-tree-k8-b4-s5/flash/repeat-2.stdout.log",
+    "fat-tree-k8-b4-s5/flash/repeat-3.stdout.log",
+    "fat-tree-k8-b4-s5/flash/repeat-4.stdout.log",
+    "fat-tree-k8-b4-s5/flash/repeat-5.stdout.log",
+    "fat-tree-k16-b4-s1/flash/repeat-1.stdout.log",
+    "fat-tree-k16-b4-s1/flash/repeat-2.stdout.log",
+    "fat-tree-k16-b4-s1/flash/repeat-3.stdout.log",
+    "fat-tree-k16-b4-s1/flash/repeat-4.stdout.log",
+    "fat-tree-k16-b4-s1/flash/repeat-5.stdout.log",
+    "fat-tree-k16-b4-s2/flash/repeat-1.stdout.log",
+    "fat-tree-k16-b4-s2/flash/repeat-2.stdout.log",
+    "fat-tree-k16-b4-s2/flash/repeat-3.stdout.log",
+    "fat-tree-k16-b4-s2/flash/repeat-4.stdout.log",
+    "fat-tree-k16-b4-s2/flash/repeat-5.stdout.log",
+    "fat-tree-k16-b4-s3/flash/repeat-1.stdout.log",
+    "fat-tree-k16-b4-s3/flash/repeat-2.stdout.log",
+    "fat-tree-k16-b4-s3/flash/repeat-3.stdout.log",
+    "fat-tree-k16-b4-s3/flash/repeat-4.stdout.log",
+    "fat-tree-k16-b4-s3/flash/repeat-5.stdout.log",
+    "fat-tree-k16-b4-s4/flash/repeat-1.stdout.log",
+    "fat-tree-k16-b4-s4/flash/repeat-2.stdout.log",
+    "fat-tree-k16-b4-s4/flash/repeat-3.stdout.log",
+    "fat-tree-k16-b4-s4/flash/repeat-4.stdout.log",
+    "fat-tree-k16-b4-s4/flash/repeat-5.stdout.log",
+    "fat-tree-k16-b4-s5/flash/repeat-1.stdout.log",
+    "fat-tree-k16-b4-s5/flash/repeat-2.stdout.log",
+    "fat-tree-k16-b4-s5/flash/repeat-3.stdout.log",
+    "fat-tree-k16-b4-s5/flash/repeat-4.stdout.log",
+    "fat-tree-k16-b4-s5/flash/repeat-5.stdout.log"
+  ],
+  "flash_native_early_mismatches": [],
+  "fairness_flags": {
+    "python_java_runtime_difference": true,
+    "java_warmup_not_retained_between_processes": true,
+    "flash_debug_instrumentation_detected": true,
+    "apkeep_scope_limited": true,
+    "rss_includes_runtime_and_wrapper_processes": true
+  }
+}

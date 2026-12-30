@@ -1,0 +1,742 @@
+init /home/vboxuser/DSRVM/DSRVM_RQ2/exp2/output/external-baselines/fat-tree-k4-b4-s2/apkeep/apkeep-config
+update /home/vboxuser/DSRVM/DSRVM_RQ2/exp2/output/external-baselines/fat-tree-k4-b4-s2/apkeep/apkeep-config/initial
+dump loops
+update /home/vboxuser/DSRVM/DSRVM_RQ2/exp2/output/external-baselines/fat-tree-k4-b4-s2/apkeep/apkeep-config/event-000001
+dump loops
+update /home/vboxuser/DSRVM/DSRVM_RQ2/exp2/output/external-baselines/fat-tree-k4-b4-s2/apkeep/apkeep-config/event-000002
+dump loops
+update /home/vboxuser/DSRVM/DSRVM_RQ2/exp2/output/external-baselines/fat-tree-k4-b4-s2/apkeep/apkeep-config/event-000003
+dump loops
+update /home/vboxuser/DSRVM/DSRVM_RQ2/exp2/output/external-baselines/fat-tree-k4-b4-s2/apkeep/apkeep-config/event-000004
+dump loops
+update /home/vboxuser/DSRVM/DSRVM_RQ2/exp2/output/external-baselines/fat-tree-k4-b4-s2/apkeep/apkeep-config/event-000005
+dump loops
+update /home/vboxuser/DSRVM/DSRVM_RQ2/exp2/output/external-baselines/fat-tree-k4-b4-s2/apkeep/apkeep-config/event-000006
+dump loops
+update /home/vboxuser/DSRVM/DSRVM_RQ2/exp2/output/external-baselines/fat-tree-k4-b4-s2/apkeep/apkeep-config/event-000007
+dump loops
+update /home/vboxuser/DSRVM/DSRVM_RQ2/exp2/output/external-baselines/fat-tree-k4-b4-s2/apkeep/apkeep-config/event-000008
+dump loops
+update /home/vboxuser/DSRVM/DSRVM_RQ2/exp2/output/external-baselines/fat-tree-k4-b4-s2/apkeep/apkeep-config/event-000009
+dump loops
+update /home/vboxuser/DSRVM/DSRVM_RQ2/exp2/output/external-baselines/fat-tree-k4-b4-s2/apkeep/apkeep-config/event-000010
+dump loops
+update /home/vboxuser/DSRVM/DSRVM_RQ2/exp2/output/external-baselines/fat-tree-k4-b4-s2/apkeep/apkeep-config/event-000011
+dump loops
+update /home/vboxuser/DSRVM/DSRVM_RQ2/exp2/output/external-baselines/fat-tree-k4-b4-s2/apkeep/apkeep-config/event-000012
+dump loops
+update /home/vboxuser/DSRVM/DSRVM_RQ2/exp2/output/external-baselines/fat-tree-k4-b4-s2/apkeep/apkeep-config/event-000013
+dump loops
+update /home/vboxuser/DSRVM/DSRVM_RQ2/exp2/output/external-baselines/fat-tree-k4-b4-s2/apkeep/apkeep-config/event-000014
+dump loops
+update /home/vboxuser/DSRVM/DSRVM_RQ2/exp2/output/external-baselines/fat-tree-k4-b4-s2/apkeep/apkeep-config/event-000015
+dump loops
+update /home/vboxuser/DSRVM/DSRVM_RQ2/exp2/output/external-baselines/fat-tree-k4-b4-s2/apkeep/apkeep-config/event-000016
+dump loops
+update /home/vboxuser/DSRVM/DSRVM_RQ2/exp2/output/external-baselines/fat-tree-k4-b4-s2/apkeep/apkeep-config/event-000017
+dump loops
+update /home/vboxuser/DSRVM/DSRVM_RQ2/exp2/output/external-baselines/fat-tree-k4-b4-s2/apkeep/apkeep-config/event-000018
+dump loops
+update /home/vboxuser/DSRVM/DSRVM_RQ2/exp2/output/external-baselines/fat-tree-k4-b4-s2/apkeep/apkeep-config/event-000019
+dump loops
+update /home/vboxuser/DSRVM/DSRVM_RQ2/exp2/output/external-baselines/fat-tree-k4-b4-s2/apkeep/apkeep-config/event-000020
+dump loops
+update /home/vboxuser/DSRVM/DSRVM_RQ2/exp2/output/external-baselines/fat-tree-k4-b4-s2/apkeep/apkeep-config/event-000021
+dump loops
+update /home/vboxuser/DSRVM/DSRVM_RQ2/exp2/output/external-baselines/fat-tree-k4-b4-s2/apkeep/apkeep-config/event-000022
+dump loops
+update /home/vboxuser/DSRVM/DSRVM_RQ2/exp2/output/external-baselines/fat-tree-k4-b4-s2/apkeep/apkeep-config/event-000023
+dump loops
+update /home/vboxuser/DSRVM/DSRVM_RQ2/exp2/output/external-baselines/fat-tree-k4-b4-s2/apkeep/apkeep-config/event-000024
+dump loops
+update /home/vboxuser/DSRVM/DSRVM_RQ2/exp2/output/external-baselines/fat-tree-k4-b4-s2/apkeep/apkeep-config/event-000025
+dump loops
+update /home/vboxuser/DSRVM/DSRVM_RQ2/exp2/output/external-baselines/fat-tree-k4-b4-s2/apkeep/apkeep-config/event-000026
+dump loops
+update /home/vboxuser/DSRVM/DSRVM_RQ2/exp2/output/external-baselines/fat-tree-k4-b4-s2/apkeep/apkeep-config/event-000027
+dump loops
+update /home/vboxuser/DSRVM/DSRVM_RQ2/exp2/output/external-baselines/fat-tree-k4-b4-s2/apkeep/apkeep-config/event-000028
+dump loops
+update /home/vboxuser/DSRVM/DSRVM_RQ2/exp2/output/external-baselines/fat-tree-k4-b4-s2/apkeep/apkeep-config/event-000029
+dump loops
+update /home/vboxuser/DSRVM/DSRVM_APKeep
+  Usage: 
+    help                               show this message
+    init <snapshot>                    initialize with a network snapshot and operation parameters
+    update [<changes>]                 push rule changes on the init
+    check whatif                       answer "what if" questions for each possible link failure
+    dump loops                         dump loops
+    exit                               exit apkeep
+
+[?1h=[?2004h>....[?1h=[?2004h>....1 2 1354
+2 2 218
+3 2 207
+4 2 225
+5 2 204
+6 2 222
+7 2 212
+8 2 203
+9 2 225
+10 2 267
+11 2 238
+12 2 208
+13 2 224
+14 2 206
+15 2 219
+16 2 327
+17 2 274
+18 2 272
+19 2 286
+20 3 893
+21 3 438
+22 3 248
+23 3 176
+24 3 196
+25 3 229
+26 3 202
+27 3 156
+28 3 170
+29 3 183
+30 3 169
+31 3 164
+32 3 161
+33 3 169
+34 3 165
+35 3 206
+36 3 256
+37 3 224
+38 3 213
+39 4 526
+40 4 213
+41 4 168
+42 4 119
+43 4 132
+44 4 116
+45 4 107
+46 4 152
+47 4 125
+48 4 106
+49 4 131
+50 4 129
+51 4 113
+52 4 115
+53 4 117
+54 4 134
+55 4 135
+56 4 134
+57 4 225
+58 5 348
+59 5 145
+60 5 122
+61 5 109
+62 5 119
+63 5 173
+64 5 182
+65 5 155
+66 5 119
+67 5 177
+68 5 160
+69 5 152
+70 5 168
+71 5 194
+72 5 175
+73 5 169
+74 5 249
+75 5 426
+76 5 214
+77 6 627
+78 6 196
+79 6 198
+80 6 197
+81 6 172
+82 6 145
+83 6 129
+84 6 143
+85 6 151
+86 6 134
+87 6 208
+88 6 148
+89 6 157
+90 6 142
+91 6 161
+92 6 155
+93 6 164
+94 6 211
+95 6 128
+96 7 359
+97 7 163
+98 7 128
+99 7 145
+100 7 109
+101 7 103
+102 7 79
+103 7 101
+104 7 152
+105 7 106
+106 7 151
+107 7 120
+108 7 152
+109 7 153
+110 7 182
+111 7 131
+112 7 135
+113 7 121
+114 7 119
+115 8 320
+116 8 106
+117 8 105
+118 8 126
+119 8 105
+120 8 103
+121 8 96
+122 8 120
+123 8 91
+124 8 134
+125 8 94
+126 8 114
+127 8 99
+128 8 240
+129 8 77
+130 8 93
+131 8 101
+132 8 99
+133 8 105
+134 9 206
+135 9 106
+136 9 105
+137 9 119
+138 9 92
+139 9 132
+140 9 88
+141 9 85
+142 9 87
+143 9 83
+144 9 81
+145 9 77
+146 9 82
+147 9 68
+148 9 76
+149 9 83
+150 9 88
+151 9 89
+152 9 94
+The dsrvm_rq2_apkeep dataset
+Number of updates: 152
+Total time: 27ms
+Update PPM time: 15ms
+Check property time: 11ms
+Number of APs after insert: 0
+Number of APs after update: 9
+Number of loops: 0
+Average update time: 179.555us
+90.13157894736842% < 0.25ms
+Memory Usage: 0MB
+[?1h=[?2004h>....[?1h=[?2004h>....1 9 338
+The dsrvm_rq2_apkeep dataset
+Number of updates: 1
+Total time: 0ms
+Update PPM time: 0ms
+Check property time: 0ms
+Number of APs after insert: 9
+Number of APs after update: 9
+Number of loops: 0
+Average update time: 338.261us
+0.0% < 0.25ms
+Memory Usage: 0MB
+[?1h=[?2004h>....[?1h=[?2004h>....1 9 283
+The dsrvm_rq2_apkeep dataset
+Number of updates: 1
+Total time: 0ms
+Update PPM time: 0ms
+Check property time: 0ms
+Number of APs after insert: 9
+Number of APs after update: 9
+Number of loops: 0
+Average update time: 283.349us
+0.0% < 0.25ms
+Memory Usage: 0MB
+[?1h=[?2004h>....[?1h=[?2004h>....1 9 182
+The dsrvm_rq2_apkeep dataset
+Number of updates: 1
+Total time: 0ms
+Update PPM time: 0ms
+Check property time: 0ms
+Number of APs after insert: 9
+Number of APs after update: 9
+Number of loops: 0
+Average update time: 182.324us
+100.0% < 0.25ms
+Memory Usage: 0MB
+[?1h=[?2004h>....[?1h=[?2004h>....1 9 135
+The dsrvm_rq2_apkeep dataset
+Number of updates: 1
+Total time: 0ms
+Update PPM time: 0ms
+Check property time: 0ms
+Number of APs after insert: 9
+Number of APs after update: 9
+Number of loops: 0
+Average update time: 135.949us
+100.0% < 0.25ms
+Memory Usage: 0MB
+[?1h=[?2004h>....[?1h=[?2004h>....1 9 262
+The dsrvm_rq2_apkeep dataset
+Number of updates: 1
+Total time: 0ms
+Update PPM time: 0ms
+Check property time: 0ms
+Number of APs after insert: 9
+Number of APs after update: 9
+Number of loops: 0
+Average update time: 262.364us
+0.0% < 0.25ms
+Memory Usage: 0MB
+[?1h=[?2004h>....[?1h=[?2004h>....1 9 272
+The dsrvm_rq2_apkeep dataset
+Number of updates: 1
+Total time: 0ms
+Update PPM time: 0ms
+Check property time: 0ms
+Number of APs after insert: 9
+Number of APs after update: 9
+Number of loops: 0
+Average update time: 272.325us
+0.0% < 0.25ms
+Memory Usage: 0MB
+[?1h=[?2004h>....[?1h=[?2004h>....1 9 206
+The dsrvm_rq2_apkeep dataset
+Number of updates: 1
+Total time: 0ms
+Update PPM time: 0ms
+Check property time: 0ms
+Number of APs after insert: 9
+Number of APs after update: 9
+Number of loops: 0
+Average update time: 206.781us
+100.0% < 0.25ms
+Memory Usage: 0MB
+[?1h=[?2004h>....[?1h=[?2004h>....1 9 177
+The dsrvm_rq2_apkeep dataset
+Number of updates: 1
+Total time: 0ms
+Update PPM time: 0ms
+Check property time: 0ms
+Number of APs after insert: 9
+Number of APs after update: 9
+Number of loops: 0
+Average update time: 177.833us
+100.0% < 0.25ms
+Memory Usage: 0MB
+[?1h=[?2004h>....[?1h=[?2004h>....1 9 210
+The dsrvm_rq2_apkeep dataset
+Number of updates: 1
+Total time: 0ms
+Update PPM time: 0ms
+Check property time: 0ms
+Number of APs after insert: 9
+Number of APs after update: 9
+Number of loops: 0
+Average update time: 210.323us
+100.0% < 0.25ms
+Memory Usage: 0MB
+[?1h=[?2004h>....[?1h=[?2004h>....1 9 183
+The dsrvm_rq2_apkeep dataset
+Number of updates: 1
+Total time: 0ms
+Update PPM time: 0ms
+Check property time: 0ms
+Number of APs after insert: 9
+Number of APs after update: 9
+Number of loops: 0
+Average update time: 183.663us
+100.0% < 0.25ms
+Memory Usage: 0MB
+[?1h=[?2004h>....[?1h=[?2004h>....1 9 86
+The dsrvm_rq2_apkeep dataset
+Number of updates: 1
+Total time: 0ms
+Update PPM time: 0ms
+Check property time: 0ms
+Number of APs after insert: 9
+Number of APs after update: 9
+Number of loops: 0
+Average update time: 86.499us
+100.0% < 0.25ms
+Memory Usage: 0MB
+[?1h=[?2004h>....[?1h=[?2004h>....1 9 118
+The dsrvm_rq2_apkeep dataset
+Number of updates: 1
+Total time: 0ms
+Update PPM time: 0ms
+Check property time: 0ms
+Number of APs after insert: 9
+Number of APs after update: 9
+Number of loops: 0
+Average update time: 118.19us
+100.0% < 0.25ms
+Memory Usage: 0MB
+[?1h=[?2004h>....[?1h=[?2004h>....1 9 177
+The dsrvm_rq2_apkeep dataset
+Number of updates: 1
+Total time: 0ms
+Update PPM time: 0ms
+Check property time: 0ms
+Number of APs after insert: 9
+Number of APs after update: 9
+Number of loops: 0
+Average update time: 177.928us
+100.0% < 0.25ms
+Memory Usage: 0MB
+[?1h=[?2004h>....[?1h=[?2004h>....1 9 247
+The dsrvm_rq2_apkeep dataset
+Number of updates: 1
+Total time: 0ms
+Update PPM time: 0ms
+Check property time: 0ms
+Number of APs after insert: 9
+Number of APs after update: 9
+Number of loops: 0
+Average update time: 247.684us
+100.0% < 0.25ms
+Memory Usage: 0MB
+[?1h=[?2004h>....[?1h=[?2004h>....1 9 166
+The dsrvm_rq2_apkeep dataset
+Number of updates: 1
+Total time: 0ms
+Update PPM time: 0ms
+Check property time: 0ms
+Number of APs after insert: 9
+Number of APs after update: 9
+Number of loops: 0
+Average update time: 166.684us
+100.0% < 0.25ms
+Memory Usage: 0MB
+[?1h=[?2004h>....[?1h=[?2004h>....1 9 169
+The dsrvm_rq2_apkeep dataset
+Number of updates: 1
+Total time: 0ms
+Update PPM time: 0ms
+Check property time: 0ms
+Number of APs after insert: 9
+Number of APs after update: 9
+Number of loops: 0
+Average update time: 169.835us
+100.0% < 0.25ms
+Memory Usage: 0MB
+[?1h=[?2004h>....[?1h=[?2004h>....1 9 114
+The dsrvm_rq2_apkeep dataset
+Number of updates: 1
+Total time: 0ms
+Update PPM time: 0ms
+Check property time: 0ms
+Number of APs after insert: 9
+Number of APs after update: 9
+Number of loops: 0
+Average update time: 114.45us
+100.0% < 0.25ms
+Memory Usage: 0MB
+[?1h=[?2004h>....[?1h=[?2004h>....1 9 218
+The dsrvm_rq2_apkeep dataset
+Number of updates: 1
+Total time: 0ms
+Update PPM time: 0ms
+Check property time: 0ms
+Number of APs after insert: 9
+Number of APs after update: 9
+Number of loops: 0
+Average update time: 218.699us
+100.0% < 0.25ms
+Memory Usage: 0MB
+[?1h=[?2004h>....[?1h=[?2004h>....1 9 187
+The dsrvm_rq2_apkeep dataset
+Number of updates: 1
+Total time: 0ms
+Update PPM time: 0ms
+Check property time: 0ms
+Number of APs after insert: 9
+Number of APs after update: 9
+Number of loops: 0
+Average update time: 187.003us
+100.0% < 0.25ms
+Memory Usage: 0MB
+[?1h=[?2004h>....[?1h=[?2004h>....1 9 264
+The dsrvm_rq2_apkeep dataset
+Number of updates: 1
+Total time: 0ms
+Update PPM time: 0ms
+Check property time: 0ms
+Number of APs after insert: 9
+Number of APs after update: 9
+Number of loops: 0
+Average update time: 264.325us
+0.0% < 0.25ms
+Memory Usage: 0MB
+[?1h=[?2004h>....[?1h=[?2004h>....1 9 677
+The dsrvm_rq2_apkeep dataset
+Number of updates: 1
+Total time: 0ms
+Update PPM time: 0ms
+Check property time: 0ms
+Number of APs after insert: 9
+Number of APs after update: 9
+Number of loops: 1
+Average update time: 677.254us
+0.0% < 0.25ms
+Memory Usage: 0MB
+[?1h=[?2004h>....++++++++++++++++++++++++++++++
+loop found for [10.0.0.0/24]:
+edge-0-0,1 agg-0-0,17 agg-0-0,18 edge-0-1,3 edge-0-1,4 agg-0-1,22 agg-0-1,21 edge-0-0,2 edge-0-0,1 
+++++++++++++++++++++++++++++++
+[?1h=[?2004h>....1 9 204
+The dsrvm_rq2_apkeep dataset
+Number of updates: 1
+Total time: 0ms
+Update PPM time: 0ms
+Check property time: 0ms
+Number of APs after insert: 9
+Number of APs after update: 9
+Number of loops: 0
+Average update time: 204.282us
+100.0% < 0.25ms
+Memory Usage: 0MB
+[?1h=[?2004h>....[?1h=[?2004h>....1 9 182
+The dsrvm_rq2_apkeep dataset
+Number of updates: 1
+Total time: 0ms
+Update PPM time: 0ms
+Check property time: 0ms
+Number of APs after insert: 9
+Number of APs after update: 9
+Number of loops: 0
+Average update time: 182.041us
+100.0% < 0.25ms
+Memory Usage: 0MB
+[?1h=[?2004h>....[?1h=[?2004h>....1 9 206
+The dsrvm_rq2_apkeep dataset
+Number of updates: 1
+Total time: 0ms
+Update PPM time: 0ms
+Check property time: 0ms
+Number of APs after insert: 9
+Number of APs after update: 9
+Number of loops: 0
+Average update time: 206.976us
+100.0% < 0.25ms
+Memory Usage: 0MB
+[?1h=[?2004h>....[?1h=[?2004h>....1 9 234
+The dsrvm_rq2_apkeep dataset
+Number of updates: 1
+Total time: 0ms
+Update PPM time: 0ms
+Check property time: 0ms
+Number of APs after insert: 9
+Number of APs after update: 9
+Number of loops: 0
+Average update time: 234.911us
+100.0% < 0.25ms
+Memory Usage: 0MB
+[?1h=[?2004h>....[?1h=[?2004h>....1 9 100
+The dsrvm_rq2_apkeep dataset
+Number of updates: 1
+Total time: 0ms
+Update PPM time: 0ms
+Check property time: 0ms
+Number of APs after insert: 9
+Number of APs after update: 9
+Number of loops: 0
+Average update time: 100.224us
+100.0% < 0.25ms
+Memory Usage: 0MB
+[?1h=[?2004h>....[?1h=[?2004h>....1 9 193
+The dsrvm_rq2_apkeep dataset
+Number of updates: 1
+Total time: 0ms
+Update PPM time: 0ms
+Check property time: 0ms
+Number of APs after insert: 9
+Number of APs after update: 9
+Number of loops: 0
+Average update time: 193.582us
+100.0% < 0.25ms
+Memory Usage: 0MB
+[?1h=[?2004h>....[?1h=[?2004h>....1 9 105
+The dsrvm_rq2_apkeep dataset
+Number of updates: 1
+Total time: 0ms
+Update PPM time: 0ms
+Check property time: 0ms
+Number of APs after insert: 9
+Number of APs after update: 9
+Number of loops: 0
+Average update time: 105.951us
+100.0% < 0.25ms
+Memory Usage: 0MB
+[?1h=[?2004h>....[?1h=[?2004h>....1 9 98
+The dsrvm_rq2_apkeep dataset
+Number of updates: 1
+Total time: 0ms
+Update PPM time: 0ms
+Check property time: 0ms
+Number of APs after insert: 9
+Number of APs after update: 9
+Number of loops: 0
+Average update time: 98.255us
+100.0% < 0.25ms
+Memory Usage: 0MB
+[?1h=[?2004h>....[?1h=[?2004h>....1 9 86
+The dsrvm_rq2_apkeep dataset
+Number of updates: 1
+Total time: 0ms
+Update PPM time: 0ms
+Check property time: 0ms
+Number of APs after insert: 9
+Number of APs after update: 9
+Number of loops: 0
+Average update time: 86.256us
+100.0% < 0.25ms
+Memory Usage: 0MB
+[?1h=[?2004h>....[?1h=[?2004h>....1 9 101
+The dsrvm_rq2_apkeep dataset
+Number of updates: 1
+Total time: 0ms
+Update PPM time: 0ms
+Check property time: 0ms
+Number of APs after insert: 9
+Number of APs after update: 9
+Number of loops: 0
+Average update time: 101.08us
+100.0% < 0.25ms
+Memory Usage: 0MB
+[?1h=[?2004h>....[?1h=[?2004h>....1 9 139
+The dsrvm_rq2_apkeep dataset
+Number of updates: 1
+Total time: 0ms
+Update PPM time: 0ms
+Check property time: 0ms
+Number of APs after insert: 9
+Number of APs after update: 9
+Number of loops: 0
+Average update time: 139.894us
+100.0% < 0.25ms
+Memory Usage: 0MB
+[?1h=[?2004h>....[?1h=[?2004h>....1 9 370
+The dsrvm_rq2_apkeep dataset
+Number of updates: 1
+Total time: 0ms
+Update PPM time: 0ms
+Check property time: 0ms
+Number of APs after insert: 9
+Number of APs after update: 9
+Number of loops: 0
+Average update time: 370.662us
+0.0% < 0.25ms
+Memory Usage: 0MB
+[?1h=[?2004h>....[?1h=[?2004h>....1 9 133
+The dsrvm_rq2_apkeep dataset
+Number of updates: 1
+Total time: 0ms
+Update PPM time: 0ms
+Check property time: 0ms
+Number of APs after insert: 9
+Number of APs after update: 9
+Number of loops: 0
+Average update time: 133.073us
+100.0% < 0.25ms
+Memory Usage: 0MB
+[?1h=[?2004h>....[?1h=[?2004h>....1 9 141
+The dsrvm_rq2_apkeep dataset
+Number of updates: 1
+Total time: 0ms
+Update PPM time: 0ms
+Check property time: 0ms
+Number of APs after insert: 9
+Number of APs after update: 9
+Number of loops: 0
+Average update time: 141.165us
+100.0% < 0.25ms
+Memory Usage: 0MB
+[?1h=[?2004h>....[?1h=[?2004h>....1 9 142
+The dsrvm_rq2_apkeep dataset
+Number of updates: 1
+Total time: 0ms
+Update PPM time: 0ms
+Check property time: 0ms
+Number of APs after insert: 9
+Number of APs after update: 9
+Number of loops: 0
+Average update time: 142.276us
+100.0% < 0.25ms
+Memory Usage: 0MB
+[?1h=[?2004h>....[?1h=[?2004h>....1 9 452
+The dsrvm_rq2_apkeep dataset
+Number of updates: 1
+Total time: 0ms
+Update PPM time: 0ms
+Check property time: 0ms
+Number of APs after insert: 9
+Number of APs after update: 9
+Number of loops: 0
+Average update time: 452.37us
+0.0% < 0.25ms
+Memory Usage: 0MB
+[?1h=[?2004h>....[?1h=[?2004h>....1 9 175
+The dsrvm_rq2_apkeep dataset
+Number of updates: 1
+Total time: 0ms
+Update PPM time: 0ms
+Check property time: 0ms
+Number of APs after insert: 9
+Number of APs after update: 9
+Number of loops: 0
+Average update time: 175.897us
+100.0% < 0.25ms
+Memory Usage: 0MB
+[?1h=[?2004h>....[?1h=[?2004h>....1 9 129
+The dsrvm_rq2_apkeep dataset
+Number of updates: 1
+Total time: 0ms
+Update PPM time: 0ms
+Check property time: 0ms
+Number of APs after insert: 9
+Number of APs after update: 9
+Number of loops: 0
+Average update time: 129.889us
+100.0% < 0.25ms
+Memory Usage: 0MB
+[?1h=[?2004h>....[?1h=[?2004h>....1 9 200
+The dsrvm_rq2_apkeep dataset
+Number of updates: 1
+Total time: 0ms
+Update PPM time: 0ms
+Check property time: 0ms
+Number of APs after insert: 9
+Number of APs after update: 9
+Number of loops: 0
+Average update time: 200.641us
+100.0% < 0.25ms
+Memory Usage: 0MB
+[?1h=[?2004h>....[?1h=[?2004h>....1 9 144
+The dsrvm_rq2_apkeep dataset
+Number of updates: 1
+Total time: 0ms
+Update PPM time: 0ms
+Check property time: 0ms
+Number of APs after insert: 9
+Number of APs after update: 9
+Number of loops: 0
+Average update time: 144.856us
+100.0% < 0.25ms
+Memory Usage: 0MB
+[?1h=[?2004h>....[?1h=[?2004h>....1 9 151
+The dsrvm_rq2_apkeep dataset
+Number of updates: 1
+Total time: 0ms
+Update PPM time: 0ms
+Check property time: 0ms
+Number of APs after insert: 9
+Number of APs after update: 9
+Number of loops: 0
+Average update time: 151.745us
+100.0% < 0.25ms
+Memory Usage: 0MB
+[?1h=[?2004h>....[?1h=[?2004h>....

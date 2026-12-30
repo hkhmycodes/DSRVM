@@ -154,7 +154,7 @@ def _loop_batches(k, edges, rule_lookup, original_lookup, next_rule_id):
         edge1: agg1,
         agg1: edge0,
     }
-    insert, restore = [], []
+    insert_by_device, restore_by_device = {}, {}
     new_rule_id = next_rule_id
 
     for device in cycle:
@@ -163,14 +163,33 @@ def _loop_batches(k, edges, rule_lookup, original_lookup, next_rule_id):
             added = {"id": new_rule_id, "device": device,
                      "prefix": _prefix_for_edge(edges.index(destination)),
                      "out": target}
-            insert.append({"op": "add", "rule": added})
-            restore.append({"op": "remove", "id": new_rule_id})
+            insert_by_device[device] = {"op": "add", "rule": added}
+            restore_by_device[device] = {"op": "remove", "id": new_rule_id}
             new_rule_id += 1
         else:
             original = original_lookup[(destination, device)]
             if original["out"] != target:
-                insert.append({"op": "replace", "rule": {**original, "out": target}})
-                restore.append({"op": "replace", "rule": dict(original)})
+                insert_by_device[device] = {
+                    "op": "replace", "rule": {**original, "out": target}
+                }
+                restore_by_device[device] = {
+                    "op": "replace", "rule": dict(original)
+                }
+
+    # APKeep models ingress ports and excludes forwarding back out the port
+    # on which a packet arrived. DSRVM's current state abstraction is
+    # device/class based and therefore also labels those immediate U-turns
+    # as cycles. Order the primitive edits so no such transient U-turn is
+    # created: first redirect edge-0-1, then agg-0-0, and finally add
+    # edge-0-0->agg-0-0 to close the intended four-switch cycle.
+    insert_order = [edge1, agg0, edge0]
+    restore_order = list(reversed(insert_order))
+    if set(insert_by_device) != set(insert_order):
+        raise AssertionError(
+            "expected the loop workload to modify edge-0-1, agg-0-0, and edge-0-0"
+        )
+    insert = [insert_by_device[device] for device in insert_order]
+    restore = [restore_by_device[device] for device in restore_order]
     if len(insert) < 2:
         raise AssertionError("loop insertion did not change enough switch rules")
     return insert, restore, destination
@@ -225,6 +244,10 @@ def workload(k: int, seed: int = 1, batch_size: int = 4):
         "seed": seed,
         "impact_batch_size": batch_size,
         "loop_destination_edge": loop_destination,
+        "loop_update_order": (
+            "ingress-safe: redirect edge-0-1, redirect agg-0-0, then add "
+            "edge-0-0; restore in inverse dependency order"
+        ),
         "forwarding_fragment": "single-table, one next hop, destination-prefix, unchanged headers, fixed links",
     }
     return {

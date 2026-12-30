@@ -1,0 +1,1738 @@
+{
+  "schema_version": 2,
+  "metadata": {
+    "topology": "k-ary-fat-tree",
+    "k": 4,
+    "switches": 20,
+    "edge_switches": 8,
+    "aggregation_switches": 8,
+    "core_switches": 4,
+    "hosts_represented_by_edge_subnets": 16,
+    "undirected_switch_links": 32,
+    "directed_switch_links": 64,
+    "destination_subnets": 8,
+    "seed": 1,
+    "impact_batch_size": 4,
+    "loop_destination_edge": "edge-0-0",
+    "forwarding_fragment": "single-table, one next hop, destination-prefix, unchanged headers, fixed links",
+    "prefixes_per_edge": 1,
+    "initial_rule_count": 152,
+    "workload_variant": "equivalent-action-prefix-multiplicity"
+  },
+  "devices": [
+    "edge-0-0",
+    "edge-0-1",
+    "edge-1-0",
+    "edge-1-1",
+    "edge-2-0",
+    "edge-2-1",
+    "edge-3-0",
+    "edge-3-1",
+    "agg-0-0",
+    "agg-0-1",
+    "agg-1-0",
+    "agg-1-1",
+    "agg-2-0",
+    "agg-2-1",
+    "agg-3-0",
+    "agg-3-1",
+    "core-0-0",
+    "core-0-1",
+    "core-1-0",
+    "core-1-1"
+  ],
+  "device_types": {
+    "edge-0-0": "edge",
+    "edge-0-1": "edge",
+    "edge-1-0": "edge",
+    "edge-1-1": "edge",
+    "edge-2-0": "edge",
+    "edge-2-1": "edge",
+    "edge-3-0": "edge",
+    "edge-3-1": "edge",
+    "agg-0-0": "aggregation",
+    "agg-0-1": "aggregation",
+    "agg-1-0": "aggregation",
+    "agg-1-1": "aggregation",
+    "agg-2-0": "aggregation",
+    "agg-2-1": "aggregation",
+    "agg-3-0": "aggregation",
+    "agg-3-1": "aggregation",
+    "core-0-0": "core",
+    "core-0-1": "core",
+    "core-1-0": "core",
+    "core-1-1": "core"
+  },
+  "destination_edges": [
+    "edge-0-0",
+    "edge-0-1",
+    "edge-1-0",
+    "edge-1-1",
+    "edge-2-0",
+    "edge-2-1",
+    "edge-3-0",
+    "edge-3-1"
+  ],
+  "links": [
+    {
+      "src": "edge-0-0",
+      "port": "agg-0-0",
+      "dst": "agg-0-0"
+    },
+    {
+      "src": "agg-0-0",
+      "port": "edge-0-0",
+      "dst": "edge-0-0"
+    },
+    {
+      "src": "edge-0-0",
+      "port": "agg-0-1",
+      "dst": "agg-0-1"
+    },
+    {
+      "src": "agg-0-1",
+      "port": "edge-0-0",
+      "dst": "edge-0-0"
+    },
+    {
+      "src": "edge-0-1",
+      "port": "agg-0-0",
+      "dst": "agg-0-0"
+    },
+    {
+      "src": "agg-0-0",
+      "port": "edge-0-1",
+      "dst": "edge-0-1"
+    },
+    {
+      "src": "edge-0-1",
+      "port": "agg-0-1",
+      "dst": "agg-0-1"
+    },
+    {
+      "src": "agg-0-1",
+      "port": "edge-0-1",
+      "dst": "edge-0-1"
+    },
+    {
+      "src": "edge-1-0",
+      "port": "agg-1-0",
+      "dst": "agg-1-0"
+    },
+    {
+      "src": "agg-1-0",
+      "port": "edge-1-0",
+      "dst": "edge-1-0"
+    },
+    {
+      "src": "edge-1-0",
+      "port": "agg-1-1",
+      "dst": "agg-1-1"
+    },
+    {
+      "src": "agg-1-1",
+      "port": "edge-1-0",
+      "dst": "edge-1-0"
+    },
+    {
+      "src": "edge-1-1",
+      "port": "agg-1-0",
+      "dst": "agg-1-0"
+    },
+    {
+      "src": "agg-1-0",
+      "port": "edge-1-1",
+      "dst": "edge-1-1"
+    },
+    {
+      "src": "edge-1-1",
+      "port": "agg-1-1",
+      "dst": "agg-1-1"
+    },
+    {
+      "src": "agg-1-1",
+      "port": "edge-1-1",
+      "dst": "edge-1-1"
+    },
+    {
+      "src": "edge-2-0",
+      "port": "agg-2-0",
+      "dst": "agg-2-0"
+    },
+    {
+      "src": "agg-2-0",
+      "port": "edge-2-0",
+      "dst": "edge-2-0"
+    },
+    {
+      "src": "edge-2-0",
+      "port": "agg-2-1",
+      "dst": "agg-2-1"
+    },
+    {
+      "src": "agg-2-1",
+      "port": "edge-2-0",
+      "dst": "edge-2-0"
+    },
+    {
+      "src": "edge-2-1",
+      "port": "agg-2-0",
+      "dst": "agg-2-0"
+    },
+    {
+      "src": "agg-2-0",
+      "port": "edge-2-1",
+      "dst": "edge-2-1"
+    },
+    {
+      "src": "edge-2-1",
+      "port": "agg-2-1",
+      "dst": "agg-2-1"
+    },
+    {
+      "src": "agg-2-1",
+      "port": "edge-2-1",
+      "dst": "edge-2-1"
+    },
+    {
+      "src": "edge-3-0",
+      "port": "agg-3-0",
+      "dst": "agg-3-0"
+    },
+    {
+      "src": "agg-3-0",
+      "port": "edge-3-0",
+      "dst": "edge-3-0"
+    },
+    {
+      "src": "edge-3-0",
+      "port": "agg-3-1",
+      "dst": "agg-3-1"
+    },
+    {
+      "src": "agg-3-1",
+      "port": "edge-3-0",
+      "dst": "edge-3-0"
+    },
+    {
+      "src": "edge-3-1",
+      "port": "agg-3-0",
+      "dst": "agg-3-0"
+    },
+    {
+      "src": "agg-3-0",
+      "port": "edge-3-1",
+      "dst": "edge-3-1"
+    },
+    {
+      "src": "edge-3-1",
+      "port": "agg-3-1",
+      "dst": "agg-3-1"
+    },
+    {
+      "src": "agg-3-1",
+      "port": "edge-3-1",
+      "dst": "edge-3-1"
+    },
+    {
+      "src": "agg-0-0",
+      "port": "core-0-0",
+      "dst": "core-0-0"
+    },
+    {
+      "src": "core-0-0",
+      "port": "agg-0-0",
+      "dst": "agg-0-0"
+    },
+    {
+      "src": "agg-0-0",
+      "port": "core-0-1",
+      "dst": "core-0-1"
+    },
+    {
+      "src": "core-0-1",
+      "port": "agg-0-0",
+      "dst": "agg-0-0"
+    },
+    {
+      "src": "agg-0-1",
+      "port": "core-1-0",
+      "dst": "core-1-0"
+    },
+    {
+      "src": "core-1-0",
+      "port": "agg-0-1",
+      "dst": "agg-0-1"
+    },
+    {
+      "src": "agg-0-1",
+      "port": "core-1-1",
+      "dst": "core-1-1"
+    },
+    {
+      "src": "core-1-1",
+      "port": "agg-0-1",
+      "dst": "agg-0-1"
+    },
+    {
+      "src": "agg-1-0",
+      "port": "core-0-0",
+      "dst": "core-0-0"
+    },
+    {
+      "src": "core-0-0",
+      "port": "agg-1-0",
+      "dst": "agg-1-0"
+    },
+    {
+      "src": "agg-1-0",
+      "port": "core-0-1",
+      "dst": "core-0-1"
+    },
+    {
+      "src": "core-0-1",
+      "port": "agg-1-0",
+      "dst": "agg-1-0"
+    },
+    {
+      "src": "agg-1-1",
+      "port": "core-1-0",
+      "dst": "core-1-0"
+    },
+    {
+      "src": "core-1-0",
+      "port": "agg-1-1",
+      "dst": "agg-1-1"
+    },
+    {
+      "src": "agg-1-1",
+      "port": "core-1-1",
+      "dst": "core-1-1"
+    },
+    {
+      "src": "core-1-1",
+      "port": "agg-1-1",
+      "dst": "agg-1-1"
+    },
+    {
+      "src": "agg-2-0",
+      "port": "core-0-0",
+      "dst": "core-0-0"
+    },
+    {
+      "src": "core-0-0",
+      "port": "agg-2-0",
+      "dst": "agg-2-0"
+    },
+    {
+      "src": "agg-2-0",
+      "port": "core-0-1",
+      "dst": "core-0-1"
+    },
+    {
+      "src": "core-0-1",
+      "port": "agg-2-0",
+      "dst": "agg-2-0"
+    },
+    {
+      "src": "agg-2-1",
+      "port": "core-1-0",
+      "dst": "core-1-0"
+    },
+    {
+      "src": "core-1-0",
+      "port": "agg-2-1",
+      "dst": "agg-2-1"
+    },
+    {
+      "src": "agg-2-1",
+      "port": "core-1-1",
+      "dst": "core-1-1"
+    },
+    {
+      "src": "core-1-1",
+      "port": "agg-2-1",
+      "dst": "agg-2-1"
+    },
+    {
+      "src": "agg-3-0",
+      "port": "core-0-0",
+      "dst": "core-0-0"
+    },
+    {
+      "src": "core-0-0",
+      "port": "agg-3-0",
+      "dst": "agg-3-0"
+    },
+    {
+      "src": "agg-3-0",
+      "port": "core-0-1",
+      "dst": "core-0-1"
+    },
+    {
+      "src": "core-0-1",
+      "port": "agg-3-0",
+      "dst": "agg-3-0"
+    },
+    {
+      "src": "agg-3-1",
+      "port": "core-1-0",
+      "dst": "core-1-0"
+    },
+    {
+      "src": "core-1-0",
+      "port": "agg-3-1",
+      "dst": "agg-3-1"
+    },
+    {
+      "src": "agg-3-1",
+      "port": "core-1-1",
+      "dst": "core-1-1"
+    },
+    {
+      "src": "core-1-1",
+      "port": "agg-3-1",
+      "dst": "agg-3-1"
+    }
+  ],
+  "rules": [
+    {
+      "id": 1,
+      "device": "edge-0-1",
+      "prefix": "10.0.0.0/24",
+      "out": "agg-0-0"
+    },
+    {
+      "id": 2,
+      "device": "edge-1-0",
+      "prefix": "10.0.0.0/24",
+      "out": "agg-1-0"
+    },
+    {
+      "id": 3,
+      "device": "edge-1-1",
+      "prefix": "10.0.0.0/24",
+      "out": "agg-1-0"
+    },
+    {
+      "id": 4,
+      "device": "edge-2-0",
+      "prefix": "10.0.0.0/24",
+      "out": "agg-2-0"
+    },
+    {
+      "id": 5,
+      "device": "edge-2-1",
+      "prefix": "10.0.0.0/24",
+      "out": "agg-2-0"
+    },
+    {
+      "id": 6,
+      "device": "edge-3-0",
+      "prefix": "10.0.0.0/24",
+      "out": "agg-3-0"
+    },
+    {
+      "id": 7,
+      "device": "edge-3-1",
+      "prefix": "10.0.0.0/24",
+      "out": "agg-3-0"
+    },
+    {
+      "id": 8,
+      "device": "agg-0-0",
+      "prefix": "10.0.0.0/24",
+      "out": "edge-0-0"
+    },
+    {
+      "id": 9,
+      "device": "agg-0-1",
+      "prefix": "10.0.0.0/24",
+      "out": "edge-0-0"
+    },
+    {
+      "id": 10,
+      "device": "agg-1-0",
+      "prefix": "10.0.0.0/24",
+      "out": "core-0-0"
+    },
+    {
+      "id": 11,
+      "device": "agg-1-1",
+      "prefix": "10.0.0.0/24",
+      "out": "core-1-0"
+    },
+    {
+      "id": 12,
+      "device": "agg-2-0",
+      "prefix": "10.0.0.0/24",
+      "out": "core-0-0"
+    },
+    {
+      "id": 13,
+      "device": "agg-2-1",
+      "prefix": "10.0.0.0/24",
+      "out": "core-1-0"
+    },
+    {
+      "id": 14,
+      "device": "agg-3-0",
+      "prefix": "10.0.0.0/24",
+      "out": "core-0-0"
+    },
+    {
+      "id": 15,
+      "device": "agg-3-1",
+      "prefix": "10.0.0.0/24",
+      "out": "core-1-0"
+    },
+    {
+      "id": 16,
+      "device": "core-0-0",
+      "prefix": "10.0.0.0/24",
+      "out": "agg-0-0"
+    },
+    {
+      "id": 17,
+      "device": "core-0-1",
+      "prefix": "10.0.0.0/24",
+      "out": "agg-0-0"
+    },
+    {
+      "id": 18,
+      "device": "core-1-0",
+      "prefix": "10.0.0.0/24",
+      "out": "agg-0-1"
+    },
+    {
+      "id": 19,
+      "device": "core-1-1",
+      "prefix": "10.0.0.0/24",
+      "out": "agg-0-1"
+    },
+    {
+      "id": 20,
+      "device": "edge-0-0",
+      "prefix": "10.0.1.0/24",
+      "out": "agg-0-0"
+    },
+    {
+      "id": 21,
+      "device": "edge-1-0",
+      "prefix": "10.0.1.0/24",
+      "out": "agg-1-0"
+    },
+    {
+      "id": 22,
+      "device": "edge-1-1",
+      "prefix": "10.0.1.0/24",
+      "out": "agg-1-0"
+    },
+    {
+      "id": 23,
+      "device": "edge-2-0",
+      "prefix": "10.0.1.0/24",
+      "out": "agg-2-0"
+    },
+    {
+      "id": 24,
+      "device": "edge-2-1",
+      "prefix": "10.0.1.0/24",
+      "out": "agg-2-0"
+    },
+    {
+      "id": 25,
+      "device": "edge-3-0",
+      "prefix": "10.0.1.0/24",
+      "out": "agg-3-0"
+    },
+    {
+      "id": 26,
+      "device": "edge-3-1",
+      "prefix": "10.0.1.0/24",
+      "out": "agg-3-0"
+    },
+    {
+      "id": 27,
+      "device": "agg-0-0",
+      "prefix": "10.0.1.0/24",
+      "out": "edge-0-1"
+    },
+    {
+      "id": 28,
+      "device": "agg-0-1",
+      "prefix": "10.0.1.0/24",
+      "out": "edge-0-1"
+    },
+    {
+      "id": 29,
+      "device": "agg-1-0",
+      "prefix": "10.0.1.0/24",
+      "out": "core-0-0"
+    },
+    {
+      "id": 30,
+      "device": "agg-1-1",
+      "prefix": "10.0.1.0/24",
+      "out": "core-1-0"
+    },
+    {
+      "id": 31,
+      "device": "agg-2-0",
+      "prefix": "10.0.1.0/24",
+      "out": "core-0-0"
+    },
+    {
+      "id": 32,
+      "device": "agg-2-1",
+      "prefix": "10.0.1.0/24",
+      "out": "core-1-0"
+    },
+    {
+      "id": 33,
+      "device": "agg-3-0",
+      "prefix": "10.0.1.0/24",
+      "out": "core-0-0"
+    },
+    {
+      "id": 34,
+      "device": "agg-3-1",
+      "prefix": "10.0.1.0/24",
+      "out": "core-1-0"
+    },
+    {
+      "id": 35,
+      "device": "core-0-0",
+      "prefix": "10.0.1.0/24",
+      "out": "agg-0-0"
+    },
+    {
+      "id": 36,
+      "device": "core-0-1",
+      "prefix": "10.0.1.0/24",
+      "out": "agg-0-0"
+    },
+    {
+      "id": 37,
+      "device": "core-1-0",
+      "prefix": "10.0.1.0/24",
+      "out": "agg-0-1"
+    },
+    {
+      "id": 38,
+      "device": "core-1-1",
+      "prefix": "10.0.1.0/24",
+      "out": "agg-0-1"
+    },
+    {
+      "id": 39,
+      "device": "edge-0-0",
+      "prefix": "10.0.2.0/24",
+      "out": "agg-0-0"
+    },
+    {
+      "id": 40,
+      "device": "edge-0-1",
+      "prefix": "10.0.2.0/24",
+      "out": "agg-0-0"
+    },
+    {
+      "id": 41,
+      "device": "edge-1-1",
+      "prefix": "10.0.2.0/24",
+      "out": "agg-1-0"
+    },
+    {
+      "id": 42,
+      "device": "edge-2-0",
+      "prefix": "10.0.2.0/24",
+      "out": "agg-2-0"
+    },
+    {
+      "id": 43,
+      "device": "edge-2-1",
+      "prefix": "10.0.2.0/24",
+      "out": "agg-2-0"
+    },
+    {
+      "id": 44,
+      "device": "edge-3-0",
+      "prefix": "10.0.2.0/24",
+      "out": "agg-3-0"
+    },
+    {
+      "id": 45,
+      "device": "edge-3-1",
+      "prefix": "10.0.2.0/24",
+      "out": "agg-3-0"
+    },
+    {
+      "id": 46,
+      "device": "agg-0-0",
+      "prefix": "10.0.2.0/24",
+      "out": "core-0-0"
+    },
+    {
+      "id": 47,
+      "device": "agg-0-1",
+      "prefix": "10.0.2.0/24",
+      "out": "core-1-0"
+    },
+    {
+      "id": 48,
+      "device": "agg-1-0",
+      "prefix": "10.0.2.0/24",
+      "out": "edge-1-0"
+    },
+    {
+      "id": 49,
+      "device": "agg-1-1",
+      "prefix": "10.0.2.0/24",
+      "out": "edge-1-0"
+    },
+    {
+      "id": 50,
+      "device": "agg-2-0",
+      "prefix": "10.0.2.0/24",
+      "out": "core-0-0"
+    },
+    {
+      "id": 51,
+      "device": "agg-2-1",
+      "prefix": "10.0.2.0/24",
+      "out": "core-1-0"
+    },
+    {
+      "id": 52,
+      "device": "agg-3-0",
+      "prefix": "10.0.2.0/24",
+      "out": "core-0-0"
+    },
+    {
+      "id": 53,
+      "device": "agg-3-1",
+      "prefix": "10.0.2.0/24",
+      "out": "core-1-0"
+    },
+    {
+      "id": 54,
+      "device": "core-0-0",
+      "prefix": "10.0.2.0/24",
+      "out": "agg-1-0"
+    },
+    {
+      "id": 55,
+      "device": "core-0-1",
+      "prefix": "10.0.2.0/24",
+      "out": "agg-1-0"
+    },
+    {
+      "id": 56,
+      "device": "core-1-0",
+      "prefix": "10.0.2.0/24",
+      "out": "agg-1-1"
+    },
+    {
+      "id": 57,
+      "device": "core-1-1",
+      "prefix": "10.0.2.0/24",
+      "out": "agg-1-1"
+    },
+    {
+      "id": 58,
+      "device": "edge-0-0",
+      "prefix": "10.0.3.0/24",
+      "out": "agg-0-0"
+    },
+    {
+      "id": 59,
+      "device": "edge-0-1",
+      "prefix": "10.0.3.0/24",
+      "out": "agg-0-0"
+    },
+    {
+      "id": 60,
+      "device": "edge-1-0",
+      "prefix": "10.0.3.0/24",
+      "out": "agg-1-0"
+    },
+    {
+      "id": 61,
+      "device": "edge-2-0",
+      "prefix": "10.0.3.0/24",
+      "out": "agg-2-0"
+    },
+    {
+      "id": 62,
+      "device": "edge-2-1",
+      "prefix": "10.0.3.0/24",
+      "out": "agg-2-0"
+    },
+    {
+      "id": 63,
+      "device": "edge-3-0",
+      "prefix": "10.0.3.0/24",
+      "out": "agg-3-0"
+    },
+    {
+      "id": 64,
+      "device": "edge-3-1",
+      "prefix": "10.0.3.0/24",
+      "out": "agg-3-0"
+    },
+    {
+      "id": 65,
+      "device": "agg-0-0",
+      "prefix": "10.0.3.0/24",
+      "out": "core-0-0"
+    },
+    {
+      "id": 66,
+      "device": "agg-0-1",
+      "prefix": "10.0.3.0/24",
+      "out": "core-1-0"
+    },
+    {
+      "id": 67,
+      "device": "agg-1-0",
+      "prefix": "10.0.3.0/24",
+      "out": "edge-1-1"
+    },
+    {
+      "id": 68,
+      "device": "agg-1-1",
+      "prefix": "10.0.3.0/24",
+      "out": "edge-1-1"
+    },
+    {
+      "id": 69,
+      "device": "agg-2-0",
+      "prefix": "10.0.3.0/24",
+      "out": "core-0-0"
+    },
+    {
+      "id": 70,
+      "device": "agg-2-1",
+      "prefix": "10.0.3.0/24",
+      "out": "core-1-0"
+    },
+    {
+      "id": 71,
+      "device": "agg-3-0",
+      "prefix": "10.0.3.0/24",
+      "out": "core-0-0"
+    },
+    {
+      "id": 72,
+      "device": "agg-3-1",
+      "prefix": "10.0.3.0/24",
+      "out": "core-1-0"
+    },
+    {
+      "id": 73,
+      "device": "core-0-0",
+      "prefix": "10.0.3.0/24",
+      "out": "agg-1-0"
+    },
+    {
+      "id": 74,
+      "device": "core-0-1",
+      "prefix": "10.0.3.0/24",
+      "out": "agg-1-0"
+    },
+    {
+      "id": 75,
+      "device": "core-1-0",
+      "prefix": "10.0.3.0/24",
+      "out": "agg-1-1"
+    },
+    {
+      "id": 76,
+      "device": "core-1-1",
+      "prefix": "10.0.3.0/24",
+      "out": "agg-1-1"
+    },
+    {
+      "id": 77,
+      "device": "edge-0-0",
+      "prefix": "10.0.4.0/24",
+      "out": "agg-0-0"
+    },
+    {
+      "id": 78,
+      "device": "edge-0-1",
+      "prefix": "10.0.4.0/24",
+      "out": "agg-0-0"
+    },
+    {
+      "id": 79,
+      "device": "edge-1-0",
+      "prefix": "10.0.4.0/24",
+      "out": "agg-1-0"
+    },
+    {
+      "id": 80,
+      "device": "edge-1-1",
+      "prefix": "10.0.4.0/24",
+      "out": "agg-1-0"
+    },
+    {
+      "id": 81,
+      "device": "edge-2-1",
+      "prefix": "10.0.4.0/24",
+      "out": "agg-2-0"
+    },
+    {
+      "id": 82,
+      "device": "edge-3-0",
+      "prefix": "10.0.4.0/24",
+      "out": "agg-3-0"
+    },
+    {
+      "id": 83,
+      "device": "edge-3-1",
+      "prefix": "10.0.4.0/24",
+      "out": "agg-3-0"
+    },
+    {
+      "id": 84,
+      "device": "agg-0-0",
+      "prefix": "10.0.4.0/24",
+      "out": "core-0-0"
+    },
+    {
+      "id": 85,
+      "device": "agg-0-1",
+      "prefix": "10.0.4.0/24",
+      "out": "core-1-0"
+    },
+    {
+      "id": 86,
+      "device": "agg-1-0",
+      "prefix": "10.0.4.0/24",
+      "out": "core-0-0"
+    },
+    {
+      "id": 87,
+      "device": "agg-1-1",
+      "prefix": "10.0.4.0/24",
+      "out": "core-1-0"
+    },
+    {
+      "id": 88,
+      "device": "agg-2-0",
+      "prefix": "10.0.4.0/24",
+      "out": "edge-2-0"
+    },
+    {
+      "id": 89,
+      "device": "agg-2-1",
+      "prefix": "10.0.4.0/24",
+      "out": "edge-2-0"
+    },
+    {
+      "id": 90,
+      "device": "agg-3-0",
+      "prefix": "10.0.4.0/24",
+      "out": "core-0-0"
+    },
+    {
+      "id": 91,
+      "device": "agg-3-1",
+      "prefix": "10.0.4.0/24",
+      "out": "core-1-0"
+    },
+    {
+      "id": 92,
+      "device": "core-0-0",
+      "prefix": "10.0.4.0/24",
+      "out": "agg-2-0"
+    },
+    {
+      "id": 93,
+      "device": "core-0-1",
+      "prefix": "10.0.4.0/24",
+      "out": "agg-2-0"
+    },
+    {
+      "id": 94,
+      "device": "core-1-0",
+      "prefix": "10.0.4.0/24",
+      "out": "agg-2-1"
+    },
+    {
+      "id": 95,
+      "device": "core-1-1",
+      "prefix": "10.0.4.0/24",
+      "out": "agg-2-1"
+    },
+    {
+      "id": 96,
+      "device": "edge-0-0",
+      "prefix": "10.0.5.0/24",
+      "out": "agg-0-0"
+    },
+    {
+      "id": 97,
+      "device": "edge-0-1",
+      "prefix": "10.0.5.0/24",
+      "out": "agg-0-0"
+    },
+    {
+      "id": 98,
+      "device": "edge-1-0",
+      "prefix": "10.0.5.0/24",
+      "out": "agg-1-0"
+    },
+    {
+      "id": 99,
+      "device": "edge-1-1",
+      "prefix": "10.0.5.0/24",
+      "out": "agg-1-0"
+    },
+    {
+      "id": 100,
+      "device": "edge-2-0",
+      "prefix": "10.0.5.0/24",
+      "out": "agg-2-0"
+    },
+    {
+      "id": 101,
+      "device": "edge-3-0",
+      "prefix": "10.0.5.0/24",
+      "out": "agg-3-0"
+    },
+    {
+      "id": 102,
+      "device": "edge-3-1",
+      "prefix": "10.0.5.0/24",
+      "out": "agg-3-0"
+    },
+    {
+      "id": 103,
+      "device": "agg-0-0",
+      "prefix": "10.0.5.0/24",
+      "out": "core-0-0"
+    },
+    {
+      "id": 104,
+      "device": "agg-0-1",
+      "prefix": "10.0.5.0/24",
+      "out": "core-1-0"
+    },
+    {
+      "id": 105,
+      "device": "agg-1-0",
+      "prefix": "10.0.5.0/24",
+      "out": "core-0-0"
+    },
+    {
+      "id": 106,
+      "device": "agg-1-1",
+      "prefix": "10.0.5.0/24",
+      "out": "core-1-0"
+    },
+    {
+      "id": 107,
+      "device": "agg-2-0",
+      "prefix": "10.0.5.0/24",
+      "out": "edge-2-1"
+    },
+    {
+      "id": 108,
+      "device": "agg-2-1",
+      "prefix": "10.0.5.0/24",
+      "out": "edge-2-1"
+    },
+    {
+      "id": 109,
+      "device": "agg-3-0",
+      "prefix": "10.0.5.0/24",
+      "out": "core-0-0"
+    },
+    {
+      "id": 110,
+      "device": "agg-3-1",
+      "prefix": "10.0.5.0/24",
+      "out": "core-1-0"
+    },
+    {
+      "id": 111,
+      "device": "core-0-0",
+      "prefix": "10.0.5.0/24",
+      "out": "agg-2-0"
+    },
+    {
+      "id": 112,
+      "device": "core-0-1",
+      "prefix": "10.0.5.0/24",
+      "out": "agg-2-0"
+    },
+    {
+      "id": 113,
+      "device": "core-1-0",
+      "prefix": "10.0.5.0/24",
+      "out": "agg-2-1"
+    },
+    {
+      "id": 114,
+      "device": "core-1-1",
+      "prefix": "10.0.5.0/24",
+      "out": "agg-2-1"
+    },
+    {
+      "id": 115,
+      "device": "edge-0-0",
+      "prefix": "10.0.6.0/24",
+      "out": "agg-0-0"
+    },
+    {
+      "id": 116,
+      "device": "edge-0-1",
+      "prefix": "10.0.6.0/24",
+      "out": "agg-0-0"
+    },
+    {
+      "id": 117,
+      "device": "edge-1-0",
+      "prefix": "10.0.6.0/24",
+      "out": "agg-1-0"
+    },
+    {
+      "id": 118,
+      "device": "edge-1-1",
+      "prefix": "10.0.6.0/24",
+      "out": "agg-1-0"
+    },
+    {
+      "id": 119,
+      "device": "edge-2-0",
+      "prefix": "10.0.6.0/24",
+      "out": "agg-2-0"
+    },
+    {
+      "id": 120,
+      "device": "edge-2-1",
+      "prefix": "10.0.6.0/24",
+      "out": "agg-2-0"
+    },
+    {
+      "id": 121,
+      "device": "edge-3-1",
+      "prefix": "10.0.6.0/24",
+      "out": "agg-3-0"
+    },
+    {
+      "id": 122,
+      "device": "agg-0-0",
+      "prefix": "10.0.6.0/24",
+      "out": "core-0-0"
+    },
+    {
+      "id": 123,
+      "device": "agg-0-1",
+      "prefix": "10.0.6.0/24",
+      "out": "core-1-0"
+    },
+    {
+      "id": 124,
+      "device": "agg-1-0",
+      "prefix": "10.0.6.0/24",
+      "out": "core-0-0"
+    },
+    {
+      "id": 125,
+      "device": "agg-1-1",
+      "prefix": "10.0.6.0/24",
+      "out": "core-1-0"
+    },
+    {
+      "id": 126,
+      "device": "agg-2-0",
+      "prefix": "10.0.6.0/24",
+      "out": "core-0-0"
+    },
+    {
+      "id": 127,
+      "device": "agg-2-1",
+      "prefix": "10.0.6.0/24",
+      "out": "core-1-0"
+    },
+    {
+      "id": 128,
+      "device": "agg-3-0",
+      "prefix": "10.0.6.0/24",
+      "out": "edge-3-0"
+    },
+    {
+      "id": 129,
+      "device": "agg-3-1",
+      "prefix": "10.0.6.0/24",
+      "out": "edge-3-0"
+    },
+    {
+      "id": 130,
+      "device": "core-0-0",
+      "prefix": "10.0.6.0/24",
+      "out": "agg-3-0"
+    },
+    {
+      "id": 131,
+      "device": "core-0-1",
+      "prefix": "10.0.6.0/24",
+      "out": "agg-3-0"
+    },
+    {
+      "id": 132,
+      "device": "core-1-0",
+      "prefix": "10.0.6.0/24",
+      "out": "agg-3-1"
+    },
+    {
+      "id": 133,
+      "device": "core-1-1",
+      "prefix": "10.0.6.0/24",
+      "out": "agg-3-1"
+    },
+    {
+      "id": 134,
+      "device": "edge-0-0",
+      "prefix": "10.0.7.0/24",
+      "out": "agg-0-0"
+    },
+    {
+      "id": 135,
+      "device": "edge-0-1",
+      "prefix": "10.0.7.0/24",
+      "out": "agg-0-0"
+    },
+    {
+      "id": 136,
+      "device": "edge-1-0",
+      "prefix": "10.0.7.0/24",
+      "out": "agg-1-0"
+    },
+    {
+      "id": 137,
+      "device": "edge-1-1",
+      "prefix": "10.0.7.0/24",
+      "out": "agg-1-0"
+    },
+    {
+      "id": 138,
+      "device": "edge-2-0",
+      "prefix": "10.0.7.0/24",
+      "out": "agg-2-0"
+    },
+    {
+      "id": 139,
+      "device": "edge-2-1",
+      "prefix": "10.0.7.0/24",
+      "out": "agg-2-0"
+    },
+    {
+      "id": 140,
+      "device": "edge-3-0",
+      "prefix": "10.0.7.0/24",
+      "out": "agg-3-0"
+    },
+    {
+      "id": 141,
+      "device": "agg-0-0",
+      "prefix": "10.0.7.0/24",
+      "out": "core-0-0"
+    },
+    {
+      "id": 142,
+      "device": "agg-0-1",
+      "prefix": "10.0.7.0/24",
+      "out": "core-1-0"
+    },
+    {
+      "id": 143,
+      "device": "agg-1-0",
+      "prefix": "10.0.7.0/24",
+      "out": "core-0-0"
+    },
+    {
+      "id": 144,
+      "device": "agg-1-1",
+      "prefix": "10.0.7.0/24",
+      "out": "core-1-0"
+    },
+    {
+      "id": 145,
+      "device": "agg-2-0",
+      "prefix": "10.0.7.0/24",
+      "out": "core-0-0"
+    },
+    {
+      "id": 146,
+      "device": "agg-2-1",
+      "prefix": "10.0.7.0/24",
+      "out": "core-1-0"
+    },
+    {
+      "id": 147,
+      "device": "agg-3-0",
+      "prefix": "10.0.7.0/24",
+      "out": "edge-3-1"
+    },
+    {
+      "id": 148,
+      "device": "agg-3-1",
+      "prefix": "10.0.7.0/24",
+      "out": "edge-3-1"
+    },
+    {
+      "id": 149,
+      "device": "core-0-0",
+      "prefix": "10.0.7.0/24",
+      "out": "agg-3-0"
+    },
+    {
+      "id": 150,
+      "device": "core-0-1",
+      "prefix": "10.0.7.0/24",
+      "out": "agg-3-0"
+    },
+    {
+      "id": 151,
+      "device": "core-1-0",
+      "prefix": "10.0.7.0/24",
+      "out": "agg-3-1"
+    },
+    {
+      "id": 152,
+      "device": "core-1-1",
+      "prefix": "10.0.7.0/24",
+      "out": "agg-3-1"
+    }
+  ],
+  "event_batches": [
+    {
+      "id": "impact-drop",
+      "kind": "multi-device-blackhole",
+      "updates": [
+        {
+          "op": "replace",
+          "rule": {
+            "id": 45,
+            "device": "edge-3-1",
+            "prefix": "10.0.2.0/24",
+            "out": null
+          }
+        },
+        {
+          "op": "replace",
+          "rule": {
+            "id": 107,
+            "device": "agg-2-0",
+            "prefix": "10.0.5.0/24",
+            "out": null
+          }
+        },
+        {
+          "op": "replace",
+          "rule": {
+            "id": 36,
+            "device": "core-0-1",
+            "prefix": "10.0.1.0/24",
+            "out": null
+          }
+        },
+        {
+          "op": "replace",
+          "rule": {
+            "id": 60,
+            "device": "edge-1-0",
+            "prefix": "10.0.3.0/24",
+            "out": null
+          }
+        }
+      ]
+    },
+    {
+      "id": "impact-restore",
+      "kind": "multi-device-restore",
+      "updates": [
+        {
+          "op": "replace",
+          "rule": {
+            "id": 45,
+            "device": "edge-3-1",
+            "prefix": "10.0.2.0/24",
+            "out": "agg-3-0"
+          }
+        },
+        {
+          "op": "replace",
+          "rule": {
+            "id": 107,
+            "device": "agg-2-0",
+            "prefix": "10.0.5.0/24",
+            "out": "edge-2-1"
+          }
+        },
+        {
+          "op": "replace",
+          "rule": {
+            "id": 36,
+            "device": "core-0-1",
+            "prefix": "10.0.1.0/24",
+            "out": "agg-0-0"
+          }
+        },
+        {
+          "op": "replace",
+          "rule": {
+            "id": 60,
+            "device": "edge-1-0",
+            "prefix": "10.0.3.0/24",
+            "out": "agg-1-0"
+          }
+        }
+      ]
+    },
+    {
+      "id": "loop-insert",
+      "kind": "positive-loop-insertion",
+      "updates": [
+        {
+          "op": "add",
+          "rule": {
+            "id": 153,
+            "device": "edge-0-0",
+            "prefix": "10.0.0.0/24",
+            "out": "agg-0-0"
+          }
+        },
+        {
+          "op": "replace",
+          "rule": {
+            "id": 8,
+            "device": "agg-0-0",
+            "prefix": "10.0.0.0/24",
+            "out": "edge-0-1"
+          }
+        },
+        {
+          "op": "replace",
+          "rule": {
+            "id": 1,
+            "device": "edge-0-1",
+            "prefix": "10.0.0.0/24",
+            "out": "agg-0-1"
+          }
+        }
+      ]
+    },
+    {
+      "id": "unrelated-update",
+      "kind": "unrelated-batch-during-loop",
+      "updates": [
+        {
+          "op": "replace",
+          "rule": {
+            "id": 98,
+            "device": "edge-1-0",
+            "prefix": "10.0.5.0/24",
+            "out": null
+          }
+        },
+        {
+          "op": "replace",
+          "rule": {
+            "id": 34,
+            "device": "agg-3-1",
+            "prefix": "10.0.1.0/24",
+            "out": null
+          }
+        },
+        {
+          "op": "replace",
+          "rule": {
+            "id": 75,
+            "device": "core-1-0",
+            "prefix": "10.0.3.0/24",
+            "out": null
+          }
+        },
+        {
+          "op": "replace",
+          "rule": {
+            "id": 118,
+            "device": "edge-1-1",
+            "prefix": "10.0.6.0/24",
+            "out": null
+          }
+        }
+      ]
+    },
+    {
+      "id": "unrelated-restore",
+      "kind": "unrelated-restore-during-loop",
+      "updates": [
+        {
+          "op": "replace",
+          "rule": {
+            "id": 98,
+            "device": "edge-1-0",
+            "prefix": "10.0.5.0/24",
+            "out": "agg-1-0"
+          }
+        },
+        {
+          "op": "replace",
+          "rule": {
+            "id": 34,
+            "device": "agg-3-1",
+            "prefix": "10.0.1.0/24",
+            "out": "core-1-0"
+          }
+        },
+        {
+          "op": "replace",
+          "rule": {
+            "id": 75,
+            "device": "core-1-0",
+            "prefix": "10.0.3.0/24",
+            "out": "agg-1-1"
+          }
+        },
+        {
+          "op": "replace",
+          "rule": {
+            "id": 118,
+            "device": "edge-1-1",
+            "prefix": "10.0.6.0/24",
+            "out": "agg-1-0"
+          }
+        }
+      ]
+    },
+    {
+      "id": "loop-remove",
+      "kind": "positive-loop-removal",
+      "updates": [
+        {
+          "op": "remove",
+          "id": 153
+        },
+        {
+          "op": "replace",
+          "rule": {
+            "id": 8,
+            "device": "agg-0-0",
+            "prefix": "10.0.0.0/24",
+            "out": "edge-0-0"
+          }
+        },
+        {
+          "op": "replace",
+          "rule": {
+            "id": 1,
+            "device": "edge-0-1",
+            "prefix": "10.0.0.0/24",
+            "out": "agg-0-0"
+          }
+        }
+      ]
+    }
+  ],
+  "updates": [
+    {
+      "op": "replace",
+      "rule": {
+        "id": 45,
+        "device": "edge-3-1",
+        "prefix": "10.0.2.0/24",
+        "out": null
+      }
+    },
+    {
+      "op": "replace",
+      "rule": {
+        "id": 107,
+        "device": "agg-2-0",
+        "prefix": "10.0.5.0/24",
+        "out": null
+      }
+    },
+    {
+      "op": "replace",
+      "rule": {
+        "id": 36,
+        "device": "core-0-1",
+        "prefix": "10.0.1.0/24",
+        "out": null
+      }
+    },
+    {
+      "op": "replace",
+      "rule": {
+        "id": 60,
+        "device": "edge-1-0",
+        "prefix": "10.0.3.0/24",
+        "out": null
+      }
+    },
+    {
+      "op": "replace",
+      "rule": {
+        "id": 45,
+        "device": "edge-3-1",
+        "prefix": "10.0.2.0/24",
+        "out": "agg-3-0"
+      }
+    },
+    {
+      "op": "replace",
+      "rule": {
+        "id": 107,
+        "device": "agg-2-0",
+        "prefix": "10.0.5.0/24",
+        "out": "edge-2-1"
+      }
+    },
+    {
+      "op": "replace",
+      "rule": {
+        "id": 36,
+        "device": "core-0-1",
+        "prefix": "10.0.1.0/24",
+        "out": "agg-0-0"
+      }
+    },
+    {
+      "op": "replace",
+      "rule": {
+        "id": 60,
+        "device": "edge-1-0",
+        "prefix": "10.0.3.0/24",
+        "out": "agg-1-0"
+      }
+    },
+    {
+      "op": "add",
+      "rule": {
+        "id": 153,
+        "device": "edge-0-0",
+        "prefix": "10.0.0.0/24",
+        "out": "agg-0-0"
+      }
+    },
+    {
+      "op": "replace",
+      "rule": {
+        "id": 8,
+        "device": "agg-0-0",
+        "prefix": "10.0.0.0/24",
+        "out": "edge-0-1"
+      }
+    },
+    {
+      "op": "replace",
+      "rule": {
+        "id": 1,
+        "device": "edge-0-1",
+        "prefix": "10.0.0.0/24",
+        "out": "agg-0-1"
+      }
+    },
+    {
+      "op": "replace",
+      "rule": {
+        "id": 98,
+        "device": "edge-1-0",
+        "prefix": "10.0.5.0/24",
+        "out": null
+      }
+    },
+    {
+      "op": "replace",
+      "rule": {
+        "id": 34,
+        "device": "agg-3-1",
+        "prefix": "10.0.1.0/24",
+        "out": null
+      }
+    },
+    {
+      "op": "replace",
+      "rule": {
+        "id": 75,
+        "device": "core-1-0",
+        "prefix": "10.0.3.0/24",
+        "out": null
+      }
+    },
+    {
+      "op": "replace",
+      "rule": {
+        "id": 118,
+        "device": "edge-1-1",
+        "prefix": "10.0.6.0/24",
+        "out": null
+      }
+    },
+    {
+      "op": "replace",
+      "rule": {
+        "id": 98,
+        "device": "edge-1-0",
+        "prefix": "10.0.5.0/24",
+        "out": "agg-1-0"
+      }
+    },
+    {
+      "op": "replace",
+      "rule": {
+        "id": 34,
+        "device": "agg-3-1",
+        "prefix": "10.0.1.0/24",
+        "out": "core-1-0"
+      }
+    },
+    {
+      "op": "replace",
+      "rule": {
+        "id": 75,
+        "device": "core-1-0",
+        "prefix": "10.0.3.0/24",
+        "out": "agg-1-1"
+      }
+    },
+    {
+      "op": "replace",
+      "rule": {
+        "id": 118,
+        "device": "edge-1-1",
+        "prefix": "10.0.6.0/24",
+        "out": "agg-1-0"
+      }
+    },
+    {
+      "op": "remove",
+      "id": 153
+    },
+    {
+      "op": "replace",
+      "rule": {
+        "id": 8,
+        "device": "agg-0-0",
+        "prefix": "10.0.0.0/24",
+        "out": "edge-0-0"
+      }
+    },
+    {
+      "op": "replace",
+      "rule": {
+        "id": 1,
+        "device": "edge-0-1",
+        "prefix": "10.0.0.0/24",
+        "out": "agg-0-0"
+      }
+    }
+  ]
+}

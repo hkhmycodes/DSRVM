@@ -1,0 +1,245 @@
+Read configuration in: config/dsrvm_rq2_k4_b4_s1
+invariants: (exists >= 1, edge-1-1.*edge-1-0) , result: true
+invariants: (exists >= 1, edge-3-0.*edge-3-1) , result: true
+invariants: (exists >= 1, edge-3-1.*edge-3-0) , result: true
+invariants: (exists >= 1, edge-0-0.*edge-0-1) , result: true
+invariants: (exists >= 1, edge-0-1.*edge-0-0) , result: true
+invariants: (exists >= 1, edge-2-0.*edge-2-1) , result: true
+invariants: (exists >= 1, edge-2-1.*edge-2-0) , result: true
+invariants: (exists >= 1, edge-1-0.*edge-1-1) , result: true
+invariants: (exists >= 1, edge-0-0.*edge-1-0) , result: true
+invariants: (exists >= 1, edge-0-1.*edge-1-0) , result: true
+invariants: (exists >= 1, edge-2-0.*edge-1-0) , result: true
+invariants: (exists >= 1, edge-2-1.*edge-1-0) , result: true
+invariants: (exists >= 1, edge-3-0.*edge-1-0) , result: true
+invariants: (exists >= 1, edge-3-1.*edge-1-0) , result: true
+invariants: (exists >= 1, edge-0-0.*edge-3-1) , result: true
+invariants: (exists >= 1, edge-0-1.*edge-3-1) , result: true
+invariants: (exists >= 1, edge-1-0.*edge-3-1) , result: true
+invariants: (exists >= 1, edge-1-1.*edge-3-1) , result: true
+invariants: (exists >= 1, edge-2-0.*edge-3-1) , result: true
+invariants: (exists >= 1, edge-2-1.*edge-3-1) , result: true
+invariants: (exists >= 1, edge-0-0.*edge-3-0) , result: true
+invariants: (exists >= 1, edge-0-1.*edge-3-0) , result: true
+invariants: (exists >= 1, edge-1-0.*edge-3-0) , result: true
+invariants: (exists >= 1, edge-1-1.*edge-3-0) , result: true
+invariants: (exists >= 1, edge-2-0.*edge-3-0) , result: true
+invariants: (exists >= 1, edge-2-1.*edge-3-0) , result: true
+invariants: (exists >= 1, edge-1-0.*edge-0-1) , result: true
+invariants: (exists >= 1, edge-1-1.*edge-0-1) , result: true
+invariants: (exists >= 1, edge-2-0.*edge-0-1) , result: true
+invariants: (exists >= 1, edge-2-1.*edge-0-1) , result: true
+invariants: (exists >= 1, edge-3-0.*edge-0-1) , result: true
+invariants: (exists >= 1, edge-3-1.*edge-0-1) , result: true
+invariants: (exists >= 1, edge-1-0.*edge-0-0) , result: true
+invariants: (exists >= 1, edge-1-1.*edge-0-0) , result: true
+invariants: (exists >= 1, edge-2-0.*edge-0-0) , result: true
+invariants: (exists >= 1, edge-2-1.*edge-0-0) , result: true
+invariants: (exists >= 1, edge-3-0.*edge-0-0) , result: true
+invariants: (exists >= 1, edge-3-1.*edge-0-0) , result: true
+invariants: (exists >= 1, edge-0-0.*edge-2-1) , result: true
+invariants: (exists >= 1, edge-0-1.*edge-2-1) , result: true
+invariants: (exists >= 1, edge-1-0.*edge-2-1) , result: true
+invariants: (exists >= 1, edge-1-1.*edge-2-1) , result: true
+invariants: (exists >= 1, edge-3-0.*edge-2-1) , result: true
+invariants: (exists >= 1, edge-3-1.*edge-2-1) , result: true
+invariants: (exists >= 1, edge-0-0.*edge-2-0) , result: true
+invariants: (exists >= 1, edge-0-1.*edge-2-0) , result: true
+invariants: (exists >= 1, edge-1-0.*edge-2-0) , result: true
+invariants: (exists >= 1, edge-1-1.*edge-2-0) , result: true
+invariants: (exists >= 1, edge-3-0.*edge-2-0) , result: true
+invariants: (exists >= 1, edge-3-1.*edge-2-0) , result: true
+invariants: (exists >= 1, edge-0-0.*edge-1-1) , result: true
+invariants: (exists >= 1, edge-0-1.*edge-1-1) , result: true
+invariants: (exists >= 1, edge-2-0.*edge-1-1) , result: true
+invariants: (exists >= 1, edge-2-1.*edge-1-1) , result: true
+invariants: (exists >= 1, edge-3-0.*edge-1-1) , result: true
+invariants: (exists >= 1, edge-3-1.*edge-1-1) , result: true
+0
+1
+invariants: (exists >= 1, edge-2-0.*edge-3-1) , result: true
+invariants: (exists >= 1, edge-2-0.*edge-3-0) , result: true
+invariants: (exists >= 1, edge-2-0.*edge-2-1) , result: false
+invariants: (exists >= 1, edge-2-0.*edge-1-1) , result: true
+invariants: (exists >= 1, edge-2-0.*edge-1-0) , result: true
+invariants: (exists >= 1, edge-2-0.*edge-0-1) , result: true
+invariants: (exists >= 1, edge-2-0.*edge-0-0) , result: true
+invariants: (exists >= 1, edge-3-1.*edge-2-1) , result: false
+invariants: (exists >= 1, edge-3-1.*edge-2-0) , result: true
+invariants: (exists >= 1, edge-3-0.*edge-2-1) , result: false
+invariants: (exists >= 1, edge-3-0.*edge-2-0) , result: true
+invariants: (exists >= 1, edge-1-1.*edge-2-1) , result: false
+invariants: (exists >= 1, edge-1-1.*edge-2-0) , result: true
+invariants: (exists >= 1, edge-1-0.*edge-2-1) , result: false
+invariants: (exists >= 1, edge-1-0.*edge-2-0) , result: true
+invariants: (exists >= 1, edge-0-1.*edge-2-1) , result: false
+invariants: (exists >= 1, edge-0-1.*edge-2-0) , result: true
+invariants: (exists >= 1, edge-0-0.*edge-2-1) , result: false
+invariants: (exists >= 1, edge-0-0.*edge-2-0) , result: true
+2
+3
+4
+5
+invariants: (exists >= 1, edge-2-0.*edge-2-1) , result: false
+invariants: (exists >= 1, edge-3-1.*edge-2-1) , result: false
+invariants: (exists >= 1, edge-3-0.*edge-2-1) , result: false
+invariants: (exists >= 1, edge-1-1.*edge-2-1) , result: false
+invariants: (exists >= 1, edge-1-0.*edge-2-1) , result: false
+invariants: (exists >= 1, edge-0-1.*edge-2-1) , result: false
+invariants: (exists >= 1, edge-0-0.*edge-2-1) , result: false
+6
+7
+8
+9
+10
+invariants: (exists >= 1, edge-0-1.*edge-3-1) , result: true
+invariants: (exists >= 1, edge-0-1.*edge-3-0) , result: true
+invariants: (exists >= 1, edge-0-1.*edge-1-1) , result: true
+invariants: (exists >= 1, edge-0-1.*edge-1-0) , result: true
+invariants: (exists >= 1, edge-0-1.*edge-0-0) , result: false
+invariants: (exists >= 1, edge-3-1.*edge-0-1) , result: true
+invariants: (exists >= 1, edge-3-1.*edge-0-0) , result: false
+invariants: (exists >= 1, edge-3-0.*edge-0-1) , result: true
+invariants: (exists >= 1, edge-3-0.*edge-0-0) , result: false
+invariants: (exists >= 1, edge-2-1.*edge-0-1) , result: true
+invariants: (exists >= 1, edge-2-1.*edge-0-0) , result: false
+invariants: (exists >= 1, edge-2-0.*edge-0-0) , result: false
+invariants: (exists >= 1, edge-1-1.*edge-0-1) , result: true
+invariants: (exists >= 1, edge-1-1.*edge-0-0) , result: false
+invariants: (exists >= 1, edge-1-0.*edge-0-1) , result: true
+invariants: (exists >= 1, edge-1-0.*edge-0-0) , result: false
+11
+invariants: (exists >= 1, edge-0-0.*edge-3-1) , result: true
+invariants: (exists >= 1, edge-0-0.*edge-3-0) , result: true
+invariants: (exists >= 1, edge-0-0.*edge-1-1) , result: true
+invariants: (exists >= 1, edge-0-0.*edge-1-0) , result: true
+invariants: (exists >= 1, edge-0-0.*edge-0-1) , result: true
+invariants: (exists >= 1, edge-3-1.*edge-0-0) , result: false
+invariants: (exists >= 1, edge-3-0.*edge-0-0) , result: false
+invariants: (exists >= 1, edge-2-1.*edge-0-0) , result: false
+invariants: (exists >= 1, edge-2-0.*edge-0-0) , result: false
+invariants: (exists >= 1, edge-1-1.*edge-0-0) , result: false
+invariants: (exists >= 1, edge-1-0.*edge-0-0) , result: false
+12
+13
+14
+invariants: (exists >= 1, edge-3-1.*edge-2-1) , result: false
+invariants: (exists >= 1, edge-3-1.*edge-2-0) , result: true
+invariants: (exists >= 1, edge-3-1.*edge-1-1) , result: true
+invariants: (exists >= 1, edge-3-1.*edge-1-0) , result: true
+invariants: (exists >= 1, edge-3-1.*edge-0-1) , result: true
+invariants: (exists >= 1, edge-3-1.*edge-0-0) , result: false
+invariants: (exists >= 1, edge-3-0.*edge-2-1) , result: false
+invariants: (exists >= 1, edge-3-0.*edge-2-0) , result: true
+invariants: (exists >= 1, edge-3-0.*edge-1-1) , result: true
+invariants: (exists >= 1, edge-3-0.*edge-1-0) , result: true
+invariants: (exists >= 1, edge-3-0.*edge-0-1) , result: true
+invariants: (exists >= 1, edge-3-0.*edge-0-0) , result: false
+15
+invariants: (exists >= 1, edge-3-1.*edge-1-1) , result: true
+invariants: (exists >= 1, edge-3-0.*edge-1-1) , result: true
+invariants: (exists >= 1, edge-2-1.*edge-3-1) , result: true
+invariants: (exists >= 1, edge-2-1.*edge-3-0) , result: true
+invariants: (exists >= 1, edge-2-1.*edge-1-1) , result: true
+invariants: (exists >= 1, edge-2-1.*edge-1-0) , result: true
+invariants: (exists >= 1, edge-2-1.*edge-0-1) , result: true
+invariants: (exists >= 1, edge-2-1.*edge-0-0) , result: false
+invariants: (exists >= 1, edge-2-0.*edge-3-1) , result: true
+invariants: (exists >= 1, edge-2-0.*edge-3-0) , result: true
+invariants: (exists >= 1, edge-2-0.*edge-1-1) , result: true
+invariants: (exists >= 1, edge-2-0.*edge-1-0) , result: true
+invariants: (exists >= 1, edge-2-0.*edge-0-1) , result: true
+invariants: (exists >= 1, edge-2-0.*edge-0-0) , result: false
+invariants: (exists >= 1, edge-0-1.*edge-3-1) , result: true
+invariants: (exists >= 1, edge-0-1.*edge-3-0) , result: true
+invariants: (exists >= 1, edge-0-1.*edge-2-1) , result: false
+invariants: (exists >= 1, edge-0-1.*edge-2-0) , result: true
+invariants: (exists >= 1, edge-0-1.*edge-1-1) , result: true
+invariants: (exists >= 1, edge-0-1.*edge-1-0) , result: true
+invariants: (exists >= 1, edge-0-0.*edge-3-1) , result: true
+invariants: (exists >= 1, edge-0-0.*edge-3-0) , result: true
+invariants: (exists >= 1, edge-0-0.*edge-2-1) , result: false
+invariants: (exists >= 1, edge-0-0.*edge-2-0) , result: true
+invariants: (exists >= 1, edge-0-0.*edge-1-1) , result: true
+invariants: (exists >= 1, edge-0-0.*edge-1-0) , result: true
+16
+17
+18
+invariants: (exists >= 1, edge-3-1.*edge-1-1) , result: true
+invariants: (exists >= 1, edge-3-1.*edge-0-1) , result: true
+invariants: (exists >= 1, edge-3-0.*edge-1-1) , result: true
+invariants: (exists >= 1, edge-3-0.*edge-0-1) , result: true
+19
+invariants: (exists >= 1, edge-2-1.*edge-1-1) , result: true
+invariants: (exists >= 1, edge-2-0.*edge-1-1) , result: true
+invariants: (exists >= 1, edge-0-1.*edge-1-1) , result: true
+invariants: (exists >= 1, edge-0-0.*edge-1-1) , result: true
+20
+21
+22
+23
+invariants: (exists >= 1, edge-0-1.*edge-0-0) , result: false
+24
+25
+DSRVM_FINAL_INCREMENTAL_SNAPSHOT_BEGIN
+invariants: (exists >= 1, edge-1-0.*edge-0-0) , result: false
+invariants: (exists >= 1, edge-1-0.*edge-0-1) , result: true
+invariants: (exists >= 1, edge-1-0.*edge-1-1) , result: true
+invariants: (exists >= 1, edge-1-0.*edge-2-0) , result: true
+invariants: (exists >= 1, edge-1-0.*edge-2-1) , result: false
+invariants: (exists >= 1, edge-1-0.*edge-3-0) , result: true
+invariants: (exists >= 1, edge-1-0.*edge-3-1) , result: true
+invariants: (exists >= 1, edge-3-1.*edge-0-0) , result: false
+invariants: (exists >= 1, edge-3-1.*edge-0-1) , result: true
+invariants: (exists >= 1, edge-3-1.*edge-1-0) , result: true
+invariants: (exists >= 1, edge-3-1.*edge-1-1) , result: true
+invariants: (exists >= 1, edge-3-1.*edge-2-0) , result: true
+invariants: (exists >= 1, edge-3-1.*edge-2-1) , result: false
+invariants: (exists >= 1, edge-3-1.*edge-3-0) , result: true
+invariants: (exists >= 1, edge-3-0.*edge-0-0) , result: false
+invariants: (exists >= 1, edge-3-0.*edge-0-1) , result: true
+invariants: (exists >= 1, edge-3-0.*edge-1-0) , result: true
+invariants: (exists >= 1, edge-3-0.*edge-1-1) , result: true
+invariants: (exists >= 1, edge-3-0.*edge-2-0) , result: true
+invariants: (exists >= 1, edge-3-0.*edge-2-1) , result: false
+invariants: (exists >= 1, edge-3-0.*edge-3-1) , result: true
+invariants: (exists >= 1, edge-0-1.*edge-0-0) , result: false
+invariants: (exists >= 1, edge-0-1.*edge-1-0) , result: true
+invariants: (exists >= 1, edge-0-1.*edge-1-1) , result: true
+invariants: (exists >= 1, edge-0-1.*edge-2-0) , result: true
+invariants: (exists >= 1, edge-0-1.*edge-2-1) , result: false
+invariants: (exists >= 1, edge-0-1.*edge-3-0) , result: true
+invariants: (exists >= 1, edge-0-1.*edge-3-1) , result: true
+invariants: (exists >= 1, edge-0-0.*edge-0-1) , result: true
+invariants: (exists >= 1, edge-0-0.*edge-1-0) , result: true
+invariants: (exists >= 1, edge-0-0.*edge-1-1) , result: true
+invariants: (exists >= 1, edge-0-0.*edge-2-0) , result: true
+invariants: (exists >= 1, edge-0-0.*edge-2-1) , result: false
+invariants: (exists >= 1, edge-0-0.*edge-3-0) , result: true
+invariants: (exists >= 1, edge-0-0.*edge-3-1) , result: true
+invariants: (exists >= 1, edge-2-1.*edge-0-0) , result: false
+invariants: (exists >= 1, edge-2-1.*edge-0-1) , result: true
+invariants: (exists >= 1, edge-2-1.*edge-1-0) , result: true
+invariants: (exists >= 1, edge-2-1.*edge-1-1) , result: true
+invariants: (exists >= 1, edge-2-1.*edge-2-0) , result: true
+invariants: (exists >= 1, edge-2-1.*edge-3-0) , result: true
+invariants: (exists >= 1, edge-2-1.*edge-3-1) , result: true
+invariants: (exists >= 1, edge-2-0.*edge-0-0) , result: false
+invariants: (exists >= 1, edge-2-0.*edge-0-1) , result: true
+invariants: (exists >= 1, edge-2-0.*edge-1-0) , result: true
+invariants: (exists >= 1, edge-2-0.*edge-1-1) , result: true
+invariants: (exists >= 1, edge-2-0.*edge-2-1) , result: false
+invariants: (exists >= 1, edge-2-0.*edge-3-0) , result: true
+invariants: (exists >= 1, edge-2-0.*edge-3-1) , result: true
+invariants: (exists >= 1, edge-1-1.*edge-0-0) , result: false
+invariants: (exists >= 1, edge-1-1.*edge-0-1) , result: true
+invariants: (exists >= 1, edge-1-1.*edge-1-0) , result: true
+invariants: (exists >= 1, edge-1-1.*edge-2-0) , result: true
+invariants: (exists >= 1, edge-1-1.*edge-2-1) , result: false
+invariants: (exists >= 1, edge-1-1.*edge-3-0) , result: true
+invariants: (exists >= 1, edge-1-1.*edge-3-1) , result: true
+DSRVM_FINAL_INCREMENTAL_SNAPSHOT_INGRESS_COUNT=56
+DSRVM_FINAL_INCREMENTAL_SNAPSHOT_END
+DSRVM_FINAL_INCREMENTAL_SNAPSHOT_TIME_NS=2709165
+verification time: [5765971, 1021426, 731166, 318302, 311989, 614194, 227636, 280546, 324496, 182475, 17828833, 325206, 124086, 224961, 291713, 390209, 177472, 81864, 159863, 249852, 147493, 83754, 85369, 303193, 150830, 117910],
+	 avg: 1.1738772692307695ms

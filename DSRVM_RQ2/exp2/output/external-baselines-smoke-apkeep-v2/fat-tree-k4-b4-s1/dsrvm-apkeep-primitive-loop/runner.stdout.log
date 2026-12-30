@@ -1,0 +1,4 @@
+Workload: /home/vboxuser/DSRVM/DSRVM_RQ2/exp2/output/external-baselines-smoke-apkeep-v2/fat-tree-k4-b4-s1/dsrvm-apkeep-primitive-loop/fat-tree-k4-b4-s1.workload.json
+Results:  /home/vboxuser/DSRVM/DSRVM_RQ2/exp2/output/external-baselines-smoke-apkeep-v2/fat-tree-k4-b4-s1/dsrvm-apkeep-primitive-loop/fat-tree-k4-b4-s1.results.json
+Summary:  /home/vboxuser/DSRVM/DSRVM_RQ2/exp2/output/external-baselines-smoke-apkeep-v2/fat-tree-k4-b4-s1/dsrvm-apkeep-primitive-loop/fat-tree-k4-b4-s1.summary.md
+All measured snapshots matched the independent graph-walk oracle.

@@ -1,0 +1,6 @@
+{
+  "NAME": "dsrvm_rq2_apkeep",
+  "PRINT_RESULT_INTERVAL": 1,
+  "WRITE_RESULT_INTERVAL": 1,
+  "GC_INTERVAL": 1000000
+}

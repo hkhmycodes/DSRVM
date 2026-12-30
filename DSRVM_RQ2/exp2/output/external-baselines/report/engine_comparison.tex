@@ -1,0 +1,15 @@
+\begin{table*}[t]
+\centering
+\small
+\caption{Atomic update-to-verdict latency (median / P95, ms).}
+\label{tab:external-atomic-latency}
+\begin{tabular}{llll}
+\hline
+Topology & DSRVM Safe-set & DSRVM FEC & Flash \\
+\hline
+k=4 & 0.278 / 0.458 & 0.512 / 0.689 & 2.735 / 47.014 \\
+k=8 & 0.686 / 0.794 & 1.441 / 3.091 & 9.453 / 47.633 \\
+k=16 & 3.700 / 7.898 & 10.270 / 22.247 & 16.951 / 85.119 \\
+\hline
+\end{tabular}
+\end{table*}

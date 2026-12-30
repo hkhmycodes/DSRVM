@@ -4,9 +4,14 @@ on:
   push:
     branches:
       - feat/bit-sliced-fec-rq2
+      - perf/rq2-fec-cached-successors
+      - perf/rq2-fec-compact-memory
+      - perf/rq2-fec-hybrid-fast-index
   pull_request:
     branches:
       - main
+      - perf/rq2-fec-cached-successors
+      - perf/rq2-fec-compact-memory
 
 jobs:
   rq2-tests:
@@ -19,3 +24,44 @@ jobs:
       - name: Run Exp2 regression and FEC tests
         working-directory: DSRVM_RQ2
         run: python -m unittest discover -s exp2 -p 'test*.py' -v
+      - name: Check isolated benchmark tools
+        working-directory: DSRVM_RQ2/exp2
+        run: |
+          bash -n run_fec_matrix_isolated.sh
+          python -m py_compile summarize_fec_isolated.py
+      - name: Smoke-test isolated benchmark driver
+        working-directory: DSRVM_RQ2/exp2
+        env:
+          K_VALUES: "4"
+          SEEDS: "1"
+          FEC_THRESHOLDS: "0.20"
+          WARMUPS: "0"
+          REPEATS: "1"
+          OUTPUT_DIR: "output/fec-isolated-ci-smoke"
+        run: |
+          bash run_fec_matrix_isolated.sh
+          python summarize_fec_isolated.py --input-dir "$OUTPUT_DIR" --expected-seeds 1
+          test -s "$OUTPUT_DIR/COMPARISON.md"
+
+      - name: Check matched baseline matrix tools
+        working-directory: DSRVM_RQ2/exp2
+        run: |
+          bash -n run_fec_baseline_matrix.sh
+          python -m py_compile fec_stress_workload.py summarize_fec_baseline_matrix.py
+
+      - name: Smoke-test matched baseline matrix
+        working-directory: DSRVM_RQ2/exp2
+        env:
+          K_VALUES: "4"
+          SEEDS: "1"
+          TRACKS: "reach loop"
+          ENGINES: "rebuild incremental-interval incremental-safe-set incremental-fec-cached incremental-fec"
+          BATCH_SIZE: "2"
+          PREFIXES_PER_EDGE: "2"
+          WARMUPS: "1"
+          REPEATS: "1"
+          OUTPUT_ROOT: "output/fec-baseline-ci-smoke"
+        run: |
+          bash run_fec_baseline_matrix.sh
+          python summarize_fec_baseline_matrix.py --input-dir "$OUTPUT_ROOT/classes-2-batch-2" --expected-seeds 1
+          test -s "$OUTPUT_ROOT/classes-2-batch-2/COMPARISON.md"

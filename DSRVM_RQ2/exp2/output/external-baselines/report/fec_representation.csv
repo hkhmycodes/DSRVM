@@ -1,0 +1,4 @@
+k,mask_payload_bytes,fallback_bytes,successor_index_bytes,total_structure_bytes,packed_mask_groups,fallback_devices
+4,0.0,5338.0,3888.0,9226.0,0.0,20.0
+8,0.0,23762.0,20784.0,44546.0,0.0,80.0
+16,4360.5,83584.0,184640.0,303360.5,256.5,192.0

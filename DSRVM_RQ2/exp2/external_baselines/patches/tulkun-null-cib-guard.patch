@@ -1,0 +1,20 @@
+diff --git a/src/main/java/org/sngroup/verifier/Node.java b/src/main/java/org/sngroup/verifier/Node.java
+--- a/src/main/java/org/sngroup/verifier/Node.java
++++ b/src/main/java/org/sngroup/verifier/Node.java
+@@ -324,8 +324,12 @@
+             if ( oldCorrelation || newCorrelation){
+                 Collection<CibTuple> oldCibs = actionToCib.get(change.getOldAction());
+-                if (oldCibs == null) oldCibs = new Vector<>();
+-                oldCibs.addAll(actionToCib.get(ForwardAction.getNullAction()));
+-                oldCibs = new Vector<>(oldCibs); // 删掉后会产生未知BUG
+-                for (CibTuple cib: oldCibs){
++                Collection<CibTuple> nullActionCibs =
++                        actionToCib.get(ForwardAction.getNullAction());
++                Vector<CibTuple> oldCibsToProcess = new Vector<>();
++                if (oldCibs != null) oldCibsToProcess.addAll(oldCibs);
++                if (nullActionCibs != null && nullActionCibs != oldCibs) {
++                    oldCibsToProcess.addAll(nullActionCibs);
++                }
++                for (CibTuple cib: oldCibsToProcess){
+                     int intersection = bdd.and(pre, cib.predicate);
+                     if (intersection != 0) {

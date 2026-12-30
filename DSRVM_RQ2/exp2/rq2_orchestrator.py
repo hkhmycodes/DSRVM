@@ -37,6 +37,20 @@ else:
 from benchmark import prepare as prepare_flat_workload
 from incremental import CumulativeModel, predecessor_set
 from fec import BitSlicedFECModel
+from fec_cached_successors import BitSlicedFECModel as CachedSuccessorFECModel
+
+_FEC_MODELS = (BitSlicedFECModel, CachedSuccessorFECModel)
+
+
+_NATIVE_BIT_COUNT = getattr(int, "bit_count", None)
+if _NATIVE_BIT_COUNT is not None:
+    def _bit_count(value):
+        """Use CPython's native population count when available."""
+        return _NATIVE_BIT_COUNT(value)
+else:
+    def _bit_count(value):
+        """Portable population count for Python versions before 3.10."""
+        return bin(value).count("1")
 
 
 def _rank(values, percentile):
@@ -275,7 +289,7 @@ def _state_change_audit(old_boundaries, old_actions, new_model, names):
         old_pred = _predecessor_masks(previous, n)
         new_pred = _predecessor_masks(current, n)
         safe = predecessor_set(new_pred, changed, old_pred)
-        safe_count = safe.bit_count()
+        safe_count = _bit_count(safe)
         safe_pairs += safe_count
         max_safe = max(max_safe, safe_count)
         safe_union.update(names[device] for device in range(n) if safe & (1 << device))
@@ -305,7 +319,8 @@ def _apply_batch_to_rules(rules, batch):
             raise ValueError(f"unknown update operation {operation}")
 
 
-def _one_run(prepared, track, engine, executor=None):
+def _one_run(prepared, track, engine, executor=None, fec_min_saving=0.20,
+             audit_metrics=True):
     names = prepared["names"]
     links = prepared["links"]
     endpoints = prepared["raw"]["destination_edges"]
@@ -316,13 +331,20 @@ def _one_run(prepared, track, engine, executor=None):
     snapshots = [(None, None)] + list(zip(prepared["batch_meta"], prepared["batches"]))
     for snapshot_index, (meta, batch) in enumerate(snapshots):
         label = "initial" if meta is None else meta["id"]
+        # Diagnostic snapshots are prepared before the timed interval.  The
+        # matched baseline matrix can disable them entirely to avoid charging
+        # full-state audit copies to the non-FEC engines or inflating their RSS.
+        if audit_metrics:
+            old_boundaries = model.boundaries.copy() if model is not None else None
+            old_actions = (
+                [packet_class.actions for packet_class in model.classes]
+                if model is not None and hasattr(model, "classes") else None
+            )
+        else:
+            old_boundaries = None
+            old_actions = None
         delivered = perf_counter_ns()
         maintenance_start = delivered
-        old_boundaries = model.boundaries.copy() if model is not None else None
-        old_actions = (
-            [packet_class.actions for packet_class in model.classes]
-            if model is not None and hasattr(model, "classes") else None
-        )
 
         if engine == "rebuild":
             if batch is not None:
@@ -335,13 +357,17 @@ def _one_run(prepared, track, engine, executor=None):
                                         selective=selective, executor=executor)
             elif batch is not None:
                 model.apply_batch(batch, audit=False, executor=executor)
-        elif engine == "incremental-fec":
-            # The FEC engine is currently single-process.  Its bit-sliced
-            # representation already batches work across packet classes.
+        elif engine in ("incremental-fec", "incremental-fec-cached"):
             if model is None:
-                model = BitSlicedFECModel(names, links, rules, endpoints)
+                if engine == "incremental-fec-cached":
+                    model = CachedSuccessorFECModel(names, links, rules, endpoints)
+                else:
+                    model = BitSlicedFECModel(
+                        names, links, rules, endpoints,
+                        fec_min_saving=fec_min_saving,
+                    )
             elif batch is not None:
-                model.apply_batch(batch)
+                model.apply_batch(batch, collect_audit=audit_metrics)
         else:
             raise ValueError(f"unknown engine: {engine}")
 
@@ -349,7 +375,8 @@ def _one_run(prepared, track, engine, executor=None):
         # The FEC model is deliberately serial and exposes verdict(track) without
         # the ProcessPoolExecutor parameter used by the other engines.
         raw_verdict = (
-            model.verdict(track) if engine == "incremental-fec"
+            model.verdict(track)
+            if engine in ("incremental-fec", "incremental-fec-cached")
             else model.verdict(track, executor=executor)
         )
         if track == "reach":
@@ -361,22 +388,34 @@ def _one_run(prepared, track, engine, executor=None):
         # The independent walk is deliberately outside the timed interval.
         expected = independent_graph_verdict(
             model.boundaries,
-            model if isinstance(model, BitSlicedFECModel) else model.classes,
+            model if isinstance(model, _FEC_MODELS) else model.classes,
             names, endpoints, track)
         _compare_verdict(actual, expected, f"{engine}/{track}/{label}")
 
         action_updates = len(batch) if batch is not None else 0
-        impact = (
-            model.last_update_audit if isinstance(model, BitSlicedFECModel)
-            else _state_change_audit(old_boundaries, old_actions, model, names)
-        )
+        if audit_metrics:
+            impact = (
+                model.finalize_update_audit() if isinstance(model, _FEC_MODELS)
+                else _state_change_audit(old_boundaries, old_actions, model, names)
+            )
+        else:
+            if isinstance(model, _FEC_MODELS):
+                model.discard_update_audit()
+            impact = {
+                "changed_interval_count": None,
+                "changed_device_count": None,
+                "safe_source_count": None,
+                "safe_source_class_pairs": None,
+                "safe_source_fraction": None,
+                "max_safe_sources_per_interval": None,
+            }
         row = {
             "snapshot": snapshot_index,
             "event": label,
             "event_kind": "initial" if meta is None else meta["kind"],
             "update_count": action_updates,
             "rule_count": len(model.rules),
-            "packet_classes": (model.classes_count if isinstance(model, BitSlicedFECModel)
+            "packet_classes": (model.classes_count if isinstance(model, _FEC_MODELS)
                                else len(model.classes)),
             **impact,
             "maintenance_ms": (maintenance_done - maintenance_start) / 1e6,
@@ -385,13 +424,22 @@ def _one_run(prepared, track, engine, executor=None):
                                      if snapshot_index else None),
             "verdict": actual,
         }
-        if isinstance(model, BitSlicedFECModel):
-            row.update(model.fec_statistics())
+        if isinstance(model, _FEC_MODELS):
+            statistics_row = model.fec_statistics()
+            statistics_row.setdefault("fec_packed_mask_count", statistics_row["fec_group_count"])
+            statistics_row.setdefault(
+                "fec_min_saving",
+                model.fec_min_saving if isinstance(model, BitSlicedFECModel) else None,
+            )
+            row.update(statistics_row)
         rows.append(row)
     return rows
 
 
-def _summary_for_engine(prepared, track, engine, workers, warmups, repeats):
+def _summary_for_engine(
+    prepared, track, engine, workers, warmups, repeats, fec_min_saving=None,
+    audit_metrics=True,
+):
     if workers < 1:
         raise ValueError("workers must be >= 1")
     executor = None
@@ -407,11 +455,19 @@ def _summary_for_engine(prepared, track, engine, workers, warmups, repeats):
     sampler.start()
     try:
         for _ in range(warmups):
-            _one_run(prepared, track, engine, executor=executor)
+            _one_run(
+                prepared, track, engine, executor=executor,
+                fec_min_saving=(0.20 if fec_min_saving is None else fec_min_saving),
+                audit_metrics=audit_metrics,
+            )
         timing_runs = []
         canonical_verdicts = None
         for _ in range(repeats):
-            run = _one_run(prepared, track, engine, executor=executor)
+            run = _one_run(
+                prepared, track, engine, executor=executor,
+                fec_min_saving=(0.20 if fec_min_saving is None else fec_min_saving),
+                audit_metrics=audit_metrics,
+            )
             current_verdicts = [row.pop("verdict") for row in run]
             if canonical_verdicts is None:
                 canonical_verdicts = current_verdicts
@@ -436,6 +492,7 @@ def _summary_for_engine(prepared, track, engine, workers, warmups, repeats):
     return {
         "engine": engine,
         "track": track,
+        "fec_min_saving": fec_min_saving,
         "workers": workers,
         "parallel_backend": "ProcessPoolExecutor" if workers > 1 else "serial",
         "worker_pool_startup_ms": pool_init_ms,
@@ -465,30 +522,42 @@ def _summary_for_engine(prepared, track, engine, workers, warmups, repeats):
             {key: row[key] for key in (
                 "fec_group_count", "fec_membership_count",
                 "mean_memberships_per_fec", "fec_sparse_mask_count",
-                "fec_dense_mask_count", "fec_mask_payload_bytes",
+                "fec_dense_mask_count", "fec_packed_mask_count", "fec_mask_payload_bytes",
                 "fec_mask_wrapper_bytes", "fec_fallback_device_count",
                 "fec_fallback_class_assignments", "fec_fallback_bytes",
-                "fec_structure_bytes"
+                "fec_successor_index_bytes", "fec_structure_bytes", "fec_min_saving"
             )}
             for row in timing_runs[0]
-        ] if timing_runs and engine == "incremental-fec" else [],
+        ] if timing_runs and engine in ("incremental-fec", "incremental-fec-cached") else [],
     }
 
 
-def run_experiment(workload_path, *, engines, tracks, worker_counts,
-                   warmups=1, repeats=5):
+def run_experiment(
+    workload_path, *, engines, tracks, worker_counts,
+    warmups=1, repeats=5, fec_min_savings=(0.0, 0.10, 0.20, 0.30, 0.40, 0.50),
+    audit_metrics=True,
+):
     prepared = load_workload(workload_path)
     metadata = prepared["raw"].get("metadata", {})
+    thresholds = sorted(set(float(value) for value in fec_min_savings))
+    if not thresholds or any(value < 0.0 or value > 1.0 for value in thresholds):
+        raise ValueError("fec_min_savings must contain values between 0.0 and 1.0")
     results = []
     for track in tracks:
         for engine in engines:
-            # This first FEC implementation is intentionally serial; avoid
-            # presenting duplicate worker-count runs as parallel experiments.
-            selected_workers = [1] if engine == "incremental-fec" else worker_counts
+            # The FEC engine is serial; repeat it for every policy threshold so
+            # representation choice is measured on the exact same workload.
+            is_fec_engine = engine in ("incremental-fec", "incremental-fec-cached")
+            selected_workers = [1] if is_fec_engine else worker_counts
+            policies = thresholds if engine == "incremental-fec" else [None]
             for workers in selected_workers:
-                result = _summary_for_engine(
-                    prepared, track, engine, workers, warmups, repeats)
-                results.append(result)
+                for threshold in policies:
+                    result = _summary_for_engine(
+                        prepared, track, engine, workers, warmups, repeats,
+                        fec_min_saving=threshold,
+                        audit_metrics=audit_metrics,
+                    )
+                    results.append(result)
     return {
         "experiment": "DSRVM-RQ2-fat-tree-orchestrated",
         "workload": str(Path(workload_path).name),
@@ -504,10 +573,12 @@ def run_experiment(workload_path, *, engines, tracks, worker_counts,
             "engines": engines,
             "tracks": tracks,
             "worker_counts": worker_counts,
+            "fec_min_savings": thresholds,
             "parallelism": "device-local prefix-table workers + packet-class graph/cache workers; coordinator merges slices and commits one verdict per atomic batch",
             "timing_boundary": "update delivered to post-batch verdict; pool startup reported separately; input parsing excluded",
             "memory_boundary": "sampled parent plus live process-pool children; sampling interval 10 ms",
             "independent_validation": "post-timing graph walk over every packet-class transition and every measured source",
+            "diagnostic_audit_metrics": "enabled" if audit_metrics else "disabled; full-state audit snapshots excluded from timing and RSS",
         },
         "results": results,
     }

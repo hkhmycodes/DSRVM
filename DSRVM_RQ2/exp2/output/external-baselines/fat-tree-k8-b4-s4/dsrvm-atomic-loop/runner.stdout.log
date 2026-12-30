@@ -1,0 +1,4 @@
+Workload: /home/vboxuser/DSRVM/DSRVM_RQ2/exp2/output/external-baselines/fat-tree-k8-b4-s4/dsrvm-atomic-loop/fat-tree-k8-b4-s4.workload.json
+Results:  /home/vboxuser/DSRVM/DSRVM_RQ2/exp2/output/external-baselines/fat-tree-k8-b4-s4/dsrvm-atomic-loop/fat-tree-k8-b4-s4.results.json
+Summary:  /home/vboxuser/DSRVM/DSRVM_RQ2/exp2/output/external-baselines/fat-tree-k8-b4-s4/dsrvm-atomic-loop/fat-tree-k8-b4-s4.summary.md
+All measured snapshots matched the independent graph-walk oracle.

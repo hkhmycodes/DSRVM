@@ -1,0 +1,90 @@
+diff --git a/src/main/java/org/sngroup/verifier/Node.java b/src/main/java/org/sngroup/verifier/Node.java
+--- a/src/main/java/org/sngroup/verifier/Node.java
++++ b/src/main/java/org/sngroup/verifier/Node.java
+@@ -324,8 +324,12 @@
+             if ( oldCorrelation || newCorrelation){
+                 Collection<CibTuple> oldCibs = actionToCib.get(change.getOldAction());
+-                if (oldCibs == null) oldCibs = new Vector<>();
+-                oldCibs.addAll(actionToCib.get(ForwardAction.getNullAction()));
+-                oldCibs = new Vector<>(oldCibs); // 删掉后会产生未知BUG
+-                for (CibTuple cib: oldCibs){
++                Collection<CibTuple> nullActionCibs =
++                        actionToCib.get(ForwardAction.getNullAction());
++                Vector<CibTuple> oldCibsToProcess = new Vector<>();
++                if (oldCibs != null) oldCibsToProcess.addAll(oldCibs);
++                if (nullActionCibs != null && nullActionCibs != oldCibs) {
++                    oldCibsToProcess.addAll(nullActionCibs);
++                }
++                for (CibTuple cib: oldCibsToProcess){
+                     int intersection = bdd.and(pre, cib.predicate);
+                     if (intersection != 0) {
+diff --git a/src/main/java/org/sngroup/verifier/Trie.java b/src/main/java/org/sngroup/verifier/Trie.java
+--- a/src/main/java/org/sngroup/verifier/Trie.java
++++ b/src/main/java/org/sngroup/verifier/Trie.java
+@@ -68,5 +68,23 @@
+         t.add(rule);
+         return ret;
+     }
+ 
++    /**
++     * Remove a rule from the prefix index when it is deleted from a device.
++     * Keep empty trie nodes in place; they are harmless and avoid restructuring
++     * the prefix tree during incremental updates.
++     */
++    public boolean remove(Rule rule) {
++        TrieNode t = this.root;
++        long dstIp = rule.ip;
++        long bit = 1L << 31;
++        for (int i = 0; i < rule.getPriority(); i++) {
++            boolean flag = (bit & dstIp) == 0;
++            t = flag ? t.left : t.right;
++            if (t == null) return false;
++            bit >>= 1;
++        }
++        return t.getRules().remove(rule);
++    }
++
+ }
+diff --git a/src/main/java/org/sngroup/verifier/Device.java b/src/main/java/org/sngroup/verifier/Device.java
+--- a/src/main/java/org/sngroup/verifier/Device.java
++++ b/src/main/java/org/sngroup/verifier/Device.java
+@@ -689,5 +689,6 @@
+         TSBDD bdd = bddEngine.getBDD();
+         int hit = rule.getHit();
++        trie.remove(rule);
+         rules.remove(rule);
+         rule2Rule.remove(rule);
+         rules.sort(Comparator.comparingInt(r -> r.prefixLen));
+diff --git a/src/main/java/org/sngroup/test/runner/SimulationRunner.java b/src/main/java/org/sngroup/test/runner/SimulationRunner.java
+--- a/src/main/java/org/sngroup/test/runner/SimulationRunner.java
++++ b/src/main/java/org/sngroup/test/runner/SimulationRunner.java
+@@ -51,6 +51,11 @@
+     public Device getDevice(String name){
+         return devices.get(name);
+     }
+ 
++    public void showAllResults() {
++        devices.values().forEach(
++                device -> device.nodes.values().forEach(node -> node.showResult()));
++    }
++
+     @Override
+     public void build() {
+diff --git a/src/main/java/org/sngroup/test/evaluator/IncrementalEvaluator.java b/src/main/java/org/sngroup/test/evaluator/IncrementalEvaluator.java
+--- a/src/main/java/org/sngroup/test/evaluator/IncrementalEvaluator.java
++++ b/src/main/java/org/sngroup/test/evaluator/IncrementalEvaluator.java
+@@ -72,6 +72,14 @@
+         } catch (IOException e) {
+             e.printStackTrace();
+         }
++        if (!(runner instanceof SimulationRunner)) {
++            throw new IllegalStateException("Final snapshot requires SimulationRunner");
++        }
++        long finalSnapshotStart = System.nanoTime();
++        System.out.println("DSRVM_FINAL_INCREMENTAL_SNAPSHOT_BEGIN");
++        ((SimulationRunner) runner).showAllResults();
++        System.out.println("DSRVM_FINAL_INCREMENTAL_SNAPSHOT_END");
++        System.out.println("DSRVM_FINAL_INCREMENTAL_SNAPSHOT_TIME_NS=" + (System.nanoTime() - finalSnapshotStart));
+         List<Long> computingTimeList = Evaluator.getTaskTime(Configuration.getConfiguration().isShowTimeList());
+         computingTimeList.remove(0);
+         System.out.println("verification time: " + computingTimeList + ",\n\t avg: " + Utility.nanotimeToMillsTime(Utility.avg(computingTimeList)) + "ms");

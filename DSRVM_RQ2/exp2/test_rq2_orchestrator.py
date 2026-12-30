@@ -112,6 +112,7 @@ class FatTreeRQ2Test(unittest.TestCase):
                 names, self.prepared["port_names"], links, rules
             )
             self.assertEqual(fec.boundaries, boundaries, f"FEC boundaries at step {step}")
+            expected_successor_masks = [{} for _ in names]
             for class_index in range(fec.classes_count):
                 actions = fec.actions_at(class_index)
                 expected = tuple(
@@ -121,6 +122,35 @@ class FatTreeRQ2Test(unittest.TestCase):
                 )
                 self.assertEqual(actions, expected,
                                  f"FEC actions at step {step}, class {class_index}")
+                for device, (target, _port) in enumerate(actions):
+                    self.assertEqual(
+                        fec.class_successors[
+                            device * fec.classes_count + class_index
+                        ], target,
+                        f"direct successor mismatch at step {step}, "
+                        f"device {device}, class {class_index}",
+                    )
+                    row = expected_successor_masks[device]
+                    row[target] = row.get(target, 0) | (1 << class_index)
+
+            # The cached graph projection must exactly represent every device's
+            # successor relation after updates, splits, and boundary merges.
+            self.assertEqual(fec.successor_masks, expected_successor_masks)
+            full_mask = (1 << fec.classes_count) - 1
+            alternating_mask = sum(
+                1 << index for index in range(0, fec.classes_count, 2)
+            )
+            for device, row in enumerate(expected_successor_masks):
+                for active in (full_mask, alternating_mask):
+                    expected_outgoing = {
+                        target: bits & active for target, bits in row.items()
+                        if bits & active
+                    }
+                    actual_outgoing = dict(fec._outgoing_masks(device, active))
+                    self.assertEqual(
+                        actual_outgoing, expected_outgoing,
+                        f"cached outgoing masks at step {step}, device {device}",
+                    )
 
             for track in ("reach", "loop"):
                 actual = fec.verdict(track)
@@ -157,15 +187,53 @@ class FatTreeRQ2Test(unittest.TestCase):
         self.assertFalse(sparse.contains(1023))
         self.assertTrue(sparse.contains(4095))
 
+    def test_packed_fec_updates_only_changed_class_memberships(self):
+        from ipaddress import IPv4Network
+
+        names = ["A", "B", "C"]
+        links = {(0, 1): 1, (0, 2): 2, (1, 1): 2, (2, 1): 1}
+        initial = {
+            index: (0, IPv4Network((index << 26, 6)), 1 + (index % 2))
+            for index in range(64)
+        }
+        fec = BitSlicedFECModel(
+            names, links, initial, names, fec_min_saving=0.0
+        )
+        self.assertIsNotNone(fec.fecs[0])
+        self.assertGreater(fec.fec_statistics()["fec_group_count"], 0)
+
+        def forbid_full_device_expansion(_device):
+            raise AssertionError("packed update expanded a complete device action vector")
+        fec._device_actions = forbid_full_device_expansion
+
+        replacement = (0, IPv4Network("0.0.0.0/6"), 2)
+        fec.apply_batch([("replace", 0, replacement)])
+        self.assertIsNotNone(fec.fecs[0])
+        expected_successors = [{} for _ in names]
+        for class_index in range(fec.classes_count):
+            for device, (target, _port) in enumerate(fec.actions_at(class_index)):
+                row = expected_successors[device]
+                row[target] = row.get(target, 0) | (1 << class_index)
+        self.assertEqual(fec.successor_masks, expected_successors)
+        for track in ("reach", "loop"):
+            self.assertEqual(
+                fec.verdict(track),
+                independent_graph_verdict(
+                    fec.boundaries, fec, names, names, track
+                ),
+            )
+
     def test_fec_uses_compact_fallback_for_low_aggregation_and_updates_it(self):
         from ipaddress import IPv4Network
 
         names = ["A"] + [f"B{i}" for i in range(8)]
         # Port zero is reserved for the table-miss/drop action in DSRVM.
-        links = {(0, i + 1): i + 1 for i in range(8)}
+        # A dense action alphabet makes the packed action-ID fallback smaller
+        # than one separate packet-class mask per action.
+        links = {(0, port): ((port - 1) % 8) + 1 for port in range(1, 65)}
         initial = {
-            index: (0, IPv4Network((index << 29, 3)), index + 1)
-            for index in range(8)
+            index: (0, IPv4Network((index << 26, 6)), index + 1)
+            for index in range(64)
         }
         fec = BitSlicedFECModel(names, links, initial, names)
         stats = fec.fec_statistics()
@@ -174,6 +242,12 @@ class FatTreeRQ2Test(unittest.TestCase):
                          stats["fec_fallback_device_count"] * fec.classes_count)
 
         def assert_oracle():
+            for device in range(len(names)):
+                expected = {}
+                for class_index in range(fec.classes_count):
+                    target, _port = fec._action_at(device, class_index)
+                    expected[target] = expected.get(target, 0) | (1 << class_index)
+                self.assertEqual(fec.successor_masks[device], expected)
             for track in ("reach", "loop"):
                 self.assertEqual(
                     fec.verdict(track),
@@ -183,15 +257,22 @@ class FatTreeRQ2Test(unittest.TestCase):
                 )
 
         assert_oracle()
+
+        # The optimized update path must not materialize full device action
+        # vectors, even while splitting and collapsing packet-class boundaries.
+        def forbid_full_device_expansion(_device):
+            raise AssertionError("update path expanded a complete device action vector")
+        fec._device_actions = forbid_full_device_expansion
+
         # Split one destination class and then retire the new boundary.  This
         # exercises fallback action-ID insertion/removal and cache remapping.
-        split = (0, IPv4Network("0.0.0.0/4"), 0)
+        split = (0, IPv4Network("0.0.0.0/7"), 0)
         fec.apply_batch([("replace", 0, split)])
-        self.assertIn(1 << 28, fec.boundaries)
+        self.assertIn(1 << 25, fec.boundaries)
         self.assertEqual(fec.boundaries, sorted(set(fec.boundaries)))
         assert_oracle()
         fec.apply_batch([("remove", 0, None)])
-        self.assertNotIn(1 << 28, fec.boundaries)
+        self.assertNotIn(1 << 25, fec.boundaries)
         assert_oracle()
 
     def test_fec_port_only_changes_do_not_invalidate_graph_verdicts(self):
@@ -206,14 +287,51 @@ class FatTreeRQ2Test(unittest.TestCase):
         fec = BitSlicedFECModel(names, links, rules, names)
         before_loop = fec.verdict("loop")
         before_reach = fec.verdict("reach")
+        old_successor_index = fec.successor_masks[0]
         replacement = (0, __import__("ipaddress").IPv4Network("0.0.0.0/0"), 2)
         fec.apply_batch([("replace", 0, replacement)])
+        self.assertIs(fec.successor_masks[0], old_successor_index)
         self.assertEqual(fec.verdict("loop"), before_loop)
         self.assertEqual(fec.verdict("reach"), before_reach)
 
     def test_safe_set_is_reported_for_incremental_updates(self):
         run = _one_run(self.prepared, "reach", "incremental-safe-set")
         self.assertTrue(any(row["safe_source_count"] > 0 for row in run[1:]))
+
+
+    def test_packed_fec_and_successor_indexes_round_trip(self):
+        from fec import PackedFEC, PackedSuccessorIndex
+
+        mapping = {
+            (1, 2): (1 << 0) | (1 << 7) | (1 << 12),
+            (3, 4): (1 << 2) | (1 << 11),
+        }
+        packed = PackedFEC.from_mapping(mapping, 13)
+        self.assertEqual(dict(packed.items()), mapping)
+        self.assertEqual(sum(bin(mask).count("1") for mask in packed.values()), 5)
+        self.assertLess(
+            packed.storage_bytes,
+            sum(
+                __import__("sys").getsizeof(key)
+                + __import__("sys").getsizeof(mask)
+                for key, mask in mapping.items()
+            ) + __import__("sys").getsizeof(mapping),
+        )
+
+        successors = {1: (1 << 0) | (1 << 4), 5: (1 << 2) | (1 << 12)}
+        index = PackedSuccessorIndex.from_mapping(successors, 13)
+        self.assertEqual(dict(index.items()), successors)
+        self.assertEqual(index.get(1), successors[1])
+        self.assertEqual(index.get(9), 0)
+        self.assertIn(5, index)
+        inserted = index.insert_class_bit(4, 14)
+        self.assertEqual(
+            dict(inserted.items()),
+            {1: (1 << 0) | (1 << 5), 5: (1 << 2) | (1 << 13)},
+        )
+        deleted = inserted.delete_class_bit(4, 13)
+        self.assertEqual(dict(deleted.items()), successors)
+
 
 
 if __name__ == "__main__":

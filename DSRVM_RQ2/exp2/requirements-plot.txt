@@ -1,0 +1,3 @@
+# Optional dependencies for plot_fec_results.py
+matplotlib>=3.5,<4
+numpy>=1.21,<2

@@ -1,0 +1,8 @@
+BUILD build_ms=101.713882 verify_ms=8.880929
+SNAP index=0 event=initial maintenance_ms=0.000000 early_detect_ms=0.000000 early_found=0 full_verify_ms=8.880929 loop=0
+SNAP index=1 event=impact-drop maintenance_ms=1.450613 early_detect_ms=7.696541 early_found=0 full_verify_ms=1.646451 loop=0
+SNAP index=2 event=impact-restore maintenance_ms=0.568771 early_detect_ms=2.151399 early_found=0 full_verify_ms=1.297012 loop=0
+SNAP index=3 event=loop-insert maintenance_ms=0.445730 early_detect_ms=1.568456 early_found=0 full_verify_ms=1.330630 loop=0
+SNAP index=4 event=unrelated-update maintenance_ms=0.381625 early_detect_ms=1.657828 early_found=0 full_verify_ms=1.267230 loop=0
+SNAP index=5 event=unrelated-restore maintenance_ms=0.464788 early_detect_ms=1.462312 early_found=0 full_verify_ms=1.295822 loop=0
+SNAP index=6 event=loop-remove maintenance_ms=0.279743 early_detect_ms=1.057507 early_found=0 full_verify_ms=1.322473 loop=0
