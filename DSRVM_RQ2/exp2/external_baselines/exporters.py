@@ -301,10 +301,22 @@ def export_tulkun(workload: dict[str, Any], config_dir: Path) -> tuple[int, int]
     rules_by_device = {device: [] for device in devices}
     for rule in rules:
         ip, prefix = _ip_prefix(rule)
+        if prefix != 24:
+            raise ValueError(
+                "Tulkun's implicit-DROP adapter currently requires exact /24 "
+                f"forwarding rules; got {rule['prefix']} on {rule['device']}"
+            )
         rules_by_device[rule["device"]].append(
             f"fw {ip} {prefix} {_out_port(rule)}"
         )
     for device in devices:
+        # Device.readRules() only synthesizes the actual DROP default when it
+        # reads at least one rule and no explicit default was provided.
+        if not rules_by_device[device]:
+            raise ValueError(
+                f"Tulkun cannot synthesize its implicit DROP default for {device}: "
+                "the initial FIB contains no rules"
+            )
         # Do not serialize "fw 0 0 drop": upstream parses that as ALL[drop],
         # a fake output port. Omitting the default lets Device.readRules()
         # synthesize ForwardAction.getNullAction() (the actual DROP action).
