@@ -6,9 +6,9 @@ The previous RQ2 asked how DSRVM compares with public dataplane verifiers in ver
 
 **RQ2a - execution architecture.** On fat-tree forwarding workloads, what are the correctness, latency, memory, and scaling effects of (i) full relation reconstruction, (ii) device-decomposed parallel construction, (iii) interval-level incremental maintenance, (iv) Safe-Set selective source re-verification, and (v) bit-sliced local FEC aggregation?
 
-**RQ2b - external comparison.** On exactly the forwarding fragment and property interfaces shared by each public artifact, how do the best measured DSRVM execution modes compare with Flash, APKeep, and Tulkun?
+**RQ2b - external comparison.** On the property interfaces that can be compared without changing the public artifacts, how do the best measured DSRVM execution modes compare with Flash and APKeep?
 
-RQ2a is implemented in this package. RQ2b remains a required baseline-integration stage: the previous Flash/APKeep/Tulkun runners are retained, but their adapters must be extended to consume the generated fat-tree workloads before external speed comparisons are claimed.
+RQ2a is implemented in this package. RQ2b uses Flash and APKeep as the active external artifacts. Tulkun was investigated with a pinned source patch but is excluded after its v4 live incremental results disagreed with the independent clean final-FIB check on 14 of 56 endpoint pairs. No external reachability baseline is currently accepted; reachability claims rely on the matched in-repository DSRVM comparisons.
 
 ## 2. What is implemented
 
@@ -141,12 +141,12 @@ Randomise engine execution order within each topology/seed block. Keep the CPU a
 
 ### External baselines (RQ2b)
 
-- **Reachability:** DSRVM, Flash, and Tulkun, where their public interfaces expose the same endpoint-pair query.
-- **Loop verification:** DSRVM, Flash, and APKeep, where their public interfaces expose loop verdicts for the same destination-prefix classes.
+- **Reachability:** No external baseline is currently accepted. Compare the matched DSRVM execution modes and report reachability results without an external-tool speed claim.
+- **Loop verification:** Flash supplies a full-snapshot boolean loop-presence comparison. APKeep supplies affected-update loop witnesses only; report its native timings and witness counts separately, not as an equivalent full-snapshot verdict or direct speed ranking.
 - Pin commit SHAs and build/runtime versions. Give each tool identical topology, rule state, prefix set, update batches, and snapshot boundaries. Apply all members of a transaction before asking for the verdict. If a public artifact cannot expose an exact property or witness, record `not exposed`; do not add a private feature to its code and then call it a public-baseline result.
 - Report conversion time separately and provide the conversion script. Report any dropped/flattened multipath entries, non-prefix rules, or unsupported constructs.
 
-The previous small Track-A/Track-B adapters are not yet a validated fat-tree baseline integration. Until the same generated `workload_sha256` is accepted by each public tool and its verdicts are exported to the common format, RQ2b remains incomplete.
+The active fat-tree integration is limited to the supported public interfaces above. Flash's k=4 injected-loop smoke test matches DSRVM across all seven snapshots; APKeep's primitive adapter has passed its k=4 smoke check, with its witness scope explicitly limited. Broader repeated runs are still required before paper-level external performance claims. Tulkun's diagnostic artifacts are archived and are not part of RQ2b.
 
 ## 8. Preliminary implementation check (not paper results)
 
