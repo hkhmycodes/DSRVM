@@ -702,7 +702,15 @@ def run_tulkun(workload: dict[str, Any], *, out_dir: Path, warmups: int,
         "native_update_to_result_ms_by_event": update_time_by_event,
         "configuration_path": str(config_snapshot),
         "vendor_configuration_path": str(config_dir),
-        "final_pair_results": canonical,
+        # IncrementalEvaluator emits only changed invariant verdicts after
+        # the initial full report. This merged map is the last emitted value
+        # per pair across the log, not necessarily one coherent final snapshot.
+        "incremental_log_pair_semantics": (
+            "last emitted result per endpoint pair across the incremental trace log; "
+            "not a coherent final-state snapshot"
+        ),
+        "incremental_log_last_emitted_pair_results": canonical,
+        "final_pair_results": canonical,  # legacy key; see semantics above
         "final_state_snapshot": final_state_snapshot,
         "time_summaries": [r["time_summaries"] for r in reps],
         "wall_seconds": summarize([r["wall_seconds"] for r in reps]),
@@ -756,7 +764,11 @@ def validate_tulkun(tulkun: dict[str, Any], dsrvm: dict[str, Any],
             "mismatches": mismatches,
         }
 
-    incremental_comparison = compare_pairs(tulkun.get("final_pair_results", {}))
+    incremental_results = tulkun.get(
+        "incremental_log_last_emitted_pair_results",
+        tulkun.get("final_pair_results", {}),
+    )
+    incremental_comparison = compare_pairs(incremental_results)
     final_snapshot = tulkun.get("final_state_snapshot", {})
     static_comparison = compare_pairs(final_snapshot.get("pair_results", {}))
     if final_snapshot.get("status") != "completed":
