@@ -57,13 +57,27 @@ For example, on an Ubuntu VM the paths may be under `/usr/lib/jvm/`; verify the 
 
 The APKeep build helper applies two local build-only compatibility settings: its POM's `JDD` artifact spelling is changed to Maven Central's lowercase `jdd`, and its unspecified compiler defaults are overridden to Java 8 source/target so the pinned source builds on JDK 11. Both are applied only during the local build; the original POM is restored even if Maven fails, and no upstream source file is changed. Preserve the original pinned commit in your experiment records.
 
-## Existing integration status
+## Comparison orchestration
 
-- DSRVM currently has `export_apkeep.py`, an exporter for the supported single-next-hop IPv4-prefix workload fragment. The APKeep input translation and output-verdict extraction still need to be checked against the pinned runtime before collecting timing results.
-- Tulkun and Flash are cloned as real upstream implementations, but DSRVM-specific workload translators and timing/verdict adapters are not yet complete.
-- Cloning or building a tool does not establish a fair comparison. Each adapter must preserve the same topology, forwarding decisions, packet-class scope, event boundaries, and expected verdicts. Unsupported constructs and excluded measurements must be reported explicitly.
-- Do not compare APKeep's per-rule checking directly with DSRVM's atomic four-rule transaction timing. Use a separate sequential-update experiment for APKeep and Tulkun, and retain an atomic-batch experiment only where the external tool exposes equivalent batch semantics.
-- Flash's consistency/early-detection experiments should be reported as a separate experiment unless a matching consistency model and snapshot boundary are implemented for the other tools.
+The sequential comparison harness is documented in [COMPARISON_PROTOCOL.md](COMPARISON_PROTOCOL.md) and launched from this directory with `python3 run_external_comparison.py` (the runner is one directory above this README).
+
+Implemented components on the comparison branch:
+
+- `external_baselines/sequentialize_workload.py`: expands atomic replace operations into remove-old / add-new primitive events and normalizes DROP as route absence.
+- `external_baselines/export_tulkun.py`: translates the supported DSRVM workload fragment into Tulkun topology, initial FIB, update sequence, packet-space and endpoint-pair DPVNet files.
+- `external_baselines/run_apkeep_trace.py`: drives APKeep's JLine CLI through a PTY, submitting one event file per primitive update and dumping the event-local loop set.
+- `external_baselines/run_tulkun_trace.py`: invokes Tulkun incremental mode with result and timing output, while keeping simulated critical-path time separate from host wall time.
+- `run_external_comparison.py`: runs the DSRVM safe-set/FEC engines, APKeep loop detection, and Tulkun endpoint reachability with warm-ups, randomized repetition order, fixed single-worker conditions, timeouts, hashes, manifests and retained logs.
+
+Important comparison boundaries:
+
+- APKeep is a loop-detection baseline only; it is not used for reachability.
+- Tulkun is used for endpoint reachability. Its native verification time is a simulated distributed critical path, not the same metric as DSRVM's local update-to-verdict time.
+- APKeep reports loops from its affected/moved packet-equivalence classes. An unrelated update does not trigger a full-state rescan, so an empty event-local loop dump is not evidence that a prior loop disappeared.
+- Destination-prefix reachability checks are validated against an independent forwarding walk. Any incomplete or mismatched result must be treated as a failed/incomplete comparison, not silently counted as a negative verdict.
+- Flash remains a separate native-artifact experiment because its pinned artifact does not expose a generic adapter for this custom workload and sequential event trace.
+
+The harness is committed but has **not yet been executed on the target VM**. The k=4 smoke run is required before collecting the larger matrix. A successful build of an upstream JAR is not, by itself, evidence that its workload adapter is correct.
 
 ## Upstream launch documentation
 
