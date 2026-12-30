@@ -539,7 +539,8 @@ def parse_tulkun_final_snapshot_pairs(
     if begin_at >= end_at:
         raise ValueError("final snapshot markers are out of order")
 
-    ingress_count = parse_tulkun_snapshot_ingress_count(text)
+    section = text[begin_at + len(begin):end_at]
+    ingress_count = parse_tulkun_snapshot_ingress_count(section)
     if ingress_count is None:
         raise ValueError("missing, duplicate, or malformed ingress-count marker")
     if ingress_count != expected_ingress_count:
@@ -547,7 +548,6 @@ def parse_tulkun_final_snapshot_pairs(
             f"ingress count {ingress_count} != expected {expected_ingress_count}"
         )
 
-    section = text[begin_at + len(begin):end_at]
     return parse_tulkun_snapshot_result_lines(section, expected_pairs)
 
 
@@ -633,7 +633,7 @@ def run_tulkun(workload: dict[str, Any], *, out_dir: Path, warmups: int,
     source_patch = {
         "id": patch_id,
         "sha256": patch_sha256,
-        "application": "build-time source patch; upstream checkout restored after packaging",
+        "application": "local source patch applied from the pinned upstream revision; patched sources remain in the checkout",
         "upstream_revision": EXPECTED_BASELINE_REVISIONS["tulkun"],
     }
 
@@ -656,6 +656,17 @@ def run_tulkun(workload: dict[str, Any], *, out_dir: Path, warmups: int,
         vendor, config_dir, list(workload["destination_edges"]), python_exec)
     if query_count != pair_count:
         raise ValueError(f"Tulkun generated {query_count} endpoint queries; expected {pair_count}")
+    expected_pairs = {
+        f"{source}->{destination}"
+        for source in workload["destination_edges"]
+        for destination in workload["destination_edges"]
+        if source != destination
+    }
+    if len(expected_pairs) != pair_count:
+        raise ValueError(
+            f"Expected endpoint-pair set has {len(expected_pairs)} entries; "
+            f"exporter reported {pair_count}"
+        )
 
     # Preserve the exact generated input configuration with the run outputs.
     config_snapshot = out_dir / "generated-config"
@@ -679,11 +690,6 @@ def run_tulkun(workload: dict[str, Any], *, out_dir: Path, warmups: int,
                                f"{result['stderr'][-2500:]}")
         ingress_count = parse_tulkun_snapshot_ingress_count(result["stdout"])
         snapshot_validation_error = None
-        expected_pairs = {
-            f"{source}->{destination}"
-            for source in workload["destination_edges"] for destination in workload["destination_edges"]
-            if source != destination
-        }
         try:
             pairs = parse_tulkun_final_snapshot_pairs(
                 result["stdout"], expected_pairs, pair_count
@@ -746,12 +752,6 @@ def run_tulkun(workload: dict[str, Any], *, out_dir: Path, warmups: int,
     (out_dir / "final-state.stderr.log").write_text(
         final_snapshot_run["stderr"], encoding="utf-8"
     )
-    expected_pairs = {
-        f"{source}->{destination}"
-        for source in workload["destination_edges"]
-        for destination in workload["destination_edges"]
-        if source != destination
-    }
     static_snapshot_validation_error = None
     try:
         final_snapshot_pairs = parse_tulkun_snapshot_result_lines(
