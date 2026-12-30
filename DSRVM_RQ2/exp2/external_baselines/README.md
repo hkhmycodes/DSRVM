@@ -2,6 +2,8 @@
 
 This directory documents the active APKeep and Flash baselines plus a retained Tulkun diagnostic investigation. Only APKeep and Flash are part of the active comparison. The full upstream repositories are **not copied into DSRVM**. Active sources are cloned locally into `../vendor/` by `setup_external_baselines.sh`, at fixed commits.
 
+For the complete chronological account of the Tulkun source findings, adapter workarounds, v1–v4 smoke runs, remaining mismatches, retirement rationale, and suggested paper wording, see [TULKUN_BASELINE_RETIREMENT.md](TULKUN_BASELINE_RETIREMENT.md).
+
 ## Immutable source revisions
 
 | Tool | Upstream repository | Ref used | Pinned commit | Upstream license | Status |
