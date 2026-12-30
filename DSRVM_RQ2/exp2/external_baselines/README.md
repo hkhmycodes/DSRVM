@@ -82,6 +82,22 @@ Tulkun release or an unmodified-upstream measurement. Preserve the patch file,
 its SHA-256, the upstream pin, and the generated JAR build environment with
 any results used in a paper.
 
+### Tulkun repeated-modify adapter workaround
+
+The pinned `Device.modifyRule` implementation removes the old rule from its
+device rule lookup list, but does not add the replacement back to that list.
+A later modification of the same rule is then rejected as nonexistent. The
+k=4 smoke run exposed this as rejected-update warnings and eight reachability
+mismatches, despite a zero Java process exit code.
+
+The adapter therefore avoids native `modify`: every replacement is expanded
+into a separately checked `delete` followed by `insert`. DSRVM receives the
+identical primitive event sequence, including the intermediate state, so the
+comparison retains aligned update boundaries. Tulkun timings from this protocol
+must be described as sequential primitive-update timings, not atomic modify
+latencies. The runner now treats rejected-rule warnings as a failed run and
+archives the generated Tulkun configuration with each result set.
+
 After the Tulkun planner environment has been installed, rebuild only Tulkun
 with:
 
@@ -96,7 +112,7 @@ build needs to be refreshed.
 ## Existing integration status
 
 - APKeep's primitive update adapter has passed its k=4 smoke check. Its witnesses remain affected-update scoped, not full-network snapshot verdicts.
-- Flash's k=4 injected-loop smoke check now matches both DSRVM engines across all seven snapshots. Tulkun has a workload exporter, execution adapter, and patched-build path; its patched k=4 smoke check is the next validation step.
+- Flash's k=4 injected-loop smoke check now matches both DSRVM engines across all seven snapshots. Tulkun's null-CIB runtime issue is patched, but the first clean-exit smoke run exposed rejected repeated modifications. The adapter now uses a matched delete/insert primitive trace and rejects hidden update warnings; this corrected protocol still needs a fresh k=4 smoke validation.
 - Cloning or building a tool does not establish a fair comparison. Each adapter must preserve the same topology, forwarding decisions, packet-class scope, event boundaries, and expected verdicts. Unsupported constructs and excluded measurements must be reported explicitly.
 - Do not compare APKeep's per-rule checking directly with DSRVM's atomic four-rule transaction timing. Use a separate sequential-update experiment for APKeep and Tulkun, and retain an atomic-batch experiment only where the external tool exposes equivalent batch semantics.
 - Flash's consistency/early-detection experiments should be reported as a separate experiment unless a matching consistency model and snapshot boundary are implemented for the other tools.
