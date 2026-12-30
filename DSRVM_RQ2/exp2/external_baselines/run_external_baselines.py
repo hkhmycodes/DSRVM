@@ -330,6 +330,8 @@ def run_apkeep(workload: dict[str, Any], *, out_dir: Path, warmups: int,
     if shutil.which("script") is None:
         raise RuntimeError("APKeep requires util-linux 'script' for its JLine pseudo-terminal")
     config = out_dir / "apkeep-config"
+    if config.exists():
+        shutil.rmtree(config)
     event_count = export_apkeep(workload, config, f"dsrvm_rq2_{out_dir.name}")
     java_home = Path(os.environ.get(
         "JAVA_HOME_APKEEP", "/usr/lib/jvm/java-11-openjdk-amd64"))
@@ -448,8 +450,14 @@ def run_tulkun(workload: dict[str, Any], *, out_dir: Path, warmups: int,
     java_home = Path(os.environ.get(
         "JAVA_HOME_TULKUN", "/usr/lib/jvm/java-8-openjdk-amd64"))
     env = clean_env(java_home)
-    config_name = f"dsrvm_rq2_{out_dir.name}"
+    metadata = workload.get("metadata", {})
+    config_name = (
+        f"dsrvm_rq2_k{metadata.get('k', 'x')}_b{metadata.get('impact_batch_size', 'x')}"
+        f"_s{metadata.get('seed', 'x')}"
+    )
     config_dir = vendor / "config" / config_name
+    if config_dir.exists():
+        shutil.rmtree(config_dir)
     sequence_count, pair_count = export_tulkun(workload, config_dir)
     python_exec = Path(os.environ.get(
         "PYTHON_TULKUN", str(vendor / ".venv" / "bin" / "python")))
@@ -632,11 +640,12 @@ def main() -> int:
     if not 0 <= args.fec_min_saving <= 1:
         parser.error("fec-min-saving must be between 0 and 1")
 
-    out = args.out_dir if args.out_dir.is_absolute() else EXP2 / args.out_dir
-    out = out.resolve()
+    out_root = args.out_dir if args.out_dir.is_absolute() else EXP2 / args.out_dir
+    out_root = out_root.resolve()
+    stem = f"fat-tree-k{args.k}-b{args.batch_size}-s{args.seed}"
+    out = out_root / stem
     out.mkdir(parents=True, exist_ok=True)
     atomic = make_workload(args.k, args.seed, args.batch_size)
-    stem = f"fat-tree-k{args.k}-b{args.batch_size}-s{args.seed}"
     atomic_path = out / f"{stem}.atomic.workload.json"
     write_json(atomic_path, atomic)
 
