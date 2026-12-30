@@ -628,7 +628,7 @@ def run_tulkun(workload: dict[str, Any], *, out_dir: Path, warmups: int,
     if marker_text != required_marker:
         raise RuntimeError(
             "Tulkun JAR patch marker does not match the checked-in patch. "
-            "Rebuild with: bash build_tulkun_compat.sh"
+            "Rebuild with: bash patch_tulkun_v4_local.sh"
         )
     source_patch = {
         "id": patch_id,
