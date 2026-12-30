@@ -182,6 +182,13 @@ class CumulativeVerificationTest(unittest.TestCase):
             common |= old_mask & new_mask
         self.assertEqual(common, 0b1000)
 
+        moved = old.replace_class_targets({0: (1, 4)})
+        self.assertEqual(
+            dict(moved.items()),
+            {1: 1 << 4, 4: (1 << 0) | (1 << 2) | (1 << 12), 9: 0b0101},
+        )
+        self.assertIs(old.replace_class_targets({0: (1, 1)}), old)
+
     def test_atomic_batch_matches_rebuild_after_multiple_partition_changes(self):
         initial = [
             make_rule(0, "A", "0.0.0.0/0", "ab"),
