@@ -460,7 +460,8 @@ def run_tulkun(workload: dict[str, Any], *, out_dir: Path, warmups: int,
     java_opts = shlex.split(os.environ.get("TULKUN_JAVA_OPTS", f"-Xms256m -Xmx{heap}"))
     command = [
         str(java_home / "bin" / "java"), *java_opts, "-jar", str(jar.resolve()),
-        "is", config_name, "-t", str(sequence_count), "--show_result", "--show_time_list",
+        "is", config_name, "-t", str(sequence_count), "--thread_pool_size", "1",
+        "--show_result", "--show_time_list",
     ]
 
     def one_run(label: str) -> dict[str, Any]:
