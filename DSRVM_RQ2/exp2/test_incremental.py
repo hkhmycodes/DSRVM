@@ -7,6 +7,7 @@ import unittest
 from benchmark import build_model, prepare, run_once
 from incremental import CumulativeModel
 from fec import BitSlicedFECModel, PackedSuccessorIndex
+from fec_cached_successors import BitSlicedFECModel as CachedSuccessorFECModel
 
 
 def make_rule(rule_id, device, prefix, out):
@@ -143,6 +144,14 @@ class CumulativeVerificationTest(unittest.TestCase):
             for value in (0.0, 0.20, 0.40, 1.0)
         ]
         reference = models[0]
+        group_counts = [
+            model.fec_statistics()["fec_group_count"] for model in models
+        ]
+        fallback_counts = [
+            model.fec_statistics()["fec_fallback_device_count"] for model in models
+        ]
+        self.assertEqual(group_counts, sorted(group_counts, reverse=True))
+        self.assertEqual(fallback_counts, sorted(fallback_counts))
         for model in models[1:]:
             self.assertEqual(model.boundaries, reference.boundaries)
             for class_index in range(model.classes_count):
@@ -187,24 +196,33 @@ class CumulativeVerificationTest(unittest.TestCase):
         prepared = prepare(example(initial, updates))
         names, _ports, links, starting_rules, parsed_updates = prepared
         fec = BitSlicedFECModel(names, links, starting_rules, names)
+        cached = CachedSuccessorFECModel(names, links, starting_rules, names)
         cumulative = CumulativeModel(names, links, starting_rules)
         fec.apply_batch(parsed_updates)
+        cached.apply_batch(parsed_updates)
         cumulative.apply_batch(parsed_updates)
         self.assertEqual(fec.boundaries, cumulative.boundaries)
         for class_index, packet_class in enumerate(cumulative.classes):
             self.assertEqual(fec.actions_at(class_index), packet_class.actions)
+            self.assertEqual(cached.actions_at(class_index), packet_class.actions)
         for track in ("reach", "loop"):
-            self.assertEqual(fec.verdict(track), cumulative.verdict(track))
+            expected = cumulative.verdict(track)
+            self.assertEqual(fec.verdict(track), expected)
+            self.assertEqual(cached.verdict(track), expected)
 
         # Remove several prefixes in one atomic batch to exercise batched merges.
         removals = [("remove", 3, None), ("remove", 4, None), ("remove", 5, None)]
         fec.apply_batch(removals)
+        cached.apply_batch(removals)
         cumulative.apply_batch(removals)
         self.assertEqual(fec.boundaries, cumulative.boundaries)
         for class_index, packet_class in enumerate(cumulative.classes):
             self.assertEqual(fec.actions_at(class_index), packet_class.actions)
+            self.assertEqual(cached.actions_at(class_index), packet_class.actions)
         for track in ("reach", "loop"):
-            self.assertEqual(fec.verdict(track), cumulative.verdict(track))
+            expected = cumulative.verdict(track)
+            self.assertEqual(fec.verdict(track), expected)
+            self.assertEqual(cached.verdict(track), expected)
 
     def test_verdicts_do_not_share_mutable_observations(self):
         workload = example([make_rule(0, "A", "0.0.0.0/0", "ab")], [])
