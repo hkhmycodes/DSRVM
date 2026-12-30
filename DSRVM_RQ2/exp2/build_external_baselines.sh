@@ -18,15 +18,7 @@ command -v mvn >/dev/null 2>&1 || {
 }
 
 show_java() {
-  local label="$1" java_home="$2"
-  if [[ -n "$java_home" ]]; then
-    [[ -x "$java_home/bin/java" ]] || {
-      echo "Invalid JAVA_HOME for $label: $java_home" >&2
-      return 1
-    }
-    export JAVA_HOME="$java_home"
-    export PATH="$JAVA_HOME/bin:$PATH"
-  fi
+  local label="$1"
   echo "=== $label Java ==="
   java -version
   echo "=== Maven ==="
@@ -36,26 +28,45 @@ show_java() {
 echo "Building APKeep (upstream documents JDK 11 / Maven 3.9.x)..."
 (
   if [[ -n "${JAVA_HOME_APKEEP:-}" ]]; then
+    [[ -x "$JAVA_HOME_APKEEP/bin/java" ]] || {
+      echo "Invalid JAVA_HOME_APKEEP: $JAVA_HOME_APKEEP" >&2
+      exit 1
+    }
     export JAVA_HOME="$JAVA_HOME_APKEEP"
     export PATH="$JAVA_HOME/bin:$PATH"
   fi
-  show_java "APKeep" ""
+  show_java "APKeep"
   cd "$VENDOR/apkeep"
-  # The upstream POM spells this Maven Central artifact as JDD; its published
-  # coordinate is lowercase jdd. This build-only compatibility edit is local.
+
+  # The upstream POM spells this Maven Central artifact as JDD; the published
+  # coordinate is lowercase jdd. Apply this local build-only edit, then restore
+  # the exact pinned POM even if Maven fails.
+  pom_backup="$(mktemp)"
+  cp pom.xml "$pom_backup"
+  restore_pom() {
+    cp "$pom_backup" pom.xml
+    rm -f "$pom_backup"
+  }
+  trap restore_pom EXIT
   if grep -q '<artifactId>JDD</artifactId>' pom.xml; then
     sed -i 's|<artifactId>JDD</artifactId>|<artifactId>jdd</artifactId>|' pom.xml
   fi
   mvn -B -DskipTests package
+  restore_pom
+  trap - EXIT
 )
 
 echo "Building Flash (artifact POM targets JDK 17)..."
 (
   if [[ -n "${JAVA_HOME_FLASH:-}" ]]; then
+    [[ -x "$JAVA_HOME_FLASH/bin/java" ]] || {
+      echo "Invalid JAVA_HOME_FLASH: $JAVA_HOME_FLASH" >&2
+      exit 1
+    }
     export JAVA_HOME="$JAVA_HOME_FLASH"
     export PATH="$JAVA_HOME/bin:$PATH"
   fi
-  show_java "Flash" ""
+  show_java "Flash"
   cd "$VENDOR/flash"
   mvn -B -DskipTests assembly:assembly
   jar_path="target/flash-public-1.0-SNAPSHOT-jar-with-dependencies.jar"
@@ -70,10 +81,14 @@ echo "Building Flash (artifact POM targets JDK 17)..."
 echo "Preparing Tulkun planner environment (Python 3.9+)..."
 (
   if [[ -n "${JAVA_HOME_TULKUN:-}" ]]; then
+    [[ -x "$JAVA_HOME_TULKUN/bin/java" ]] || {
+      echo "Invalid JAVA_HOME_TULKUN: $JAVA_HOME_TULKUN" >&2
+      exit 1
+    }
     export JAVA_HOME="$JAVA_HOME_TULKUN"
     export PATH="$JAVA_HOME/bin:$PATH"
   fi
-  show_java "Tulkun" ""
+  show_java "Tulkun"
   cd "$VENDOR/tulkun"
   python3 -c 'import sys; assert sys.version_info >= (3, 9), "Tulkun planner requires Python 3.9+"'
   python3 -m venv .venv

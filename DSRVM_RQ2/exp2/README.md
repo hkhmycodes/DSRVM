@@ -65,10 +65,8 @@ For a converted public workload, use the same structure as [smoke.json](smoke.js
 Use a machine with access to GitHub, artifact downloads, and Maven Central. Use the JDK specified by each artifact and confirm it with `java -version` and `mvn -version` before building. Run the following in a fresh workspace checkout or use existing clones at the same paths. Preserve the revision files and logs.
 
 ```bash
-mkdir -p exp2/vendor exp2/output
-git clone https://github.com/XJTU-NetVerify/apkeep.git exp2/vendor/apkeep
-git clone --branch sigcomm22-artifact https://github.com/snlab/flash.git exp2/vendor/flash
-git clone https://github.com/sngroup-xmu/ddpv-public.git exp2/vendor/tulkun
+mkdir -p exp2/output
+bash exp2/setup_external_baselines.sh
 for tool in apkeep flash tulkun; do
   git -C "exp2/vendor/$tool" rev-parse HEAD > "exp2/output/$tool.commit"
 done
