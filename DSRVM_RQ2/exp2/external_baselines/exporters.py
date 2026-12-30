@@ -12,12 +12,15 @@ from typing import Any
 
 
 def per_rule_workload(workload: dict[str, Any]) -> dict[str, Any]:
-    """Build Tulkun's sequential primitive trace; replace becomes delete then add.
+    """Build Tulkun's sequential trace using implicit DROP and add/remove.
 
-    The pinned Tulkun modifyRule implementation does not put a replacement back
-    into its rules lookup list. Repeated modifications to the same rule are
-    therefore rejected. Delete/insert primitives avoid that upstream defect;
-    DSRVM is run on this exact same derived trace.
+    The pinned Tulkun modifyRule implementation does not re-register a
+    replacement in its device rule lookup list. A later modification of the
+    same rule is rejected. The text interface also cannot encode a per-prefix
+    DROP action as a next-hop port. With the workload's exact /24 routes and
+    implicit /0 DROP default, route-to-DROP is therefore a delete, DROP-to-
+    route is an insert, and route-to-route is delete then insert. DSRVM is run
+    on this identical derived sequence.
     """
     result = copy.deepcopy(workload)
     active = {int(rule["id"]): copy.deepcopy(rule) for rule in result["rules"]}
@@ -41,21 +44,34 @@ def per_rule_workload(workload: dict[str, Any]) -> dict[str, Any]:
                 new_rule = copy.deepcopy(update["rule"])
                 rule_id = int(new_rule["id"])
                 old_rule = active.get(rule_id)
-                if old_rule is None:
-                    raise ValueError(f"Tulkun primitive trace cannot replace inactive rule {rule_id}")
 
-                # Never call Tulkun's native modify command: its pinned
-                # implementation fails to re-register the replacement in
-                # the rules lookup list, so a later modification is rejected.
-                append_event(source_batch, "delete", {"op": "remove", "id": rule_id})
-                append_event(source_batch, "insert", {"op": "add", "rule": new_rule})
-                active[rule_id] = new_rule
+                if new_rule.get("out") is None:
+                    if old_rule is None:
+                        raise ValueError(
+                            f"Tulkun blackhole transition targets inactive rule {rule_id}"
+                        )
+                    append_event(source_batch, "delete", {"op": "remove", "id": rule_id})
+                    active.pop(rule_id)
+
+                elif old_rule is None:
+                    append_event(source_batch, "insert", {"op": "add", "rule": new_rule})
+                    active[rule_id] = new_rule
+
+                else:
+                    append_event(source_batch, "delete", {"op": "remove", "id": rule_id})
+                    append_event(source_batch, "insert", {"op": "add", "rule": new_rule})
+                    active[rule_id] = new_rule
 
             elif operation == "add":
                 rule = copy.deepcopy(update["rule"])
                 rule_id = int(rule["id"])
                 if rule_id in active:
                     raise ValueError(f"Tulkun primitive trace cannot add active rule {rule_id}")
+                if rule.get("out") is None:
+                    raise ValueError(
+                        f"Standalone DROP add for rule {rule_id} is not representable; "
+                        "use absence under the implicit DROP default"
+                    )
                 append_event(source_batch, "insert", {"op": "add", "rule": rule})
                 active[rule_id] = rule
 
@@ -77,9 +93,11 @@ def per_rule_workload(workload: dict[str, Any]) -> dict[str, Any]:
     result["metadata"]["update_protocol"] = "sequential-tulkun-delete-insert"
     result["metadata"]["sequential_event_count"] = len(events)
     result["metadata"]["replacement_policy"] = (
-        "replace = separately checked delete followed by insert; DSRVM uses the identical trace"
+        "route-to-route = delete then insert; route-to-DROP = delete and use implicit DROP; "
+        "DROP-to-route = insert; DSRVM uses the identical trace"
     )
     return result
+
 
 def apkeep_workload(workload: dict[str, Any]) -> dict[str, Any]:
     """Expand replacements to separate withdrawals and installs for APKeep."""
