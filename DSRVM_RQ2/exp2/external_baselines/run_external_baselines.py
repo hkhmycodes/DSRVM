@@ -460,7 +460,7 @@ def parse_tulkun_pairs(stdout: str) -> dict[str, bool]:
 
 
 TULKUN_RESULT_PATTERN = re.compile(
-    r"invariants:\\s*\\((.*?),\\s*(.*?)\\)\\s*,\\s*result:\\s*(true|false)", re.I
+    r"invariants:\s*\((.*?),\s*(.*?)\)\s*,\s*result:\s*(true|false)", re.I
 )
 
 
@@ -516,7 +516,7 @@ def parse_tulkun_snapshot_ingress_count(stdout: str) -> int | None:
     """Return the unique v4 ingress-count marker, or None if malformed/absent."""
     text = strip_ansi(stdout)
     pattern = re.compile(
-        r"^DSRVM_FINAL_INCREMENTAL_SNAPSHOT_INGRESS_COUNT=(\\d+)\\s*$",
+        r"^DSRVM_FINAL_INCREMENTAL_SNAPSHOT_INGRESS_COUNT=(\d+)\s*$",
         re.M,
     )
     matches = pattern.findall(text)
@@ -681,7 +681,7 @@ def run_tulkun(workload: dict[str, Any], *, out_dir: Path, warmups: int,
         snapshot_validation_error = None
         expected_pairs = {
             f"{source}->{destination}"
-            for source in endpoints for destination in endpoints
+            for source in workload["destination_edges"] for destination in workload["destination_edges"]
             if source != destination
         }
         try:
