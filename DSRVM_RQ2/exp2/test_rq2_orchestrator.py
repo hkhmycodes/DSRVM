@@ -180,6 +180,47 @@ class FatTreeRQ2Test(unittest.TestCase):
         self.assertFalse(sparse.contains(1023))
         self.assertTrue(sparse.contains(4095))
 
+    def test_packed_fec_updates_only_changed_class_memberships(self):
+        from ipaddress import IPv4Network
+
+        names = ["A", "B", "C"]
+        links = {(0, 1): 1, (0, 2): 2, (1, 1): 2, (2, 1): 1}
+        initial = {
+            index: (0, IPv4Network((index << 26, 6)), 1 + (index % 2))
+            for index in range(64)
+        }
+        fec = BitSlicedFECModel(
+            names, links, initial, names, fec_min_saving=0.0
+        )
+        self.assertIsNotNone(fec.fecs[0])
+        self.assertGreater(fec.fec_statistics()["fec_group_count"], 0)
+
+        def forbid_full_device_expansion(_device):
+            raise AssertionError("packed update expanded a complete device action vector")
+        fec._device_actions = forbid_full_device_expansion
+
+        replacement = (0, IPv4Network("0.0.0.0/6"), 2)
+        fec.apply_batch([("replace", 0, replacement)])
+        self.assertIsNotNone(fec.fecs[0])
+        for class_index in range(fec.classes_count):
+            expected = {
+                target: 0 for target in ()
+            }
+            target, _port = fec._action_at(0, class_index)
+            expected[target] = expected.get(target, 0) | (1 << class_index)
+            self.assertEqual(
+                dict(fec.successor_masks[0].items()).get(target, 0)
+                & (1 << class_index),
+                expected[target],
+            )
+        for track in ("reach", "loop"):
+            self.assertEqual(
+                fec.verdict(track),
+                independent_graph_verdict(
+                    fec.boundaries, fec, names, names, track
+                ),
+            )
+
     def test_fec_uses_compact_fallback_for_low_aggregation_and_updates_it(self):
         from ipaddress import IPv4Network
 
