@@ -231,15 +231,19 @@ def parse_flash(stdout: str) -> tuple[dict[str, float], list[dict[str, Any]]]:
         raise ValueError("Flash adapter output lacks BUILD metrics")
     pattern = re.compile(
         r"SNAP index=(\d+) event=(\S+) maintenance_ms=([0-9.]+) "
-        r"verify_ms=([0-9.]+) loop=([01])"
+        r"early_detect_ms=([0-9.]+) early_found=([01]) "
+        r"full_verify_ms=([0-9.]+) loop=([01])"
     )
     snaps = []
     for m in pattern.finditer(stdout):
         snaps.append({
             "index": int(m.group(1)), "event": m.group(2),
-            "maintenance_ms": float(m.group(3)), "verify_ms": float(m.group(4)),
+            "maintenance_ms": float(m.group(3)),
+            "early_detect_ms": float(m.group(4)),
+            "early_loop_detected": bool(int(m.group(5))),
+            "full_snapshot_verify_ms": float(m.group(6)),
             "update_to_verdict_ms": float(m.group(3)) + float(m.group(4)),
-            "loop": bool(int(m.group(5))),
+            "loop": bool(int(m.group(7))),
         })
     if not snaps:
         raise ValueError("Flash adapter emitted no SNAP metrics")
@@ -290,7 +294,9 @@ def run_flash(workload: dict[str, Any], *, out_dir: Path, warmups: int,
         summary.append({
             "index": pos, "event": rows[0]["event"], "loop": rows[0]["loop"],
             "maintenance_ms": summarize([r["maintenance_ms"] for r in rows]),
-            "verify_ms": summarize([r["verify_ms"] for r in rows]),
+            "early_detect_ms": summarize([r["early_detect_ms"] for r in rows]),
+            "full_snapshot_verify_ms": summarize([r["full_snapshot_verify_ms"] for r in rows]),
+            "early_loop_detected": rows[0]["early_loop_detected"],
             "update_to_verdict_ms": summarize([r["update_to_verdict_ms"] for r in rows]),
         })
     return {
