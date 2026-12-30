@@ -188,3 +188,21 @@ python3 exp2/run_rq2.py --k 4 --batch-size 4 --seed 1 \
 The runner compares full rebuild, interval incremental, and Safe-Set incremental modes. Each supports serial execution (`--workers 1`) and persistent process-worker execution (`--workers 2 4 8`). It writes workload, raw timings, sampled process-tree memory, per-batch impact statistics, and a summary. Every snapshot is checked against an independent graph walk.
 
 The current process-pool decomposition is implemented for measurement, not asserted to be faster. The preliminary smoke matrix shows coordination/serialization overhead at the tested sizes; use the full k/batch/seed matrix to quantify the break-even point before making any parallel-speedup claim. Fat-tree Flash/APKeep/Tulkun adapters are still required for the external-baseline part of RQ2.
+
+## 3. Plot the isolated FEC matrix
+
+The reproducible plotting script for the k=4, 8, and 16 isolated FEC
+experiments is [plot_fec_results.py](plot_fec_results.py). It validates the
+matched cached/hybrid workloads and verdicts before generating latency,
+tail-latency, memory, update-phase, seed-variation, and FEC-coverage plots,
+plus a conceptual architecture diagram. It exports the plotted values to CSV.
+
+From this directory:
+
+```bash
+python3 -m pip install -r requirements-plot.txt
+python3 plot_fec_results.py
+```
+
+See [PLOTS_AND_REGENERATION.md](output/fec-direct-successor-isolated/PLOTS_AND_REGENERATION.md)
+for generated figure names, output paths, and interpretation cautions.
