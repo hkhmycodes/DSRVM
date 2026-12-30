@@ -124,7 +124,9 @@ class FatTreeRQ2Test(unittest.TestCase):
                                  f"FEC actions at step {step}, class {class_index}")
                 for device, (target, _port) in enumerate(actions):
                     self.assertEqual(
-                        fec.class_successors[device][class_index], target,
+                        fec.class_successors[
+                            device * fec.classes_count + class_index
+                        ], target,
                         f"direct successor mismatch at step {step}, "
                         f"device {device}, class {class_index}",
                     )
