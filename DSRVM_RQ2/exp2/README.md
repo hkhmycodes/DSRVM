@@ -3,7 +3,7 @@
 Experiment 2 contains matched local runs for reachability and loop verification, along with [published results](published_results.md) from earlier papers and artifacts.
 
 - [Source-level incremental results](selective_results.md) record safe sets and compare them with interval-level verification and the full rebuild.
-- [Cumulative verification results](cumulative_results.md) compare the online DSRVM engine with its symbolic rebuild and the matched Flash, APKeep, and Tulkun runs.
+- [Cumulative verification results](cumulative_results.md) compare the online DSRVM engine with its symbolic rebuild and the matched active Flash and APKeep runs.
 - [Track A baseline](track_a_results.md) records reachability on two synthetic topologies.
 - [Track B baseline](track_b_results.md) records loop verification on a controlled update stream and an Internet2 projection.
 - [Matched FEC baseline comparison](FEC_BASELINE_COMPARISON.md) defines the exact in-repository baselines, fairness checks, and workloads for testing where adaptive FEC can win.
@@ -21,7 +21,7 @@ bash run_fec_baseline_matrix.sh
 python3 summarize_fec_baseline_matrix.py --input-dir output/fec-baseline-matrix/classes-1-batch-4
 ```
 
-To stress the proposed aggregation regime, use PREFIXES_PER_EDGE=2, 4, or 8. This subdivides destination prefixes while keeping topology and forwarding next-hop choices unchanged. Vary BATCH_SIZE separately to test update locality. The summary tool rejects workload-hash or snapshot-verdict mismatches. External APKeep, Flash, and Tulkun comparisons remain a separate artifact-adapter layer.
+To stress the proposed aggregation regime, use PREFIXES_PER_EDGE=2, 4, or 8. This subdivides destination prefixes while keeping topology and forwarding next-hop choices unchanged. Vary BATCH_SIZE separately to test update locality. The summary tool rejects workload-hash or snapshot-verdict mismatches. Active APKeep and Flash comparisons remain a separate artifact-adapter layer; Tulkun is archived and excluded after failing the live incremental correctness check.
 
 ## 1. Run DSRVM
 
@@ -68,8 +68,7 @@ Use a machine with access to GitHub, artifact downloads, and Maven Central. Use 
 mkdir -p exp2/vendor exp2/output
 git clone https://github.com/XJTU-NetVerify/apkeep.git exp2/vendor/apkeep
 git clone --branch sigcomm22-artifact https://github.com/snlab/flash.git exp2/vendor/flash
-git clone https://github.com/sngroup-xmu/ddpv-public.git exp2/vendor/tulkun
-for tool in apkeep flash tulkun; do
+for tool in apkeep flash; do
   git -C "exp2/vendor/$tool" rev-parse HEAD > "exp2/output/$tool.commit"
 done
 ```
@@ -222,14 +221,14 @@ See [PLOTS_AND_REGENERATION.md](output/fec-direct-successor-isolated/PLOTS_AND_R
 for generated figure names, output paths, and interpretation cautions.
 
 
-## External baseline comparison (APKeep, Flash, Tulkun)
+## Active external baseline comparison (APKeep and Flash)
 
-The external comparison runner and deterministic workload exporters are in [external_baselines/](external_baselines/). Read [COMPARISON_PROTOCOL.md](external_baselines/COMPARISON_PROTOCOL.md) before interpreting results. The implementation deliberately separates Flash atomic loop checks, Tulkun rule-level endpoint reachability, and APKeep affected-update loop witnesses; these tools do not all expose identical verification scopes.
+The external comparison runner and deterministic workload exporters are in [external_baselines/](external_baselines/). Read [COMPARISON_PROTOCOL.md](external_baselines/COMPARISON_PROTOCOL.md) before interpreting results. The active set is Flash atomic loop checking and APKeep affected-update loop witnesses; these expose different verification scopes and are reported separately. Tulkun is excluded following a reproducible 14/56 live incremental mismatch in the v4 smoke test, despite a 56/56 clean static final-FIB match. Its patch and logs are retained as an archived diagnostic investigation.
 
 Run exporter tests and a k=4 smoke comparison from this directory:
 
 ```bash
-python3 -m unittest external_baselines.test_exporters -v
+python3 -m unittest external_baselines.test_exporters external_baselines.test_tulkun_snapshot -v
 python3 external_baselines/run_external_baselines.py --k 4 --seed 1 --batch-size 4 --warmups 1 --repeats 3
 ```
 
