@@ -21,7 +21,7 @@ diff --git a/src/main/java/org/sngroup/verifier/Node.java b/src/main/java/org/sn
 diff --git a/src/main/java/org/sngroup/verifier/Trie.java b/src/main/java/org/sngroup/verifier/Trie.java
 --- a/src/main/java/org/sngroup/verifier/Trie.java
 +++ b/src/main/java/org/sngroup/verifier/Trie.java
-@@ -67,6 +67,24 @@
+@@ -68,5 +68,23 @@
          t.add(rule);
          return ret;
      }
@@ -48,7 +48,7 @@ diff --git a/src/main/java/org/sngroup/verifier/Trie.java b/src/main/java/org/sn
 diff --git a/src/main/java/org/sngroup/verifier/Device.java b/src/main/java/org/sngroup/verifier/Device.java
 --- a/src/main/java/org/sngroup/verifier/Device.java
 +++ b/src/main/java/org/sngroup/verifier/Device.java
-@@ -688,6 +688,7 @@
+@@ -689,5 +689,6 @@
          TSBDD bdd = bddEngine.getBDD();
          int hit = rule.getHit();
 +        trie.remove(rule);
