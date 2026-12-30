@@ -68,25 +68,35 @@ First, asynchronous propagation can throw a `NullPointerException` when
 collection. Its thread-pool wrapper can still return a successful process exit
 code, so exit status alone is not a valid completion check.
 
-Second, the prefix index in `Trie` is append-only in the pinned source.
-`Trie.addAndGetAllOverlappingWith()` records inserted rules, but the delete
-path in `Device.identifyChangesDelete()` removes a rule from the active rule
-list and lookup map without removing it from the trie. A later insert for the
-same prefix can therefore consult stale deleted rules. In the latest
-implicit-DROP smoke, the 14 final reachability mismatches were concentrated
-on the two destination prefixes that underwent delete/reinsert transitions;
-the archived final rule files alone did not reveal this stale in-memory
-index.
+Second, a source audit found that the prefix index in `Trie` is
+append-only in the pinned source: `Trie.addAndGetAllOverlappingWith()`
+records inserted rules, but `Device.identifyChangesDelete()` does not remove
+them from the trie. A later insert for the same prefix can therefore consult
+stale deleted rules. The v2 patch adds trie removal on deletion as a
+defensive correction. However, the first smoke run using v2 produced the
+same 14 last-emitted pair-result discrepancies as v1, so this patch has not
+yet been demonstrated to resolve the observed discrepancy.
 
 DSRVM carries the combined patch
 `patches/tulkun-compatibility-v2.patch`. It guards the nullable CIB
-collection and adds a prefix-trie removal operation that is invoked whenever
-a rule is deleted. The build helper applies the patch only while Maven
-packages Tulkun, then restores the original `Node.java`, `Device.java`,
-and `Trie.java` byte-for-byte. The vendor checkout remains at the pinned
-upstream commit. A patch marker containing the upstream revision and patch
-SHA-256 is written under `vendor/tulkun/target/`; the comparison runner
-refuses to run Tulkun if that marker does not match the checked-in patch.
+collection and adds prefix-trie removal on deletion. The build helper applies
+the patch only while Maven packages Tulkun, then restores the original
+`Node.java`, `Device.java`, and `Trie.java` byte-for-byte. The vendor
+checkout remains at the pinned upstream commit. A patch marker containing
+the upstream revision and patch SHA-256 is written under
+`vendor/tulkun/target/`; the comparison runner refuses to run Tulkun if
+that marker does not match the checked-in patch.
+
+A further validation detail matters: Tulkun's incremental evaluator emits
+the initial invariant results and then emits only results affected by each
+update. Thus, taking the last emitted result for each pair across the whole
+log can combine observations from different update positions; it is not
+necessarily a coherent final-state snapshot. The runner now exports the
+derived final FIB to `rule_final/` and launches a separate `BurstEvaluator`
+(`bs`) check over that FIB. This static check re-evaluates all endpoint
+pairs from a clean verifier state and is the authoritative final-FIB
+correctness comparison. Its runtime is recorded as a correctness diagnostic,
+not included in the incremental performance measurements.
 
 This is an explicitly documented local compatibility build, not an upstream
 Tulkun release or an unmodified-upstream measurement. Preserve the patch file,
@@ -134,7 +144,7 @@ build needs to be refreshed.
 ## Existing integration status
 
 - APKeep's primitive update adapter has passed its k=4 smoke check. Its witnesses remain affected-update scoped, not full-network snapshot verdicts.
-- Flash's k=4 injected-loop smoke check matches both DSRVM engines across all seven snapshots. Tulkun's v2 compatibility patch now also addresses stale prefix-trie entries after deletion, but has not yet been smoke-validated. The latest pre-v2 run remains a 14/56 reachability mismatch and must not be used for performance claims.
+- Flash's k=4 injected-loop smoke check matches both DSRVM engines across all seven snapshots. Tulkun's v2 patch contains a defensive prefix-trie deletion correction, but the observed incremental-log discrepancy persists. The latest run must be assessed using the new independent final-FIB burst check; earlier Tulkun timings are diagnostic only.
 - Cloning or building a tool does not establish a fair comparison. Each adapter must preserve the same topology, forwarding decisions, packet-class scope, event boundaries, and expected verdicts. Unsupported constructs and excluded measurements must be reported explicitly.
 - Do not compare APKeep's per-rule checking directly with DSRVM's atomic four-rule transaction timing. Use a separate sequential-update experiment for APKeep and Tulkun, and retain an atomic-batch experiment only where the external tool exposes equivalent batch semantics.
 - Flash's consistency/early-detection experiments should be reported as a separate experiment unless a matching consistency model and snapshot boundary are implemented for the other tools.
