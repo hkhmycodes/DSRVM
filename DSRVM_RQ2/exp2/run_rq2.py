@@ -86,7 +86,7 @@ def _markdown(result):
         "- `rebuild` reconstructs the interval relation for every post-batch snapshot.",
         "- `incremental-interval` updates only changed device/prefix ranges but re-verifies all sources in affected packet classes.",
         "- `incremental-safe-set` additionally restricts recomputation to reverse-reachable sources in the old and new graphs.",
-        "- `incremental-fec` chooses between packed action-equivalence masks and compact action-ID arrays per device. Its `--fec-min-savings` sweep requires a minimum estimated memory saving before selecting packed FEC; compare thresholds on identical workloads rather than treating one as optimal. The engine is serial. The structure estimate reports mask, fallback, and successor-index storage; process-tree RSS remains the authority for total memory.",
+        "- `incremental-fec-cached` is a frozen copy of the prior cached-successor implementation and serves as a same-workload baseline. `incremental-fec` applies the new packed representation policy; its `--fec-min-savings` sweep requires a minimum estimated memory saving before selecting packed FEC. Compare thresholds against the cached baseline rather than treating one as optimal. Both engines are serial. The structure estimate reports mask, fallback, and successor-index storage; process-tree RSS remains the authority for total memory.",
         "- The FEC update path merges sorted old/new successor indexes and batches packet-class partition remapping for newly introduced and retired boundaries.",
         "- Worker counts above one use persistent process workers. Pool startup is reported separately; it is not included in update-to-verdict latency.",
         "- An atomic batch is applied completely before the next verdict is published. Single-rule and multi-device update costs are distinguished in the raw JSON.",
@@ -106,8 +106,9 @@ def main():
     parser.add_argument("--workers", type=int, nargs="+", default=[1, 2, 4])
     parser.add_argument("--engines", nargs="+",
                         choices=["rebuild", "incremental-interval", "incremental-safe-set",
-                                 "incremental-fec"],
-                        default=["rebuild", "incremental-interval", "incremental-safe-set", "incremental-fec"])
+                                 "incremental-fec", "incremental-fec-cached"],
+                        default=["rebuild", "incremental-interval", "incremental-safe-set",
+                                 "incremental-fec-cached", "incremental-fec"])
     parser.add_argument("--tracks", nargs="+", choices=["reach", "loop"],
                         default=["reach", "loop"])
     parser.add_argument("--warmups", type=int, default=1)
