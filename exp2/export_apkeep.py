@@ -51,7 +51,7 @@ def export(workload, directory):
     directory.mkdir()
     config_name = "dsrvm_" + directory.parent.name.replace("-", "_") + "_apkeep"
     (directory / "parameters.json").write_text(
-        json.dumps({"NAME": config_name}, indent=2) + "\\n", encoding="utf-8"
+        json.dumps({"NAME": config_name}, indent=2) + "\n", encoding="utf-8"
     )
     write_lines(directory / "devices.txt", names)
     write_lines(directory / "topo.txt", (
