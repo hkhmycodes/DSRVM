@@ -24,8 +24,8 @@ def _markdown(result):
         "",
         "All figures below are measurements from this run only; they are not paper-ready results until the matrix is repeated across independent seeds and machines.",
         "",
-        "| Track | Engine | Workers | Initial build median (ms) | Update-to-verdict median (ms) | P95 (ms) | P99 (ms) | Mean changed intervals | Mean Safe-Set fraction | Peak process-tree RSS (MiB) | Mean FEC groups | Fallback devices | Mean FEC structure bytes |",
-        "|---|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|",
+        "| Track | Engine | Workers | Initial build median (ms) | Update-to-verdict median (ms) | P95 (ms) | P99 (ms) | Mean changed intervals | Mean Safe-Set fraction | Peak process-tree RSS (MiB) | Mean FEC groups | Fallback devices | FEC mask bytes | Fallback bytes | Successor-index bytes | Mean FEC structure bytes |",
+        "|---|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|",
     ]
     for item in result["results"]:
         update = item["update_to_verdict_ms"]
@@ -49,15 +49,31 @@ def _markdown(result):
             sum(row["fec_structure_bytes"] for row in fec_rows) / len(fec_rows)
             if fec_rows else None
         )
+        mean_mask_bytes = (
+            sum(row["fec_mask_payload_bytes"] for row in fec_rows) / len(fec_rows)
+            if fec_rows else None
+        )
+        mean_fallback_bytes = (
+            sum(row["fec_fallback_bytes"] for row in fec_rows) / len(fec_rows)
+            if fec_rows else None
+        )
+        mean_successor_bytes = (
+            sum(row["fec_successor_index_bytes"] for row in fec_rows) / len(fec_rows)
+            if fec_rows else None
+        )
         fec_groups_text = f"{mean_fec_groups:.1f}" if mean_fec_groups is not None else "—"
         fallback_text = f"{mean_fallback_devices:.1f}" if mean_fallback_devices is not None else "—"
         fec_bytes_text = f"{mean_fec_bytes:.0f}" if mean_fec_bytes is not None else "—"
+        mask_bytes_text = f"{mean_mask_bytes:.0f}" if mean_mask_bytes is not None else "—"
+        fallback_bytes_text = f"{mean_fallback_bytes:.0f}" if mean_fallback_bytes is not None else "—"
+        successor_bytes_text = f"{mean_successor_bytes:.0f}" if mean_successor_bytes is not None else "—"
         lines.append(
             f"| {item['track']} | {item['engine']} | {item['workers']} | "
             f"{init['median']:.4f} | {update['median']:.4f} | "
             f"{update['p95']:.4f} | {update['p99']:.4f} | "
             f"{mean_changed:.2f} | {mean_safe:.3f} | {rss:.1f} | "
-            f"{fec_groups_text} | {fallback_text} | {fec_bytes_text} |"
+            f"{fec_groups_text} | {fallback_text} | {mask_bytes_text} | "
+            f"{fallback_bytes_text} | {successor_bytes_text} | {fec_bytes_text} |"
         )
     lines += [
         "",
@@ -66,7 +82,7 @@ def _markdown(result):
         "- `rebuild` reconstructs the interval relation for every post-batch snapshot.",
         "- `incremental-interval` updates only changed device/prefix ranges but re-verifies all sources in affected packet classes.",
         "- `incremental-safe-set` additionally restricts recomputation to reverse-reachable sources in the old and new graphs.",
-        "- `incremental-fec` stores per-device action-equivalence groups as adaptive packet-class masks and maintains a cached successor-to-class index for bit-sliced traversal and old/new reverse-reachable source/class updates. The engine is serial. Its FEC-structure byte estimate is shallow and includes action representations plus the successor index, but excludes verification caches; sampled process-tree RSS is authoritative.",
+        "- `incremental-fec` chooses between packed action-equivalence masks and compact action-ID arrays per device, then maintains a packed successor-to-class index for bit-sliced traversal and old/new reverse-reachable source/class updates. The engine is serial. The structure estimate reports mask, fallback, and successor-index storage; process-tree RSS remains the authority for total memory.",
         "- Worker counts above one use persistent process workers. Pool startup is reported separately; it is not included in update-to-verdict latency.",
         "- An atomic batch is applied completely before the next verdict is published. Single-rule and multi-device update costs are distinguished in the raw JSON.",
         "- Reachability is measured between edge-switch endpoints (representing attached host subnets), not arbitrary intermediate switches.",
