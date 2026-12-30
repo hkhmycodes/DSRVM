@@ -277,3 +277,12 @@ These adapters are an experimental integration layer over pinned public
 interfaces. They do not modify the vendored upstream algorithms. Preserve the
 raw logs, generated workload JSON, pinned revisions, and exact environment
 alongside any results used for publication.
+
+
+## 7. Reproducible report generation
+
+Use [REPORTING.md](REPORTING.md):
+
+    python external_baselines/generate_external_baseline_report.py
+
+The script reads JSON results from output/external-baselines/ and generates CSV, Markdown, LaTeX tables, SVG plots, a methodology diagram, and a machine-readable audit summary. It preserves the atomic Flash, primitive APKeep, DSRVM update-to-verdict, process-tree RSS, and Python/JVM warm-up distinctions. It also scans measured Flash logs for DEBUG_CYCLE diagnostics.
