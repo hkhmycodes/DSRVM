@@ -463,6 +463,7 @@ class BitSlicedFECModel:
         self.reach_cache = None
         self.last_safe_masks = [0] * len(self.names)
         self.last_update_audit = self._empty_audit()
+        self._pending_update_audit = None
 
     @property
     def classes_count(self):
@@ -1014,6 +1015,18 @@ class BitSlicedFECModel:
                         queue.append(predecessor)
         return safe
 
+    def finalize_update_audit(self):
+        """Materialize diagnostic counters after the timed update/verdict path."""
+        if self._pending_update_audit is not None:
+            self.last_update_audit = self._update_audit(*self._pending_update_audit)
+            self._pending_update_audit = None
+        return self.last_update_audit
+
+    def discard_update_audit(self):
+        """Discard diagnostic inputs when an audit-free benchmark is requested."""
+        self._pending_update_audit = None
+        self.last_update_audit = self._empty_audit()
+
     def _update_audit(self, changed_masks, safe_masks):
         changed_classes = 0
         changed_devices = set()
@@ -1137,6 +1150,7 @@ class BitSlicedFECModel:
         if not updates:
             self.last_safe_masks = [0] * len(self.names)
             self.last_update_audit = self._empty_audit()
+            self._pending_update_audit = None
             return
         seen_rule_ids = set()
         affected = {}
@@ -1169,6 +1183,7 @@ class BitSlicedFECModel:
         if not affected:
             self.last_safe_masks = [0] * len(self.names)
             self.last_update_audit = self._empty_audit()
+            self._pending_update_audit = None
             return
 
         # Remap all newly introduced boundaries once before taking the snapshot.
@@ -1259,7 +1274,8 @@ class BitSlicedFECModel:
                 _collapse_class_mask(mask, old_to_new) for mask in safe_masks
             ]
         self.last_safe_masks = safe_masks
-        self.last_update_audit = self._update_audit(changed_masks, safe_masks)
+        self.last_update_audit = self._empty_audit()
+        self._pending_update_audit = (changed_masks, safe_masks)
 
     def apply(self, update):
         self.apply_batch([update])
