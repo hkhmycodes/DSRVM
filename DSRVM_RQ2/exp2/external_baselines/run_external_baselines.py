@@ -509,8 +509,8 @@ def run_tulkun(workload: dict[str, Any], *, out_dir: Path, warmups: int,
 
     # Require the reproducibly built JAR containing our narrow compatibility
     # patch. The upstream Git HEAD remains pinned and is restored after build.
-    patch_id = "tulkun-null-cib-guard-v1"
-    patch_file = HERE / "patches" / "tulkun-null-cib-guard.patch"
+    patch_id = "tulkun-compatibility-v2"
+    patch_file = HERE / "patches" / f"{patch_id}.patch"
     marker = vendor / "target" / f"dsrvm-{patch_id}.txt"
     if not patch_file.is_file() or not marker.is_file():
         raise RuntimeError(
@@ -527,7 +527,7 @@ def run_tulkun(workload: dict[str, Any], *, out_dir: Path, warmups: int,
     if marker_text != required_marker:
         raise RuntimeError(
             "Tulkun JAR patch marker does not match the checked-in patch. "
-            "Rebuild with: bash build_external_baselines.sh"
+            "Rebuild with: bash build_tulkun_compat.sh"
         )
     source_patch = {
         "id": patch_id,
