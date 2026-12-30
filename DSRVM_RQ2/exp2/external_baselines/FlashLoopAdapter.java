@@ -250,6 +250,7 @@ public final class FlashLoopAdapter {
             List<Rule> insertions = new ArrayList<>();
             List<Rule> deletions = new ArrayList<>();
             Set<Device> newClosed = new HashSet<>();
+            boolean hasReplacement = false;
             for (String[] t : batch.operations) {
                 switch (t[0]) {
                     case "ADD": {
@@ -276,6 +277,7 @@ public final class FlashLoopAdapter {
                         break;
                     }
                     case "REPLACE": {
+                        hasReplacement = true;
                         RuleSpec spec = parseRule(t, 1);
                         Rule old = active.get(spec.id);
                         RuleSpec oldSpec = activeSpecs.get(spec.id);
@@ -296,8 +298,30 @@ public final class FlashLoopAdapter {
                 }
             }
 
-            ConflictFreeChanges changes = model.miniBatch(insertions, deletions);
-            model.update(changes);
+            if (hasReplacement) {
+                // In the pinned Flash revision, miniBatch() first inserts the
+                // replacement rule into IndexedRules and only then removes the
+                // old rule. For an equal-prefix/equal-priority replacement,
+                // identifyChangesDeletion() can therefore see the replacement
+                // as an overlap and fail to emit the old-action withdrawal.
+                // Apply the logical batch as two unobserved internal phases:
+                // withdraw all old rules, then install all new rules. No
+                // detector/checker runs between phases; the externally visible
+                // snapshot remains the completed source batch.
+                if (!deletions.isEmpty()) {
+                    ConflictFreeChanges withdrawals =
+                            model.miniBatch(new ArrayList<>(), deletions);
+                    model.update(withdrawals);
+                }
+                if (!insertions.isEmpty()) {
+                    ConflictFreeChanges installations =
+                            model.insertMiniBatch(insertions);
+                    model.update(installations);
+                }
+            } else {
+                ConflictFreeChanges changes = model.miniBatch(insertions, deletions);
+                model.update(changes);
+            }
             if (Boolean.getBoolean("flash.debugCycle") && "loop-insert".equals(batch.id)) {
                 debugLoopCyclePredicates(devices, model.getPortToPredicate());
             }
