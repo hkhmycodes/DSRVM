@@ -520,12 +520,15 @@ class BitSlicedFECModel:
             new_fecs.append(raw)
         self.fecs = new_fecs
         self.fallback = new_fallback
-        self.successor_masks = [
-            {target: _delete_class_bit(mask, index)
-             for target, mask in row.items()
-             if _delete_class_bit(mask, index)}
-            for row in self.successor_masks
-        ]
+        merged_successors = []
+        for row in self.successor_masks:
+            merged = {}
+            for target, mask in row.items():
+                value = _delete_class_bit(mask, index)
+                if value:
+                    merged[target] = value
+            merged_successors.append(merged)
+        self.successor_masks = merged_successors
         if self.loop_cache is not None:
             self.loop_cache = [
                 _delete_class_bit(mask, index) for mask in self.loop_cache
