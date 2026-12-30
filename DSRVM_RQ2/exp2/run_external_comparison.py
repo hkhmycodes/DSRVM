@@ -106,11 +106,14 @@ def tulkun_pairs(result, endpoints):
     tick = chr(96)
     for row in result.get("invariant_result_updates", []):
         path = row.get("path", "").replace(tick, "")
-        match = re.search(r"([A-Za-z0-9_-]+)\\.\\*([A-Za-z0-9_-]+)", path)
-        if match:
-            source, destination = match.groups()
-            if source in endpoints and destination in endpoints and source != destination:
-                latest[(source, destination)] = bool(row["result"])
+        if ".*" in path:
+            left, right = path.split(".*", 1)
+            source_match = re.search(r"([A-Za-z0-9_-]+)\\s*$", left)
+            destination_match = re.match(r"\\s*([A-Za-z0-9_-]+)", right)
+            if source_match and destination_match:
+                source, destination = source_match.group(1), destination_match.group(1)
+                if source in endpoints and destination in endpoints and source != destination:
+                    latest[(source, destination)] = bool(row["result"])
     return latest
 
 
