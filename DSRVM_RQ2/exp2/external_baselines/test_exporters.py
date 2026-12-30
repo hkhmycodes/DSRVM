@@ -61,6 +61,25 @@ class ExternalBaselineExporterTests(unittest.TestCase):
             self.assertTrue((ap_dir / "initial").is_file())
             self.assertEqual(len(list(ap_dir.glob("event-*"))), ap_count)
 
+            # Every APKeep local output port must be attached to a topology link,
+            # and each directed link must have the matching reverse endpoint.
+            topology = {}
+            for line in (ap_dir / "topo.txt").read_text(encoding="utf-8").splitlines():
+                device, port, peer, peer_port = line.split()
+                topology[(device, port)] = (peer, peer_port)
+            for (device, port), (peer, peer_port) in topology.items():
+                self.assertEqual(topology.get((peer, peer_port)), (device, port))
+            connected = set(topology)
+            rule_files = [ap_dir / "initial", *sorted(ap_dir.glob("event-*"))]
+            for rule_file in rule_files:
+                for line in rule_file.read_text(encoding="utf-8").splitlines():
+                    tokens = line.split()
+                    device, output_port = tokens[2], tokens[5]
+                    self.assertTrue(
+                        output_port == "__exp2_drop" or (device, output_port) in connected,
+                        f"APKeep rule references an unattached port: {line}",
+                    )
+
             tulkun_dir = root / "tulkun-config"
             sequence_count, pair_count = export_tulkun(per_rule, tulkun_dir)
             self.assertEqual(sequence_count, len(per_rule["event_batches"]))
