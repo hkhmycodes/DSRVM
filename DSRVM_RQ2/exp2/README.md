@@ -201,7 +201,7 @@ python3 exp2/run_rq2.py --k 4 --batch-size 4 --seed 1 \
 
 The runner compares full rebuild, interval incremental, and Safe-Set incremental modes. Each supports serial execution (`--workers 1`) and persistent process-worker execution (`--workers 2 4 8`). It writes workload, raw timings, sampled process-tree memory, per-batch impact statistics, and a summary. Every snapshot is checked against an independent graph walk.
 
-The current process-pool decomposition is implemented for measurement, not asserted to be faster. The preliminary smoke matrix shows coordination/serialization overhead at the tested sizes; use the full k/batch/seed matrix to quantify the break-even point before making any parallel-speedup claim. Fat-tree Flash/APKeep/Tulkun adapters are still required for the external-baseline part of RQ2.
+The current process-pool decomposition is implemented for measurement, not asserted to be faster. The preliminary smoke matrix shows coordination/serialization overhead at the tested sizes; use the full k/batch/seed matrix to quantify the break-even point before making any parallel-speedup claim. The external-baseline adapters and runner are now provided under external_baselines; their fairness constraints are documented separately.
 
 ## 3. Plot the isolated FEC matrix
 
@@ -220,3 +220,17 @@ python3 plot_fec_results.py
 
 See [PLOTS_AND_REGENERATION.md](output/fec-direct-successor-isolated/PLOTS_AND_REGENERATION.md)
 for generated figure names, output paths, and interpretation cautions.
+
+
+## External baseline comparison (APKeep, Flash, Tulkun)
+
+The external comparison runner and deterministic workload exporters are in [external_baselines/](external_baselines/). Read [COMPARISON_PROTOCOL.md](external_baselines/COMPARISON_PROTOCOL.md) before interpreting results. The implementation deliberately separates Flash atomic loop checks, Tulkun rule-level endpoint reachability, and APKeep affected-update loop witnesses; these tools do not all expose identical verification scopes.
+
+Run exporter tests and a k=4 smoke comparison from this directory:
+
+```bash
+python3 -m unittest external_baselines.test_exporters -v
+python3 external_baselines/run_external_baselines.py --k 4 --seed 1 --batch-size 4 --warmups 1 --repeats 3
+```
+
+Only proceed to the full matrix after reviewing the correctness-validation statuses in the generated JSON and summary. The full matrix driver is [run_external_baseline_matrix.sh](external_baselines/run_external_baseline_matrix.sh).
