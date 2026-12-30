@@ -2,6 +2,7 @@ package org.dsrvm.external;
 
 import java.io.BufferedReader;
 import java.io.FileReader;
+import java.lang.reflect.Field;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.HashSet;
@@ -68,6 +69,20 @@ public final class FlashLoopAdapter {
     private static Rule makeRule(Network network, Map<String, Device> devices, RuleSpec spec) {
         return new Rule(devices.get(spec.device), spec.address, spec.prefix,
                 outputPort(network, devices, spec));
+    }
+
+
+    @SuppressWarnings("unchecked")
+    private static void seedPreviouslyClosed(EarlyDetector detector, Set<Device> devices)
+            throws ReflectiveOperationException {
+        // The pinned Flash detector keeps this set private and monotonic for
+        // one epoch. For each DSRVM batch we create a fresh detector, mark
+        // untouched devices as already closed, and pass updated devices as
+        // newClosed. This preserves the detector's intended epoch semantics.
+        Field field = EarlyDetector.class.getDeclaredField("closedDevices");
+        field.setAccessible(true);
+        Set<Device> closed = (Set<Device>) field.get(detector);
+        closed.addAll(devices);
     }
 
     private static RuleSpec parseRule(String[] t, int offset) {
@@ -172,9 +187,6 @@ public final class FlashLoopAdapter {
         long built = System.nanoTime();
         long buildMs = built - buildStart;
         Map<Integer, RuleSpec> activeSpecs = new HashMap<>(initial);
-        EarlyDetector earlyDetector = new EarlyDetector();
-        earlyDetector.useSingleThread = true;
-
         PropertyChecker initialChecker = new PropertyChecker();
         initialChecker.checkLoop(network, model.getPortToPredicate(), null);
         long initialChecked = System.nanoTime();
@@ -245,7 +257,12 @@ public final class FlashLoopAdapter {
 
             // This is Flash's native CE2D early detector. The set of newly
             // closed devices is the set touched by this complete RQ2 batch.
+            EarlyDetector earlyDetector = new EarlyDetector();
+            earlyDetector.useSingleThread = true;
+            Set<Device> unchangedClosed = new HashSet<>(devices.values());
+            unchangedClosed.removeAll(newClosed);
             long earlyStart = System.nanoTime();
+            seedPreviouslyClosed(earlyDetector, unchangedClosed);
             earlyDetector.detectLoop(
                     new Setting(0, 0, earlyStart), network, newClosed,
                     model.getPortToPredicate(), null);
