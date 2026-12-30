@@ -121,14 +121,17 @@ represented by deleting that specific route; restoring the route is an
 insert. Route-to-route changes remain delete then insert. DSRVM receives the
 identical derived primitive trace, including intermediate states.
 
-The first two smoke runs exposed these issues as rejected-update warnings and
-reachability mismatches. The runner now rejects such warnings and archives
-the generated Tulkun configuration. The latest implicit-DROP smoke completed all 26 primitive events
-with 56 stable pair results per repeat and no rejected-update warnings or
-asynchronous exceptions, but it still has 14/56 final reachability mismatches.
-Its timings are diagnostic only. The v2 trie-maintenance patch is intended to
-address the stale-index cause; rebuild Tulkun and require a fresh correctness
-pass before starting the full matrix.
+The first two smoke runs exposed rejected-update warnings and runtime issues.
+The runner now rejects such warnings and archives the generated Tulkun
+configuration. The v2 smoke completed all 26 primitive events with 56 unique
+last-emitted pair keys per repeat and no rejected-update warnings or
+asynchronous exceptions. The merged incremental-log output still differs
+from DSRVM on 14 pairs, but because Tulkun emits only changed invariants after
+each update, these last-emitted values may represent different sequence
+positions rather than a single final snapshot. The separate BurstEvaluator
+check over `rule_final/` is now the authoritative final-state comparison.
+Until it completes and matches all 56 DSRVM pairs, do not start the full
+matrix or use Tulkun timings for paper-level claims.
 
 After the Tulkun planner environment has been installed, rebuild only Tulkun
 with:
