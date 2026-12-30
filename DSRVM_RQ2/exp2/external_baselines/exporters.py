@@ -109,50 +109,13 @@ def export_apkeep(workload: dict[str, Any], directory: Path, name: str) -> int:
     if reserved.intersection(flat_ports):
         raise ValueError("APKeep export reserves self and __exp2_drop as port names")
 
-    # APKeep positions are device/port pairs, so an identifier must be unique
-    # per local port rather than merely per port-name string.
-    port_ids = {}
-    next_port_id = 1
-    for device_index, group in enumerate(ports):
-        for port in group:
-            key = (device_index, port)
-            if key in port_ids:
-                raise ValueError(f"duplicate APKeep local port {key}")
-            port_ids[key] = next_port_id
-            next_port_id += 1
-
+    # benchmark.prepare() already returns APKeep's unique integer local-port
+    # identifiers in each rule tuple and in the directed-link keys.
     def format_rule(operation, rule):
         device, prefix, port = rule
-        if port:
-            try:
-                out = port_ids[(device, port)]
-            except KeyError as exc:
-                raise ValueError(
-                    f"APKeep rule references unknown local port {names[device]}:{port}"
-                ) from exc
-        else:
-            out = "__exp2_drop"
+        out = port if port is not None else "__exp2_drop"
         return (f"{operation} fwd {names[device]} {int(prefix.network_address)} "
                 f"{prefix.prefixlen} {out} {prefix.prefixlen}")
-
-    active = initial.copy()
-    event_files = []
-    for operation, rule_id, replacement in updates:
-        lines = []
-        if operation != "add":
-            if rule_id not in active:
-                raise ValueError(f"APKeep update removes unknown rule id {rule_id}")
-            lines.append(format_rule("-", active.pop(rule_id)))
-        if operation != "remove":
-            if replacement is None:
-                raise ValueError(f"APKeep update has no replacement for rule {rule_id}")
-            lines.append(format_rule("+", replacement))
-            active[rule_id] = replacement
-        if len(lines) != 1:
-            raise ValueError(
-                "APKeep needs one primitive change per event; apply apkeep_workload() first"
-            )
-        event_files.append(lines)
 
     directory.mkdir(parents=True, exist_ok=False)
     parameters = {
@@ -166,7 +129,7 @@ def export_apkeep(workload: dict[str, Any], directory: Path, name: str) -> int:
     )
     _write_lines(directory / "devices.txt", names)
     _write_lines(directory / "topo.txt", (
-        f"{names[src]} {port_ids[(src, port)]} {names[dst]} exp2-in-{src}-{port_ids[(src, port)]}"
+        f"{names[src]} {port} {names[dst]} exp2-in-{src}-{port}"
         for (src, port), dst in links.items()
     ))
     _write_lines(directory / "initial", (
