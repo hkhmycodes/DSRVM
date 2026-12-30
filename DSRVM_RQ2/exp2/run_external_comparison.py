@@ -165,7 +165,26 @@ def run_dsrvm(workload_file, engine, track, threshold):
         workload_file, engines=[engine], tracks=[track], worker_counts=[1],
         warmups=0, repeats=1, fec_min_savings=[threshold], audit_metrics=False
     )
-    return result["results"][0]
+    row = result["results"][0]
+    if track == "reach":
+        workload = json.loads(Path(workload_file).read_text(encoding="utf-8"))
+        expected = expected_reach(workload)
+        snapshots = row.get("verdicts") or []
+        actual = set()
+        if snapshots:
+            for interval in snapshots[-1]:
+                for pair in interval.get("observations", []):
+                    if isinstance(pair, list) and len(pair) == 2:
+                        actual.add(tuple(pair))
+        row["external_scope_validation"] = {
+            "status": "checked" if snapshots else "missing-verdicts",
+            "expected_endpoint_pairs": len(expected),
+            "observed_endpoint_pairs": len(actual),
+            "matches_destination-prefix_reference_oracle": (
+                actual == expected if snapshots else None
+            ),
+        }
+    return row
 
 
 def execute(task, context, output, args):
