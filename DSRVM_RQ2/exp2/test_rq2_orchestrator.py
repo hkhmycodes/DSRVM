@@ -256,7 +256,7 @@ class FatTreeRQ2Test(unittest.TestCase):
         }
         packed = PackedFEC.from_mapping(mapping, 13)
         self.assertEqual(dict(packed.items()), mapping)
-        self.assertEqual(sum(mask.bit_count() for mask in packed.values()), 5)
+        self.assertEqual(sum(bin(mask).count("1") for mask in packed.values()), 5)
         self.assertLess(
             packed.storage_bytes,
             sum(
