@@ -234,4 +234,12 @@ This clones APKeep, Flash, and Tulkun into the ignored `vendor/` directory at im
 bash build_external_baselines.sh
 ```
 
-These scripts install source checkouts and build the upstream programs. They do not yet constitute completed workload adapters or a measured cross-tool comparison; those remain separate correctness-gated tasks.
+These scripts install source checkouts and build the upstream programs. For the correctness-gated sequential comparison, see [run_external_comparison.py](run_external_comparison.py) and the [comparison protocol](external_baselines/COMPARISON_PROTOCOL.md).
+
+Run the k=4 / seed=1 smoke test before any matrix:
+
+```bash
+python3 run_external_comparison.py --k 4 --seeds 1 --batch-size 4 --repeats 1
+```
+
+The comparison runner is committed on the `exp/external-baseline-comparison` branch. It is a new integration path and has not yet been validated on the VM; inspect all correctness statuses and logs before treating its output as research results.
