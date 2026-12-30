@@ -157,42 +157,41 @@ The pinned upstream revision has two relevant update-path concerns. First,
 asynchronous propagation can dereference a missing null-action CIB collection.
 Second, its prefix trie records inserted rules but is not updated when
 `Device.identifyChangesDelete()` removes a rule from the active rule list.
-Reinserting the same prefix can therefore consult stale deleted rules.
+Reinserting the same prefix can therefore consult stale deleted rules. The
+v2 patch added trie removal on deletion, but the v2 smoke run still showed
+14 discrepancies in the merged last-emitted incremental log. That output
+cannot be treated as one coherent final snapshot because Tulkun re-emits only
+invariants affected by each update.
 
-The build applies the combined repository patch
-`patches/tulkun-compatibility-v2.patch` only while packaging the JAR and
-restores the original `Node.java`, `Device.java`, and `Trie.java` afterward.
-The patch guards the nullable CIB collection and adds prefix-trie removal
-when a rule is deleted. The v2 smoke run still showed the same discrepancy in
-the merged incremental-log output as the previous run, so the trie correction
-has not yet been shown to resolve it. The runner verifies the v2 patch marker
-and hash, captures asynchronous task exceptions and rejected-update warnings
-from stderr, and refuses to classify a run as completed when either occurs.
+The v3 build applies the combined repository patch
+`patches/tulkun-compatibility-v3.patch` only while packaging the JAR and
+restores the original `Node.java`, `Device.java`, `Trie.java`,
+`SimulationRunner.java`, and `IncrementalEvaluator.java` afterward. The
+patch retains the null-CIB guard and prefix-trie removal, and adds a
+read-only final-result sweep. At the end of the sequential update stream,
+`IncrementalEvaluator` prints
+`DSRVM_FINAL_INCREMENTAL_SNAPSHOT_BEGIN`, invokes
+`SimulationRunner.showAllResults()` (which calls `Node.showResult()` for
+each node), and prints `DSRVM_FINAL_INCREMENTAL_SNAPSHOT_END`. The runner
+parses only the invariant results between those markers. This is a coherent
+read of the live incremental verifier state after the final update; it does
+not rebuild or mutate the verifier state and is excluded from per-update
+timings.
 
-An important property of Tulkun's output is that `IncrementalEvaluator`
-emits all initial invariant results, then emits only invariants affected by
-each update. Consequently, taking the last emitted line for each endpoint
-pair across the complete log can combine results from different sequence
-positions. That map is not necessarily one coherent final-state snapshot.
-The exporter now writes the fully derived final FIB under `rule_final/`, and
-the runner performs a separate `BurstEvaluator` (`bs`) verification over
-that FIB from a clean verifier instance. The `final_static_fib` comparison
-is the authoritative final-state reachability check; its runtime is
-diagnostic only and is excluded from incremental performance measurements.
+The exporter also writes the fully derived final FIB under `rule_final/`.
+The runner performs a separate `BurstEvaluator` (`bs`) verification over
+that FIB from a clean verifier instance. The `live_incremental_final_snapshot`
+comparison validates the actual incremental state; `final_static_fib`
+independently validates the final FIB translation. Both must match DSRVM on
+all endpoint pairs for a full correctness pass. The static check's runtime
+is diagnostic only and is excluded from incremental performance measurements.
 
-A complete smoke run must have all expected primitive events, stable
-incremental outputs across repeats, all per-event task times, no asynchronous
-exceptions or rejected-update warnings, and a completed static final-FIB
-check matching DSRVM on every endpoint pair.
-
-The v2 implicit-DROP smoke completed 26 primitive events and returned 56
-unique last-emitted pair results per measured repeat, with no asynchronous
-exceptions or rejected-update warnings. Its merged incremental-log map still
-differs from DSRVM on 14 pairs, but that map can combine observations from
-different sequence positions and is not itself a coherent final snapshot.
-Use the separate `final_static_fib` BurstEvaluator result to determine
-whether the final FIB matches DSRVM. Until that check passes, do not start the
-full matrix or use the incremental timings for paper claims.
+The runner verifies the v3 patch marker and hash, captures asynchronous task
+exceptions and rejected-update warnings from stderr, and refuses to classify
+a run as completed when either occurs. A complete smoke run must have all
+expected primitive events, stable final-sweep outputs across repeats, all
+per-event task times, both output markers, no asynchronous exceptions or
+rejected-update warnings, and matching live and static final-state results.
 
 Tulkun's timing includes its event-propagation/simulation machinery. It must
 not be described as a centralized verifier-only latency. Its result is reported
