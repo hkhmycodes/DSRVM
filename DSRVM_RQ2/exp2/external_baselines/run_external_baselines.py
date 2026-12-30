@@ -555,6 +555,13 @@ def run_tulkun(workload: dict[str, Any], *, out_dir: Path, warmups: int,
         vendor, config_dir, list(workload["destination_edges"]), python_exec)
     if query_count != pair_count:
         raise ValueError(f"Tulkun generated {query_count} endpoint queries; expected {pair_count}")
+
+    # Preserve the exact generated input configuration with the run outputs.
+    config_snapshot = out_dir / "generated-config"
+    if config_snapshot.exists():
+        shutil.rmtree(config_snapshot)
+    shutil.copytree(config_dir, config_snapshot)
+
     java_opts = shlex.split(os.environ.get("TULKUN_JAVA_OPTS", f"-Xms256m -Xmx{heap}"))
     command = [
         str(java_home / "bin" / "java"), *java_opts, "-jar", str(jar.resolve()),
@@ -643,7 +650,8 @@ def run_tulkun(workload: dict[str, Any], *, out_dir: Path, warmups: int,
         "per_repeat_update_task_time_count": task_time_lengths,
         "update_task_times_complete": task_times_complete,
         "native_update_to_result_ms_by_event": update_time_by_event,
-        "configuration_path": str(config_dir),
+        "configuration_path": str(config_snapshot),
+        "vendor_configuration_path": str(config_dir),
         "final_pair_results": canonical,
         "time_summaries": [r["time_summaries"] for r in reps],
         "wall_seconds": summarize([r["wall_seconds"] for r in reps]),
@@ -767,7 +775,7 @@ def markdown_summary(result: dict[str, Any]) -> str:
     if "tulkun" in result.get("baselines", {}):
         lines += [
             "", "## Tulkun native update-task metrics", "",
-            "| Rule event | Median task time (ms) | P95 (ms) |",
+            "| Primitive event | Median task time (ms) | P95 (ms) |",
             "|---:|---:|---:|",
         ]
         for row in result["baselines"]["tulkun"].get("native_update_to_result_ms_by_event", []):
