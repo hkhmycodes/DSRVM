@@ -52,6 +52,10 @@ def apkeep_workload(workload: dict[str, Any]) -> dict[str, Any]:
                 rule_id = int(replacement["id"])
                 if active.pop(rule_id, None) is None:
                     raise ValueError(f"cannot APKeep-expand unknown rule id {rule_id}")
+                # APKeep represents replacement as two primitive events, but
+                # the logical active state after the pair is the new rule.
+                # Keep that state so later replacements of the same ID work.
+                active[rule_id] = replacement
                 primitives = (
                     ("withdraw", {"op": "remove", "id": rule_id}),
                     ("install", {"op": "add", "rule": replacement}),
@@ -116,6 +120,34 @@ def export_apkeep(workload: dict[str, Any], directory: Path, name: str) -> int:
         out = "__exp2_drop" if port == DROP else port
         return (f"{operation} fwd {names[device]} {int(prefix.network_address)} "
                 f"{prefix.prefixlen} {out} {prefix.prefixlen}")
+
+    # APKeep's public interface has one primitive update per input file.
+    # Reconstruct each event from the prepared updates while maintaining the
+    # active rule table so withdrawals use the old rule's exact match/action.
+    if (len(workload["event_batches"]) != len(updates)
+            or any(len(batch["updates"]) != 1 for batch in workload["event_batches"])):
+        raise ValueError("APKeep export expects one primitive update per event batch")
+
+    event_files = []
+    active_rules = initial.copy()
+    for operation, rule_id, replacement in updates:
+        if operation == "remove":
+            old_rule = active_rules.pop(rule_id, None)
+            if old_rule is None:
+                raise ValueError(f"APKeep export cannot remove inactive rule {rule_id}")
+            event_lines = [format_rule("-", old_rule)]
+        elif operation == "add":
+            if rule_id in active_rules:
+                raise ValueError(f"APKeep export cannot add active rule {rule_id}")
+            if replacement is None:
+                raise ValueError(f"APKeep export missing installed rule {rule_id}")
+            active_rules[rule_id] = replacement
+            event_lines = [format_rule("+", replacement)]
+        else:
+            raise ValueError(
+                f"APKeep export requires primitive add/remove updates, got {operation}"
+            )
+        event_files.append(event_lines)
 
     directory.mkdir(parents=True, exist_ok=False)
     parameters = {
