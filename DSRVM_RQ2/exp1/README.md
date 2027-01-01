@@ -44,6 +44,9 @@ This demonstrates device-wise software decomposition within one Python process. 
 * After each effective event: forwarding equality, verdict agreement, witness replay, update locality and model invariants.
 * Dynamic link down/up and rule add/remove/modify; modified rules may change general predicates and rewrite ASTs.
 * Persistent device fragments rebuild only the affected source-device fragment and are compared with fresh compilation and the independent oracle after every event.
+* Dynamic coverage counters inspect the actual rule version introduced by each add or modify event (and the removed version for remove events). They count general match ASTs, rules containing at least one generalized rewrite output bit, total generalized rewrite output bits, and total rewrite output bits.
+* For modify events, separate counters record whether the match or rewrite field itself changed and whether the resulting field uses generalized AST syntax. This avoids treating a port-only or priority-only update as evidence that a Boolean expression was dynamically modified.
+* The report checks that add/modify/remove coverage counts agree with the event histogram and that generalized feature counts do not exceed their denominators.
 
 ## Running
 
