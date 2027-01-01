@@ -1,0 +1,22 @@
+\begin{table}[t]
+	\centering
+	\caption{Experiment 1, Part A: per fault class}
+	\label{tab:exp1-partA}
+	\footnotesize
+	\begin{tabular}{lrrrrr}
+		\toprule
+		Class & Inst. & Oracle viol. & DSRVM det. & Disagr. & Static missed \\
+		\midrule
+		Blackhole & 125 & 125 & 125 & 0 & 0 \\
+		Loop & 125 & 125 & 125 & 0 & 0 \\
+		Wrong next hop & 125 & 125 & 125 & 0 & 0 \\
+		Waypoint violation & 125 & 125 & 125 & 0 & 0 \\
+		Priority shadowing & 125 & 125 & 125 & 0 & 0 \\
+		Rewrite violation & 125 & 125 & 125 & 0 & 0 \\
+		Link failure & 125 & 125 & 125 & 0 & 125 \\
+		Clean control & 125 & 0 & 0 & 0 & 0 \\
+		\midrule
+		Total & 1000 & 875 & 875 & 0 & 125 \\
+		\bottomrule
+	\end{tabular}
+\end{table}

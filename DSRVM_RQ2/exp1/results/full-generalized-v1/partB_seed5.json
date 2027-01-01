@@ -1,0 +1,72 @@
+{
+  "part": "B",
+  "seed": 5,
+  "profile": {
+    "dnf_prob": 0.25,
+    "rewrite_prob": 0.25,
+    "general_match_prob": 0.4,
+    "general_rewrite_prob": 0.4
+  },
+  "n_scenarios": 50,
+  "n_attempts": 51,
+  "n_states": 1050,
+  "n_events": 1000,
+  "verdict_hist": {
+    "VALID": 734,
+    "INVALID": 316
+  },
+  "intent_hist": {
+    "not_next_hop": 11,
+    "not_port": 12,
+    "reach_avoid": 9,
+    "blackhole_free": 7,
+    "loop_free": 6,
+    "reach": 5
+  },
+  "event_hist": {
+    "link_down": 202,
+    "link_up": 128,
+    "add": 233,
+    "modify": 220,
+    "remove": 217
+  },
+  "n_records_with_f_mismatch": 0,
+  "disagreements": [],
+  "f_mismatches": [],
+  "locality_failures": [],
+  "invariant_failures": [],
+  "witness_failures": [],
+  "decomposition_failures": [],
+  "incremental_failures": [],
+  "device_fragment_rebuilds": 1387,
+  "dynamic_coverage": {
+    "added": {
+      "rules": 233,
+      "general_match_ast_rules": 75,
+      "general_rewrite_rules": 88,
+      "general_rewrite_output_bits": 129,
+      "rewrite_output_bits": 1374
+    },
+    "modified": {
+      "rules": 220,
+      "general_match_ast_rules": 101,
+      "general_rewrite_rules": 97,
+      "general_rewrite_output_bits": 154,
+      "rewrite_output_bits": 1252
+    },
+    "removed": {
+      "rules": 217,
+      "general_match_ast_rules": 83,
+      "general_rewrite_rules": 93,
+      "general_rewrite_output_bits": 136,
+      "rewrite_output_bits": 1286
+    },
+    "modified_fields": {
+      "match": 44,
+      "match_to_general_ast": 18,
+      "rewrite": 56,
+      "rewrite_to_general_ast": 26
+    }
+  },
+  "invariants_checked": true
+}
