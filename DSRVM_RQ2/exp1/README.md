@@ -64,3 +64,20 @@ Use different `--out` directories for legacy and generalized runs. Full-size Par
 ## OVS cross-check
 
 The supplementary OVS check remains restricted to conjunctive masked matches and constant set-field rewrites. It is not evidence for arbitrary Boolean AST support. It uses a userspace OVS datapath and is not a Mininet experiment.
+
+## Post-process the uploaded full generalized experiment
+
+The completed five-seed generalized RQ1 run is archived in `results/full-generalized-v1`. To regenerate its report, LaTeX tables, aggregate JSON, per-seed CSV, checksums, and SVG diagrams without rerunning the experiment, use:
+
+```bash
+python3 process_full_generalized.py
+python3 plot_full_generalized.py
+```
+
+Or run both stages with:
+
+```bash
+bash postprocess_full_generalized.sh
+```
+
+See [POSTPROCESSING_FULL_GENERALIZED.md](POSTPROCESSING_FULL_GENERALIZED.md) for input validation, output inventory, and interpretation notes. These scripts are specific to the `full-generalized-v1` profile and do not mix in the earlier legacy-profile results or the separate legacy OVS cross-check.
