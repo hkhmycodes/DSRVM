@@ -73,12 +73,63 @@ def main():
     b_incremental = sum(len(d.get("incremental_failures", [])) for d in B)
     fragment_rebuilds = sum(d.get("device_fragment_rebuilds", 0) for d in B)
     b_intents, b_events, b_verd = Counter(), Counter(), Counter()
+    b_dynamic_coverage = {
+        name: Counter() for name in ("added", "modified", "removed")
+    }
+    b_modified_fields = Counter()
+    b_dynamic_coverage_files = 0
+    b_coverage_accounting_failures = []
     for d in B:
         b_intents.update(d.get("intent_hist", {}))
         b_events.update(d.get("event_hist", {}))
         b_verd.update(d.get("verdict_hist", {}))
+
+        dc = d.get("dynamic_coverage")
+        if dc is None:
+            continue
+        b_dynamic_coverage_files += 1
+        for name in ("added", "modified", "removed"):
+            values = dc.get(name, {})
+            b_dynamic_coverage[name].update(values)
+        b_modified_fields.update(dc.get("modified_fields", {}))
+
+        # Every add/modify/remove event must contribute exactly one rule version.
+        for event_name, bucket_name in (
+            ("add", "added"), ("modify", "modified"), ("remove", "removed")
+        ):
+            expected = d.get("event_hist", {}).get(event_name, 0)
+            observed = dc.get(bucket_name, {}).get("rules", 0)
+            if observed != expected:
+                b_coverage_accounting_failures.append(
+                    f"seed {d.get('seed')}: {event_name} events "
+                    f"{expected} != covered rule versions {observed}"
+                )
+
+        for name in ("added", "modified", "removed"):
+            values = dc.get(name, {})
+            rules = values.get("rules", 0)
+            if (values.get("general_match_ast_rules", 0) > rules
+                    or values.get("general_rewrite_rules", 0) > rules
+                    or values.get("general_rewrite_output_bits", 0)
+                       > values.get("rewrite_output_bits", 0)):
+                b_coverage_accounting_failures.append(
+                    f"seed {d.get('seed')}: invalid {name} coverage totals"
+                )
+
+        modified_rules = dc.get("modified", {}).get("rules", 0)
+        fields = dc.get("modified_fields", {})
+        if (fields.get("match_to_general_ast", 0) > fields.get("match", 0)
+                or fields.get("rewrite_to_general_ast", 0) > fields.get("rewrite", 0)
+                or fields.get("match", 0) > modified_rules
+                or fields.get("rewrite", 0) > modified_rules):
+            b_coverage_accounting_failures.append(
+                f"seed {d.get('seed')}: invalid modified-field coverage totals"
+            )
+
     if b_f_mis or b_dis or b_loc or b_inv or b_wit or b_decomp or b_incremental:
         failed.append("Part B")
+    if b_coverage_accounting_failures:
+        failed.append("Part B coverage accounting")
 
     tm_pass = bool(tm) and all(d.get("pass") for d in tm)
     if tm and not tm_pass: failed.append("table-miss")
@@ -164,6 +215,55 @@ def main():
     L.append(f"- Verdicts over all states: {dict(b_verd)}")
     L.append(f"- Intent kinds: {dict(b_intents)}")
     L.append(f"- Event kinds: {dict(b_events)}")
+    if b_dynamic_coverage_files:
+        added = b_dynamic_coverage["added"]
+        modified = b_dynamic_coverage["modified"]
+        removed = b_dynamic_coverage["removed"]
+        updated_rules = added["rules"] + modified["rules"]
+        updated_general_match = (added["general_match_ast_rules"]
+                                 + modified["general_match_ast_rules"])
+        updated_general_rewrite_rules = (added["general_rewrite_rules"]
+                                         + modified["general_rewrite_rules"])
+        updated_general_rewrite_bits = (added["general_rewrite_output_bits"]
+                                        + modified["general_rewrite_output_bits"])
+        updated_rewrite_bits = (added["rewrite_output_bits"]
+                                + modified["rewrite_output_bits"])
+
+        def pct(n, denominator):
+            return f"{100.0 * n / denominator:.1f}%" if denominator else "n/a"
+
+        L.append("")
+        L.append("### Dynamic rule-change coverage")
+        L.append(f"- Instrumented Part B result files: {b_dynamic_coverage_files}/{len(B)}.")
+        L.append(f"- Added rule versions: {added['rules']} "
+                 f"({added['general_match_ast_rules']} with general match ASTs; "
+                 f"{added['general_rewrite_rules']} with general rewrites; "
+                 f"{added['general_rewrite_output_bits']} general rewrite output bits).")
+        L.append(f"- Modified rule versions after the event: {modified['rules']} "
+                 f"({modified['general_match_ast_rules']} with general match ASTs; "
+                 f"{modified['general_rewrite_rules']} with general rewrites; "
+                 f"{modified['general_rewrite_output_bits']} general rewrite output bits).")
+        L.append(f"- Across added + modified rule versions: {updated_general_match} "
+                 f"general-match AST rules ({pct(updated_general_match, updated_rules)}); "
+                 f"{updated_general_rewrite_rules} rules with general rewrite AST bits "
+                 f"({pct(updated_general_rewrite_rules, updated_rules)}); "
+                 f"{updated_general_rewrite_bits}/{updated_rewrite_bits} output bits "
+                 f"are generalized ({pct(updated_general_rewrite_bits, updated_rewrite_bits)}).")
+        L.append(f"- Of {modified['rules']} modified rule versions, match fields changed "
+                 f"{b_modified_fields['match']} times "
+                 f"({b_modified_fields['match_to_general_ast']} changes resulted in a general match AST); "
+                 f"rewrite fields changed {b_modified_fields['rewrite']} times "
+                 f"({b_modified_fields['rewrite_to_general_ast']} changes resulted in general rewrite bits).")
+        L.append(f"- Removed rule versions: {removed['rules']} "
+                 f"({removed['general_match_ast_rules']} had general match ASTs; "
+                 f"{removed['general_rewrite_output_bits']} general rewrite output bits removed).")
+        L.append(f"- Coverage accounting: "
+                 f"{'PASS' if not b_coverage_accounting_failures else 'FAIL'} "
+                 f"({len(b_coverage_accounting_failures)} inconsistencies).")
+    if b_dynamic_coverage_files < len(B):
+        L.append(f"- Dynamic AST coverage counters unavailable in "
+                 f"{len(B) - b_dynamic_coverage_files} Part B result file(s); "
+                 f"those files predate this instrumentation.")
     L.append("")
 
     L.append("## Direct table-miss test\n")
