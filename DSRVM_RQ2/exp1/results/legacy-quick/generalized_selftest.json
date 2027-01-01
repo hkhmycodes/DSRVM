@@ -1,0 +1,16 @@
+{
+  "all_passed": true,
+  "checks": {
+    "general_match_and_rewrite_ast": true,
+    "independent_oracle_and_monolithic_equivalence": true,
+    "exhaustive_transition_encoding": true,
+    "initial_device_composition": true,
+    "dynamic_link_down_up": true,
+    "dynamic_general_rule_modify": true,
+    "dynamic_rule_add_remove": true
+  },
+  "device_fragments_initial": 4,
+  "device_fragments_recompiled_by_updates": 5,
+  "states_per_snapshot": 64,
+  "oracle": "independent recursive procedural evaluator"
+}
