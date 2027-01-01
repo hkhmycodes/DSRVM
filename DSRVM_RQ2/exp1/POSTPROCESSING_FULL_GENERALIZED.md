@@ -35,11 +35,11 @@ From the exp1 directory:
 
 Or run both steps:
 
-    ./postprocess_full_generalized.sh
+    bash postprocess_full_generalized.sh
 
 To specify another input folder:
 
-    ./postprocess_full_generalized.sh results/full-generalized-v1
+    bash postprocess_full_generalized.sh results/full-generalized-v1
 
 ## Generated outputs
 
