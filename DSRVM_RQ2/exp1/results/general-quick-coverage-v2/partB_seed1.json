@@ -1,0 +1,67 @@
+{
+  "part": "B",
+  "seed": 1,
+  "profile": {
+    "dnf_prob": 0.25,
+    "rewrite_prob": 0.25,
+    "general_match_prob": 0.4,
+    "general_rewrite_prob": 0.4
+  },
+  "n_scenarios": 3,
+  "n_attempts": 3,
+  "n_states": 18,
+  "n_events": 15,
+  "verdict_hist": {
+    "VALID": 18
+  },
+  "intent_hist": {
+    "not_port": 1,
+    "not_next_hop": 2
+  },
+  "event_hist": {
+    "remove": 5,
+    "modify": 2,
+    "add": 4,
+    "link_down": 2,
+    "link_up": 2
+  },
+  "n_records_with_f_mismatch": 0,
+  "disagreements": [],
+  "f_mismatches": [],
+  "locality_failures": [],
+  "invariant_failures": [],
+  "witness_failures": [],
+  "decomposition_failures": [],
+  "incremental_failures": [],
+  "device_fragment_rebuilds": 38,
+  "dynamic_coverage": {
+    "added": {
+      "rules": 4,
+      "general_match_ast_rules": 2,
+      "general_rewrite_rules": 4,
+      "general_rewrite_output_bits": 6,
+      "rewrite_output_bits": 26
+    },
+    "modified": {
+      "rules": 2,
+      "general_match_ast_rules": 1,
+      "general_rewrite_rules": 1,
+      "general_rewrite_output_bits": 1,
+      "rewrite_output_bits": 8
+    },
+    "removed": {
+      "rules": 5,
+      "general_match_ast_rules": 2,
+      "general_rewrite_rules": 1,
+      "general_rewrite_output_bits": 1,
+      "rewrite_output_bits": 28
+    },
+    "modified_fields": {
+      "match": 1,
+      "match_to_general_ast": 0,
+      "rewrite": 0,
+      "rewrite_to_general_ast": 0
+    }
+  },
+  "invariants_checked": true
+}
