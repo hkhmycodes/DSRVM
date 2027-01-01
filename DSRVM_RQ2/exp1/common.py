@@ -1,15 +1,10 @@
 """Shared specification types and encodings for Experiment 1.
 
-Scope note: the model permits arbitrary Boolean-polynomial matches m_r and
-general Boolean rewrites h_r.  The generator (generator.py) produces
-
-  * matches that are a disjunction of conjunctive cubes (a single cube by
-    default, extra cubes with probability --dnf-prob), i.e. arbitrary Boolean
-    predicates in disjunctive normal form, and
-  * per-bit rewrites drawn from {const, var, not}.
-
-The oracle evaluates exactly that fragment procedurally.  Experiment 1 is a
-validation of the DSRVM implementation on that fragment; see the report header.
+Rules support either legacy DNF matches or general Boolean-expression ASTs.
+Each output-header bit may be specified by a Boolean AST. The AST compiler
+maps these finite Boolean functions into multilinear polynomials over F2;
+the independent procedural oracle evaluates the same syntax without using
+the polynomial representation.
 """
 from __future__ import annotations
 

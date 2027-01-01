@@ -469,9 +469,15 @@ def mutate_priority_shadow(rng, ctx, snap, S):
 
 
 def untouched_bits(ctx, snap) -> Tuple[int, ...]:
-    """Header bits that no rule of the snapshot rewrites (identity everywhere)."""
-    return tuple(i for i in range(ctx.b)
-                 if all(r.rewrite[i] == ("var", i) for r in snap.rules))
+    """Bits whose output function is semantically the identity in every rule."""
+    return tuple(
+        i for i in range(ctx.b)
+        if all(
+            all(oracle._eval_bool_expr(r.rewrite[i], h, ctx.b) == ((h >> i) & 1)
+                for h in range(1 << ctx.b))
+            for r in snap.rules
+        )
+    )
 
 
 def mutate_rewrite(rng, ctx, snap, S, protected):

@@ -152,6 +152,8 @@ def main():
                  f"{100*cov['rules_rewrite']/cov['rules']:.0f}% with a non-identity rewrite, "
                  f"{100*cov.get('rules_general_match', 0)/cov['rules']:.0f}% with general Boolean match ASTs, "
                  f"and {cov.get('general_rewrite_bits', 0)} general rewrite output bits.")
+                 f"{100*cov.get('rules_general_match', 0)/cov['rules']:.0f}% with general Boolean match ASTs, "
+                 f"and {cov.get('general_rewrite_bits', 0)} general rewrite output bits.")
     s_sum = sum(c["S_size_sum"] for c in cls.values())
     s_raw = sum(c["S_raw_size_sum"] for c in cls.values())
     if s_raw:

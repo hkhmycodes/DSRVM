@@ -41,6 +41,7 @@ def run(args):
     disagreements = []
     f_mismatches = []
     invariant_failures = []
+    decomposition_failures = []
     coverage = Counter()
 
     attempts = 0
@@ -76,9 +77,21 @@ def run(args):
         i = sum(accepted.values())
         accepted[fault] += 1
 
+        # ---- device-wise relation decomposition/composition on clean state
+        bad_dec, relation_bad = checks.decomposition_mismatches(ctx, clean)
+        if bad_dec or relation_bad:
+            decomposition_failures.append({"instance": i, "fault": fault,
+                "state": "clean", "state_mismatches": len(bad_dec),
+                "relation_mismatch": relation_bad})
+
         # ---- primary check: pointwise forwarding equality
         _, bad_c, wit_c = checks.forwarding_mismatches(ctx, clean)
         _, bad_m, wit_m = checks.forwarding_mismatches(ctx, mut)
+        bad_dec, relation_bad = checks.decomposition_mismatches(ctx, mut)
+        if bad_dec or relation_bad:
+            decomposition_failures.append({"instance": i, "fault": fault,
+                "state": "mutated", "state_mismatches": len(bad_dec),
+                "relation_mismatch": relation_bad})
         for label, bad, wit in (("clean", bad_c, wit_c), ("mutated", bad_m, wit_m)):
             if bad:
                 f_mismatches.append({"instance": i, "fault": fault,
@@ -124,6 +137,11 @@ def run(args):
             coverage["rules_dnf"] += int(r.match_expr is None and bool(r.match_alt))
             coverage["rules_rewrite"] += int(
                 r.rewrite != generator.identity_rewrite(ctx.b))
+            coverage["rules_general_match"] += int(r.match_expr is not None)
+            coverage["general_rewrite_bits"] += sum(
+                1 for expr in r.rewrite
+                if expr[0] not in ("const", "var", "not")
+                or (expr[0] == "not" and not isinstance(expr[1], int)))
 
         rows.append({
             "fault": fault, "b": b, "devices": n_dev,
@@ -156,6 +174,8 @@ def run(args):
         "part": "A", "seed": args.seed,
         "profile": {"dnf_prob": generator.PROFILE.dnf_prob,
                     "rewrite_prob": generator.PROFILE.rewrite_prob,
+                    "general_match_prob": generator.PROFILE.general_match_prob,
+                    "general_rewrite_prob": generator.PROFILE.general_rewrite_prob,
                     "ingress": args.ingress},
         "per_class_target": per_class, "n_classes": n_classes,
         "n_instances": len(rows), "n_attempts": attempts,
@@ -166,6 +186,7 @@ def run(args):
         "disagreements": disagreements,
         "f_mismatches": f_mismatches,
         "invariant_failures": invariant_failures,
+        "decomposition_failures": decomposition_failures,
         "n_witness_failures": sum(1 for r in rows if not r["witness_ok"]),
         "invariants_checked": not args.no_invariants,
     }
@@ -205,7 +226,8 @@ def main():
               f"agree={c.get('agree',0):<4} "
               f"static_missed={c.get('static_missed',0)}")
     return 1 if (out["disagreements"] or out["f_mismatches"]
-                 or out["invariant_failures"] or out["n_witness_failures"]) else 0
+                 or out["invariant_failures"] or out["decomposition_failures"]
+                 or out["n_witness_failures"]) else 0
 
 
 if __name__ == "__main__":
