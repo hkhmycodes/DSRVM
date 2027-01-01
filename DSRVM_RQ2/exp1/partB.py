@@ -45,6 +45,59 @@ def run(args):
     intent_hist = Counter()
     event_hist = Counter()
 
+    def empty_rule_coverage():
+        return {
+            "rules": 0,
+            "general_match_ast_rules": 0,
+            "general_rewrite_rules": 0,
+            "general_rewrite_output_bits": 0,
+            "rewrite_output_bits": 0,
+        }
+
+    dynamic_coverage = {
+        "added": empty_rule_coverage(),
+        "modified": empty_rule_coverage(),
+        "removed": empty_rule_coverage(),
+        "modified_fields": {
+            "match": 0,
+            "match_to_general_ast": 0,
+            "rewrite": 0,
+            "rewrite_to_general_ast": 0,
+        },
+    }
+
+    def record_rule_version(bucket, rule):
+        general_bits = generator.general_rewrite_output_bits(rule)
+        bucket["rules"] += 1
+        bucket["general_match_ast_rules"] += int(rule.match_expr is not None)
+        bucket["general_rewrite_rules"] += int(general_bits > 0)
+        bucket["general_rewrite_output_bits"] += general_bits
+        bucket["rewrite_output_bits"] += len(rule.rewrite)
+
+    def record_dynamic_rule_event(event):
+        kind = event[0]
+        if kind == "add":
+            record_rule_version(dynamic_coverage["added"], event[1])
+        elif kind == "modify":
+            old_rule, new_rule = event[1], event[2]
+            record_rule_version(dynamic_coverage["modified"], new_rule)
+
+            old_match = (old_rule.match_lits, old_rule.match_alt,
+                         old_rule.match_expr)
+            new_match = (new_rule.match_lits, new_rule.match_alt,
+                         new_rule.match_expr)
+            if old_match != new_match:
+                dynamic_coverage["modified_fields"]["match"] += 1
+                if new_rule.match_expr is not None:
+                    dynamic_coverage["modified_fields"]["match_to_general_ast"] += 1
+
+            if old_rule.rewrite != new_rule.rewrite:
+                dynamic_coverage["modified_fields"]["rewrite"] += 1
+                if generator.rule_has_general_rewrite(new_rule):
+                    dynamic_coverage["modified_fields"]["rewrite_to_general_ast"] += 1
+        elif kind == "remove":
+            record_rule_version(dynamic_coverage["removed"], event[1])
+
     device_verifier = None
 
     def evaluate(ctx, snap, intent, s, step, event_label):
@@ -133,6 +186,7 @@ def run(args):
             if event[0] == "add": next_rid += 1
             applied += 1
             event_hist[event[0]] += 1
+            record_dynamic_rule_event(event)
             label = str(event)
 
             # update locality needs the previous and the next forwarding table
@@ -171,6 +225,7 @@ def run(args):
         "decomposition_failures": decomposition_failures,
         "incremental_failures": incremental_failures,
         "device_fragment_rebuilds": device_fragment_rebuilds,
+        "dynamic_coverage": dynamic_coverage,
         "invariants_checked": not args.no_invariants,
     }
 
@@ -197,6 +252,17 @@ def main():
           f"witness_failures={len(out['witness_failures'])} "
           f"locality_failures={len(out['locality_failures'])} "
           f"invariant_failures={len(out['invariant_failures'])}")
+    dc = out["dynamic_coverage"]
+    updated = dc["added"]["rules"] + dc["modified"]["rules"]
+    general_match = (dc["added"]["general_match_ast_rules"]
+                     + dc["modified"]["general_match_ast_rules"])
+    general_rewrite_bits = (dc["added"]["general_rewrite_output_bits"]
+                            + dc["modified"]["general_rewrite_output_bits"])
+    rewrite_bits = (dc["added"]["rewrite_output_bits"]
+                    + dc["modified"]["rewrite_output_bits"])
+    print(f"[Part B] dynamic rule versions={updated} "
+          f"general-match AST rules={general_match} "
+          f"general-rewrite output bits={general_rewrite_bits}/{rewrite_bits}")
     bad = (out["disagreements"] or out["f_mismatches"] or out["locality_failures"]
            or out["invariant_failures"] or out["witness_failures"]
            or out["decomposition_failures"] or out["incremental_failures"])
