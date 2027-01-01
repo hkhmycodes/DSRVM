@@ -60,3 +60,15 @@ Source set: on average 64% of the ingress headers are kept in S (headers whose c
 
 - passed: True
 - checks: {'general_match_and_rewrite_ast': True, 'independent_oracle_and_monolithic_equivalence': True, 'exhaustive_transition_encoding': True, 'generalized_rewrite_coverage_classifier': True, 'initial_device_composition': True, 'dynamic_link_down_up': True, 'dynamic_general_rule_modify': True, 'dynamic_rule_add_remove': True}
+
+## Reproducibility and profile note
+
+- Exact source/results commit: 476493da75f5867564ef789cbc957eb52be64298
+- Source tree: https://github.com/hkhmycodes/DSRVM/tree/476493da75f5867564ef789cbc957eb52be64298/DSRVM_RQ2/exp1
+- This is the full-generalized-v1 profile; do not pool it with the legacy-profile RQ1 run.
+- No OVS cross-check was run in this generalized-v1 experiment folder.
+- INVALID in Part B is an intent-violation verdict, not an implementation failure.
+- Part B uncertainty bounds use 250 independent scenarios, not 5,250 correlated states.
+- Device-wise decomposition is in-process; this experiment is not a distributed-control-plane deployment.
+
+See aggregate_results.json for seed-level summaries, input hashes, parameters, and provenance.

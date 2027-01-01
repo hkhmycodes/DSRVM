@@ -1,0 +1,75 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1050" height="555" viewBox="0 0 1050 555" role="img">
+<title>Part A: fault-class outcomes</title>
+<desc>Oracle-confirmed violations, DSRVM detections and clean controls across eight fault classes.</desc>
+<style>text{font-family:Arial,Helvetica,sans-serif;fill:#20242a}.title{font-size:21px;font-weight:700}.subtitle{font-size:12px;fill:#505862}.tick{font-size:11px;fill:#505862}.label{font-size:12px}.small{font-size:10px}.value{font-size:11px;font-weight:600}.legend{font-size:11px}</style>
+<rect width="100%" height="100%" fill="#fff"/>
+<text class="title" x="45" y="40">Part A — fault-directed semantic checks</text>
+<text class="subtitle" x="45" y="65">Five seeds; 125 scenarios per class</text>
+<line x1="90.00" y1="430.00" x2="990.00" y2="430.00" stroke="#e3e7ec" stroke-width="1"/>
+<text class="tick" x="81" y="434.0" text-anchor="end">0</text>
+<line x1="90.00" y1="364.00" x2="990.00" y2="364.00" stroke="#e3e7ec" stroke-width="1"/>
+<text class="tick" x="81" y="368.0" text-anchor="end">25</text>
+<line x1="90.00" y1="298.00" x2="990.00" y2="298.00" stroke="#e3e7ec" stroke-width="1"/>
+<text class="tick" x="81" y="302.0" text-anchor="end">50</text>
+<line x1="90.00" y1="232.00" x2="990.00" y2="232.00" stroke="#e3e7ec" stroke-width="1"/>
+<text class="tick" x="81" y="236.0" text-anchor="end">75</text>
+<line x1="90.00" y1="166.00" x2="990.00" y2="166.00" stroke="#e3e7ec" stroke-width="1"/>
+<text class="tick" x="81" y="170.0" text-anchor="end">100</text>
+<line x1="90.00" y1="100.00" x2="990.00" y2="100.00" stroke="#e3e7ec" stroke-width="1"/>
+<text class="tick" x="81" y="104.0" text-anchor="end">125</text>
+<line x1="90.00" y1="100.00" x2="90.00" y2="430.00" stroke="#48515b" stroke-width="1"/>
+<line x1="90.00" y1="430.00" x2="990.00" y2="430.00" stroke="#48515b" stroke-width="1"/>
+<rect x="108.00" y="100.00" width="24.00" height="330.00" rx="2" fill="#4e79a7" stroke="#fff" stroke-width="1"/>
+<text class="value" x="120.0" y="93.0" text-anchor="middle">125</text>
+<rect x="136.00" y="100.00" width="24.00" height="330.00" rx="2" fill="#59a14f" stroke="#fff" stroke-width="1"/>
+<text class="value" x="148.0" y="93.0" text-anchor="middle">125</text>
+<rect x="164.00" y="430.00" width="24.00" height="0.00" rx="2" fill="#bab0ab" stroke="#fff" stroke-width="1"/>
+<text class="small" x="146.25" y="454" text-anchor="middle">Blackhole</text>
+<rect x="220.50" y="100.00" width="24.00" height="330.00" rx="2" fill="#4e79a7" stroke="#fff" stroke-width="1"/>
+<text class="value" x="232.5" y="93.0" text-anchor="middle">125</text>
+<rect x="248.50" y="100.00" width="24.00" height="330.00" rx="2" fill="#59a14f" stroke="#fff" stroke-width="1"/>
+<text class="value" x="260.5" y="93.0" text-anchor="middle">125</text>
+<rect x="276.50" y="430.00" width="24.00" height="0.00" rx="2" fill="#bab0ab" stroke="#fff" stroke-width="1"/>
+<text class="small" x="258.75" y="454" text-anchor="middle">Loop</text>
+<rect x="333.00" y="100.00" width="24.00" height="330.00" rx="2" fill="#4e79a7" stroke="#fff" stroke-width="1"/>
+<text class="value" x="345.0" y="93.0" text-anchor="middle">125</text>
+<rect x="361.00" y="100.00" width="24.00" height="330.00" rx="2" fill="#59a14f" stroke="#fff" stroke-width="1"/>
+<text class="value" x="373.0" y="93.0" text-anchor="middle">125</text>
+<rect x="389.00" y="430.00" width="24.00" height="0.00" rx="2" fill="#bab0ab" stroke="#fff" stroke-width="1"/>
+<text class="small" x="371.25" y="454" text-anchor="middle">Wrong next hop</text>
+<rect x="445.50" y="100.00" width="24.00" height="330.00" rx="2" fill="#4e79a7" stroke="#fff" stroke-width="1"/>
+<text class="value" x="457.5" y="93.0" text-anchor="middle">125</text>
+<rect x="473.50" y="100.00" width="24.00" height="330.00" rx="2" fill="#59a14f" stroke="#fff" stroke-width="1"/>
+<text class="value" x="485.5" y="93.0" text-anchor="middle">125</text>
+<rect x="501.50" y="430.00" width="24.00" height="0.00" rx="2" fill="#bab0ab" stroke="#fff" stroke-width="1"/>
+<text class="small" x="483.75" y="454" text-anchor="middle">Waypoint</text>
+<rect x="558.00" y="100.00" width="24.00" height="330.00" rx="2" fill="#4e79a7" stroke="#fff" stroke-width="1"/>
+<text class="value" x="570.0" y="93.0" text-anchor="middle">125</text>
+<rect x="586.00" y="100.00" width="24.00" height="330.00" rx="2" fill="#59a14f" stroke="#fff" stroke-width="1"/>
+<text class="value" x="598.0" y="93.0" text-anchor="middle">125</text>
+<rect x="614.00" y="430.00" width="24.00" height="0.00" rx="2" fill="#bab0ab" stroke="#fff" stroke-width="1"/>
+<text class="small" x="596.25" y="454" text-anchor="middle">Priority shadowing</text>
+<rect x="670.50" y="100.00" width="24.00" height="330.00" rx="2" fill="#4e79a7" stroke="#fff" stroke-width="1"/>
+<text class="value" x="682.5" y="93.0" text-anchor="middle">125</text>
+<rect x="698.50" y="100.00" width="24.00" height="330.00" rx="2" fill="#59a14f" stroke="#fff" stroke-width="1"/>
+<text class="value" x="710.5" y="93.0" text-anchor="middle">125</text>
+<rect x="726.50" y="430.00" width="24.00" height="0.00" rx="2" fill="#bab0ab" stroke="#fff" stroke-width="1"/>
+<text class="small" x="708.75" y="454" text-anchor="middle">Rewrite</text>
+<rect x="783.00" y="100.00" width="24.00" height="330.00" rx="2" fill="#4e79a7" stroke="#fff" stroke-width="1"/>
+<text class="value" x="795.0" y="93.0" text-anchor="middle">125</text>
+<rect x="811.00" y="100.00" width="24.00" height="330.00" rx="2" fill="#59a14f" stroke="#fff" stroke-width="1"/>
+<text class="value" x="823.0" y="93.0" text-anchor="middle">125</text>
+<rect x="839.00" y="430.00" width="24.00" height="0.00" rx="2" fill="#bab0ab" stroke="#fff" stroke-width="1"/>
+<text class="small" x="821.25" y="454" text-anchor="middle">Link failure</text>
+<rect x="895.50" y="430.00" width="24.00" height="0.00" rx="2" fill="#4e79a7" stroke="#fff" stroke-width="1"/>
+<rect x="923.50" y="430.00" width="24.00" height="0.00" rx="2" fill="#59a14f" stroke="#fff" stroke-width="1"/>
+<rect x="951.50" y="100.00" width="24.00" height="330.00" rx="2" fill="#bab0ab" stroke="#fff" stroke-width="1"/>
+<text class="value" x="963.5" y="93.0" text-anchor="middle">125</text>
+<text class="small" x="933.75" y="454" text-anchor="middle">Clean control</text>
+<rect x="100.00" y="480.00" width="13.00" height="13.00" rx="2" fill="#4e79a7" stroke="#fff" stroke-width="1"/>
+<text class="legend" x="120" y="491">Oracle-confirmed violations</text>
+<rect x="385.00" y="480.00" width="13.00" height="13.00" rx="2" fill="#59a14f" stroke="#fff" stroke-width="1"/>
+<text class="legend" x="405" y="491">DSRVM detections</text>
+<rect x="670.00" y="480.00" width="13.00" height="13.00" rx="2" fill="#bab0ab" stroke="#fff" stroke-width="1"/>
+<text class="legend" x="690" y="491">Clean controls</text>
+</svg>

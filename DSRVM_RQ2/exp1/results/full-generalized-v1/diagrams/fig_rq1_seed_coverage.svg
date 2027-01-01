@@ -1,0 +1,42 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="900" height="440" viewBox="0 0 900 440" role="img">
+<title>Per-seed generalized match coverage</title>
+<desc>General match AST share of non-table-miss rules in each Part A seed.</desc>
+<style>text{font-family:Arial,Helvetica,sans-serif;fill:#20242a}.title{font-size:21px;font-weight:700}.subtitle{font-size:12px;fill:#505862}.tick{font-size:11px;fill:#505862}.label{font-size:12px}.small{font-size:10px}.value{font-size:11px;font-weight:600}.legend{font-size:11px}</style>
+<rect width="100%" height="100%" fill="#fff"/>
+<text class="title" x="45" y="40">Part A — per-seed generalized match coverage</text>
+<text class="subtitle" x="45" y="65">Share of non-table-miss rules using general Boolean match ASTs</text>
+<line x1="100.00" y1="345.00" x2="800.00" y2="345.00" stroke="#e3e7ec" stroke-width="1"/>
+<text class="tick" x="90" y="349.0" text-anchor="end">0%</text>
+<line x1="100.00" y1="295.00" x2="800.00" y2="295.00" stroke="#e3e7ec" stroke-width="1"/>
+<text class="tick" x="90" y="299.0" text-anchor="end">10%</text>
+<line x1="100.00" y1="245.00" x2="800.00" y2="245.00" stroke="#e3e7ec" stroke-width="1"/>
+<text class="tick" x="90" y="249.0" text-anchor="end">20%</text>
+<line x1="100.00" y1="195.00" x2="800.00" y2="195.00" stroke="#e3e7ec" stroke-width="1"/>
+<text class="tick" x="90" y="199.0" text-anchor="end">30%</text>
+<line x1="100.00" y1="145.00" x2="800.00" y2="145.00" stroke="#e3e7ec" stroke-width="1"/>
+<text class="tick" x="90" y="149.0" text-anchor="end">40%</text>
+<line x1="100.00" y1="95.00" x2="800.00" y2="95.00" stroke="#e3e7ec" stroke-width="1"/>
+<text class="tick" x="90" y="99.0" text-anchor="end">50%</text>
+<line x1="100.00" y1="95.00" x2="100.00" y2="345.00" stroke="#48515b" stroke-width="1"/>
+<line x1="100.00" y1="345.00" x2="800.00" y2="345.00" stroke="#48515b" stroke-width="1"/>
+<line x1="170.00" y1="345.00" x2="170.00" y2="155.45" stroke="#4e79a7" stroke-width="3"/>
+<circle cx="170.0" cy="155.45270518954732" r="7" fill="#4e79a7"/>
+<text class="value" x="170.0" y="143.45270518954732" text-anchor="middle">37.9%</text>
+<text class="label" x="170.0" y="369" text-anchor="middle">Seed 1</text>
+<line x1="310.00" y1="345.00" x2="310.00" y2="148.46" stroke="#4e79a7" stroke-width="3"/>
+<circle cx="310.0" cy="148.46083788706738" r="7" fill="#4e79a7"/>
+<text class="value" x="310.0" y="136.46083788706738" text-anchor="middle">39.3%</text>
+<text class="label" x="310.0" y="369" text-anchor="middle">Seed 2</text>
+<line x1="450.00" y1="345.00" x2="450.00" y2="147.81" stroke="#4e79a7" stroke-width="3"/>
+<circle cx="450.0" cy="147.8143925899537" r="7" fill="#4e79a7"/>
+<text class="value" x="450.0" y="135.8143925899537" text-anchor="middle">39.4%</text>
+<text class="label" x="450.0" y="369" text-anchor="middle">Seed 3</text>
+<line x1="590.00" y1="345.00" x2="590.00" y2="144.96" stroke="#4e79a7" stroke-width="3"/>
+<circle cx="590.0" cy="144.9632623071271" r="7" fill="#4e79a7"/>
+<text class="value" x="590.0" y="132.9632623071271" text-anchor="middle">40.0%</text>
+<text class="label" x="590.0" y="369" text-anchor="middle">Seed 4</text>
+<line x1="730.00" y1="345.00" x2="730.00" y2="148.48" stroke="#4e79a7" stroke-width="3"/>
+<circle cx="730.0" cy="148.47694633408918" r="7" fill="#4e79a7"/>
+<text class="value" x="730.0" y="136.47694633408918" text-anchor="middle">39.3%</text>
+<text class="label" x="730.0" y="369" text-anchor="middle">Seed 5</text>
+</svg>

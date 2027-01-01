@@ -1,0 +1,42 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="950" height="470" viewBox="0 0 950 470" role="img">
+<title>Part B: runtime event distribution</title>
+<desc>Counts and shares of effective state-changing events.</desc>
+<style>text{font-family:Arial,Helvetica,sans-serif;fill:#20242a}.title{font-size:21px;font-weight:700}.subtitle{font-size:12px;fill:#505862}.tick{font-size:11px;fill:#505862}.label{font-size:12px}.small{font-size:10px}.value{font-size:11px;font-weight:600}.legend{font-size:11px}</style>
+<rect width="100%" height="100%" fill="#fff"/>
+<text class="title" x="45" y="40">Part B — runtime event distribution</text>
+<text class="subtitle" x="45" y="65">5,000 effective events across 250 independent scenarios</text>
+<line x1="95.00" y1="380.00" x2="895.00" y2="380.00" stroke="#e3e7ec" stroke-width="1"/>
+<text class="tick" x="86" y="384.0" text-anchor="end">0</text>
+<line x1="95.00" y1="323.00" x2="895.00" y2="323.00" stroke="#e3e7ec" stroke-width="1"/>
+<text class="tick" x="86" y="327.0" text-anchor="end">240</text>
+<line x1="95.00" y1="266.00" x2="895.00" y2="266.00" stroke="#e3e7ec" stroke-width="1"/>
+<text class="tick" x="86" y="270.0" text-anchor="end">480</text>
+<line x1="95.00" y1="209.00" x2="895.00" y2="209.00" stroke="#e3e7ec" stroke-width="1"/>
+<text class="tick" x="86" y="213.0" text-anchor="end">720</text>
+<line x1="95.00" y1="152.00" x2="895.00" y2="152.00" stroke="#e3e7ec" stroke-width="1"/>
+<text class="tick" x="86" y="156.0" text-anchor="end">960</text>
+<line x1="95.00" y1="95.00" x2="895.00" y2="95.00" stroke="#e3e7ec" stroke-width="1"/>
+<text class="tick" x="86" y="99.0" text-anchor="end">1200</text>
+<line x1="95.00" y1="95.00" x2="95.00" y2="380.00" stroke="#48515b" stroke-width="1"/>
+<line x1="95.00" y1="380.00" x2="895.00" y2="380.00" stroke="#48515b" stroke-width="1"/>
+<rect x="137.00" y="126.82" width="76.00" height="253.18" rx="2" fill="#4e79a7" stroke="#fff" stroke-width="1"/>
+<text class="value" x="175.0" y="118.82499999999999" text-anchor="middle">1,066</text>
+<text class="label" x="175.0" y="405" text-anchor="middle">Rule add</text>
+<text class="small" x="175.0" y="423" text-anchor="middle">21.3%</text>
+<rect x="297.00" y="112.10" width="76.00" height="267.90" rx="2" fill="#f28e2b" stroke="#fff" stroke-width="1"/>
+<text class="value" x="335.0" y="104.10000000000002" text-anchor="middle">1,128</text>
+<text class="label" x="335.0" y="405" text-anchor="middle">Rule modify</text>
+<text class="small" x="335.0" y="423" text-anchor="middle">22.6%</text>
+<rect x="457.00" y="115.43" width="76.00" height="264.57" rx="2" fill="#59a14f" stroke="#fff" stroke-width="1"/>
+<text class="value" x="495.0" y="107.42500000000001" text-anchor="middle">1,114</text>
+<text class="label" x="495.0" y="405" text-anchor="middle">Rule remove</text>
+<text class="small" x="495.0" y="423" text-anchor="middle">22.3%</text>
+<rect x="617.00" y="125.64" width="76.00" height="254.36" rx="2" fill="#e15759" stroke="#fff" stroke-width="1"/>
+<text class="value" x="655.0" y="117.63749999999999" text-anchor="middle">1,071</text>
+<text class="label" x="655.0" y="405" text-anchor="middle">Link down</text>
+<text class="small" x="655.0" y="423" text-anchor="middle">21.4%</text>
+<rect x="777.00" y="232.51" width="76.00" height="147.49" rx="2" fill="#76b7b2" stroke="#fff" stroke-width="1"/>
+<text class="value" x="815.0" y="224.5125" text-anchor="middle">621</text>
+<text class="label" x="815.0" y="405" text-anchor="middle">Link up</text>
+<text class="small" x="815.0" y="423" text-anchor="middle">12.4%</text>
+</svg>

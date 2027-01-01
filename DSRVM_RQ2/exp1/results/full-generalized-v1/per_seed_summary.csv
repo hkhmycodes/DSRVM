@@ -1,0 +1,6 @@
+seed,partA_instances,partA_attempts,partA_rules,partA_general_match_ast_rules,partA_general_rewrite_output_bits,partB_scenarios,partB_states,partB_events,partB_valid_states,partB_invalid_states,device_fragment_rebuilds,event_add,event_modify,event_remove,event_link_down,event_link_up
+1,200,725,2717,1030,1559,50,1050,1000,727,323,1389,213,217,235,207,128
+2,200,673,2745,1079,1657,50,1050,1000,676,374,1348,216,218,222,230,114
+3,200,688,2807,1107,1688,50,1050,1000,758,292,1378,213,248,206,211,122
+4,200,696,2722,1089,1564,50,1050,1000,727,323,1396,191,225,234,221,129
+5,200,749,2646,1040,1710,50,1050,1000,734,316,1387,233,220,217,202,128
