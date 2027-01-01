@@ -1,9 +1,10 @@
-"""Instance generation.
+"""Instance generation for legacy and generalized finite Boolean rule semantics.
 
-Scope: a rule matches with a disjunction of conjunctive cubes (one cube by
-default; `dnf_prob` adds up to two more) and rewrites each header bit with one
-of {const, var, not} (`rewrite_prob` of the rules get 1-2 non-identity bits).
-The oracle and the generator share this fragment; the report states the scope.
+The default profile preserves the legacy fragment: DNF match cubes and
+per-output-bit {const, var, not} rewrites. Optional general Boolean match and
+rewrite ASTs are enabled through the corresponding generation probabilities.
+The oracle and the generator share the input representation; the oracle
+evaluates expressions independently of the DSRVM polynomial compiler.
 
 `configure(ovs_subset=True)` restricts generation to what a single OVS flow
 table can express (conjunctive masked matches, constant set-field rewrites), so
@@ -113,6 +114,31 @@ def random_bool_expr(rng, ctx, depth=2):
                 random_bool_expr(rng, ctx, depth - 1))
     return (op, random_bool_expr(rng, ctx, depth - 1),
             random_bool_expr(rng, ctx, depth - 1))
+
+
+def is_general_rewrite_expr(expr) -> bool:
+    """Whether one output-bit expression uses the generalized AST fragment.
+
+    Legacy output expressions are exactly const/var/not with an integer bit
+    index for not. Nested not expressions and all other AST operators belong
+    to the generalized fragment. Keep this definition shared by Part A and B.
+    """
+    if not isinstance(expr, (tuple, list)) or not expr:
+        return False
+    op = expr[0]
+    return (op not in ("const", "var", "not")
+            or (op == "not" and len(expr) > 1
+                and not isinstance(expr[1], int)))
+
+
+def general_rewrite_output_bits(rule) -> int:
+    """Count output bits of a rule whose rewrite uses generalized AST syntax."""
+    return sum(1 for expr in rule.rewrite if is_general_rewrite_expr(expr))
+
+
+def rule_has_general_rewrite(rule) -> bool:
+    """Whether a rule has at least one generalized rewrite output bit."""
+    return general_rewrite_output_bits(rule) > 0
 
 
 def random_match(rng, ctx):
