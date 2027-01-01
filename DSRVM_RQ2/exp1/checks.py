@@ -57,3 +57,16 @@ def compare_verdicts(v_d: Verdict, v_o: Verdict) -> str:
     if not v_d.valid and v_d.kind != v_o.kind:
         return "kind"
     return ""
+
+
+def decomposition_mismatches(ctx: Context, snap: Snapshot):
+    """Compare global compilation with local device relation composition."""
+    mono = dsrvm.forwarding_monolithic(ctx, snap)
+    fragments = dsrvm.compile_device_fragments(ctx, snap)
+    composed = dsrvm.compose_device_fragments(ctx, fragments)
+    bad = [z for z in ctx.all_states() if mono.get(z) != composed.get(z)]
+    rel_parts = {v: {(z, t[0], t[1]) for z, t in fragments[v].items()}
+                 for v in ctx.dsink}
+    rel_bad = dsrvm.compose_device_relations(ctx, rel_parts) != {
+        (z, mono[z][0], mono[z][1]) for z in mono}
+    return bad, rel_bad

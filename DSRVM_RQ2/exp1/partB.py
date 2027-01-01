@@ -38,14 +38,29 @@ def run(args):
     locality_failures = []
     invariant_failures = []
     witness_failures = []
+    decomposition_failures = []
+    incremental_failures = []
+    device_fragment_rebuilds = 0
     verdict_hist = Counter()
     intent_hist = Counter()
     event_hist = Counter()
+
+    device_verifier = None
 
     def evaluate(ctx, snap, intent, s, step, event_label):
         """Compare DSRVM and oracle on one state; returns f_dsrvm."""
         nonlocal n_states
         f_d, bad, wit = checks.forwarding_mismatches(ctx, snap)
+        bad_dec, rel_bad = checks.decomposition_mismatches(ctx, snap)
+        if bad_dec or rel_bad:
+            decomposition_failures.append({"scenario": s, "step": step,
+                "event": event_label, "n_state_mismatches": len(bad_dec),
+                "relation_mismatch": rel_bad})
+        f_inc = device_verifier.forwarding()
+        inc_bad = [z for z in ctx.all_states() if f_inc.get(z) != f_d.get(z)]
+        if inc_bad:
+            incremental_failures.append({"scenario": s, "step": step,
+                "event": event_label, "n_state_mismatches": len(inc_bad)})
         if bad:
             f_mismatches.append({"scenario": s, "step": step,
                                  "event": event_label, "n_states": len(bad),
@@ -95,6 +110,8 @@ def run(args):
         s = accepted_scenarios
         intent_hist[intent.label.split("(")[0]] += 1
 
+        device_verifier = dsrvm.DeviceVerifier(ctx, snap)
+        device_fragment_rebuilds += len(ctx.dsink)
         f_prev = evaluate(ctx, snap, intent, s, 0, "initial")
 
         applied = 0
@@ -123,6 +140,7 @@ def run(args):
             eff_next = dsrvm.effective_matches(ctx, nxt)
             U = invariants.safe_set_for(ctx, snap, nxt, event, f_prev=f_prev,
                                         eff_prev=eff_prev, eff_next=eff_next)
+            device_fragment_rebuilds += device_verifier.update(nxt, event)
             f_next = evaluate(ctx, nxt, intent, s, applied, label)
             fails = invariants.check_update_locality(
                 ctx, snap, nxt, event, U, f_prev=f_prev, f_next=f_next)
@@ -136,7 +154,9 @@ def run(args):
     return {
         "part": "B", "seed": args.seed,
         "profile": {"dnf_prob": generator.PROFILE.dnf_prob,
-                    "rewrite_prob": generator.PROFILE.rewrite_prob},
+                    "rewrite_prob": generator.PROFILE.rewrite_prob,
+                    "general_match_prob": generator.PROFILE.general_match_prob,
+                    "general_rewrite_prob": generator.PROFILE.general_rewrite_prob},
         "n_scenarios": accepted_scenarios, "n_attempts": attempts,
         "n_states": n_states, "n_events": n_events,
         "verdict_hist": dict(verdict_hist),
@@ -148,6 +168,9 @@ def run(args):
         "locality_failures": locality_failures,
         "invariant_failures": invariant_failures,
         "witness_failures": witness_failures,
+        "decomposition_failures": decomposition_failures,
+        "incremental_failures": incremental_failures,
+        "device_fragment_rebuilds": device_fragment_rebuilds,
         "invariants_checked": not args.no_invariants,
     }
 
@@ -175,7 +198,8 @@ def main():
           f"locality_failures={len(out['locality_failures'])} "
           f"invariant_failures={len(out['invariant_failures'])}")
     bad = (out["disagreements"] or out["f_mismatches"] or out["locality_failures"]
-           or out["invariant_failures"] or out["witness_failures"])
+           or out["invariant_failures"] or out["witness_failures"]
+           or out["decomposition_failures"] or out["incremental_failures"])
     return 1 if bad else 0
 
 

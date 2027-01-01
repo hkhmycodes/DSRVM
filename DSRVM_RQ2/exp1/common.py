@@ -97,6 +97,36 @@ class Poly:
         return " + ".join(parts)
 
 
+def bool_expr_to_poly(expr) -> Poly:
+    """Compile a Boolean expression AST into its multilinear F2 polynomial."""
+    if isinstance(expr, bool): return Poly.const(int(expr))
+    if isinstance(expr, int):
+        if expr not in (0, 1): raise ValueError(f"Boolean constants must be 0 or 1: {expr}")
+        return Poly.const(expr)
+    if not isinstance(expr, (tuple, list)) or not expr:
+        raise ValueError(f"invalid Boolean expression: {expr!r}")
+    op, *args = expr
+    if op == "const" and len(args) == 1 and args[0] in (0, 1, False, True):
+        return Poly.const(int(args[0]))
+    if op in ("bit", "var") and len(args) == 1 and isinstance(args[0], int):
+        return Poly.var(args[0])
+    if op == "not" and len(args) == 1:
+        child = ("bit", args[0]) if isinstance(args[0], int) else args[0]
+        return bool_expr_to_poly(child).plus_one()
+    if op in ("and", "or", "xor") and len(args) >= 2:
+        parts = [bool_expr_to_poly(x) for x in args]
+        out = parts[0]
+        for part in parts[1:]:
+            if op == "and": out = out * part
+            elif op == "xor": out = out + part
+            else: out = out + part + out * part
+        return out
+    if op == "ite" and len(args) == 3:
+        c, t, e = (bool_expr_to_poly(x) for x in args)
+        return c * t + c.plus_one() * e
+    raise ValueError(f"unsupported Boolean expression: {expr!r}")
+
+
 def lits_to_poly(lits: Sequence[Tuple[int, int]]) -> Poly:
     p = Poly.one()
     for bit, val in lits:
@@ -106,14 +136,8 @@ def lits_to_poly(lits: Sequence[Tuple[int, int]]) -> Poly:
 
 
 def rewrite_spec_to_poly(spec: Sequence[Tuple]) -> Tuple[Poly, ...]:
-    out = []
-    for e in spec:
-        kind = e[0]
-        if kind == "const": out.append(Poly.const(e[1]))
-        elif kind == "var": out.append(Poly.var(e[1]))
-        elif kind == "not": out.append(Poly.var(e[1]).plus_one())
-        else: raise ValueError(f"unknown rewrite expression {e!r}")
-    return tuple(out)
+    """Compile legacy or general Boolean ASTs for output-header bits."""
+    return tuple(bool_expr_to_poly(e) for e in spec)
 
 
 # ----------------------------------------------------------------------
@@ -195,12 +219,13 @@ class Rule:
     # Extra conjunctive cubes OR-ed with match_lits.  The rule matches header h
     # iff at least one of (match_lits, *match_alt) is satisfied by h.
     match_alt: Tuple[Tuple[Tuple[int, int], ...], ...] = ()
+    match_expr: Tuple = None  # general Boolean AST; if set, supersedes DNF cubes
 
     def cubes(self) -> Tuple[Tuple[Tuple[int, int], ...], ...]:
         return (self.match_lits,) + tuple(self.match_alt)
 
     def is_conjunctive(self) -> bool:
-        return not self.match_alt
+        return self.match_expr is None and not self.match_alt
 
 
 def with_fields(r: Rule, **kw) -> Rule:

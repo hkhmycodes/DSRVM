@@ -40,6 +40,7 @@ def main():
     tm = [load(p) for p in sorted(args.in_dir.glob("tablemiss*.json"))]
     ovs = load(args.in_dir / "ovs.json")
     selftest = load(args.in_dir / "selftest.json")
+    generalized_selftest = load(args.in_dir / "generalized_selftest.json")
 
     failed = []
 
@@ -49,13 +50,14 @@ def main():
     a_dis = sum(len(d["disagreements"]) for d in A)
     a_inv = sum(len(d["invariant_failures"]) for d in A)
     a_wit = sum(d.get("n_witness_failures", 0) for d in A)
+    a_decomp = sum(len(d.get("decomposition_failures", [])) for d in A)
     cls = {k: Counter() for k in CLASS_ORDER}
     cov = Counter()
     for d in A:
         for k, v in d["per_class"].items():
             cls.setdefault(k, Counter()).update(v)
         cov.update(d.get("coverage", {}))
-    if a_f_mis or a_dis or a_inv or a_wit:
+    if a_f_mis or a_dis or a_inv or a_wit or a_decomp:
         failed.append("Part A")
 
     # ------------------------------------------------------------- Part B
@@ -67,26 +69,33 @@ def main():
     b_loc = sum(len(d["locality_failures"]) for d in B)
     b_inv = sum(len(d.get("invariant_failures", [])) for d in B)
     b_wit = sum(len(d.get("witness_failures", [])) for d in B)
+    b_decomp = sum(len(d.get("decomposition_failures", [])) for d in B)
+    b_incremental = sum(len(d.get("incremental_failures", [])) for d in B)
+    fragment_rebuilds = sum(d.get("device_fragment_rebuilds", 0) for d in B)
     b_intents, b_events, b_verd = Counter(), Counter(), Counter()
     for d in B:
         b_intents.update(d.get("intent_hist", {}))
         b_events.update(d.get("event_hist", {}))
         b_verd.update(d.get("verdict_hist", {}))
-    if b_f_mis or b_dis or b_loc or b_inv or b_wit:
+    if b_f_mis or b_dis or b_loc or b_inv or b_wit or b_decomp or b_incremental:
         failed.append("Part B")
 
     tm_pass = bool(tm) and all(d.get("pass") for d in tm)
     if tm and not tm_pass: failed.append("table-miss")
     if ovs and not ovs.get("skipped") and ovs.get("n_mismatch", 0): failed.append("OVS")
     if selftest and not selftest.get("all_detected", True): failed.append("selftest")
+    if not generalized_selftest or not generalized_selftest.get("all_passed", False):
+        failed.append("generalized self-test")
 
     L = []
     L.append("# Experiment 1 --- Semantic Consistency (RQ1)\n")
     prof = (A[0].get("profile") if A else None) or {}
-    L.append("**Scope.** Matches are disjunctions of conjunctive cubes "
-             f"(extra-cube probability {prof.get('dnf_prob')}); rewrites are "
-             f"per-bit `{{const,var,not}}` (non-identity probability "
-             f"{prof.get('rewrite_prob')}); trace predicates come from "
+    L.append("**Scope.** Legacy matches use DNF cubes "
+             f"(extra-cube probability {prof.get('dnf_prob')}); legacy rewrites use per-bit `{{const,var,not}}` "
+             f"(non-identity probability {prof.get('rewrite_prob')}). General Boolean match/rewrite generation "
+             f"probabilities are {prof.get('general_match_prob', 0.0)}/{prof.get('general_rewrite_prob', 0.0)}. "
+             "The public forwarding path uses device-local compilation and disjoint composition, with a monolithic cross-check. "
+             "Trace predicates come from "
              "`{reach, reach_avoid, loop_free, blackhole_free, any}`; local "
              "constraints from `{not_next_hop, not_port, forbid_header, "
              "preserve_bits}`.  Equal-priority ties are broken by the lower "
@@ -101,15 +110,17 @@ def main():
     L.append(f"- N_B,event (effective post-event transitions): **{N_Be}**")
     L.append(f"- Part A: {a_dis} verdict disagreements, {a_f_mis} instances with a "
              f"forwarding mismatch, {a_wit} witness-replay failures, {a_inv} "
-             f"invariant failures over N_A = {N_A}.")
+             f"invariant failures and {a_decomp} device-composition failures over N_A = {N_A}.")
     L.append(f"- Part B: {b_dis} verdict disagreements, {b_f_mis} states with a "
              f"forwarding mismatch, {b_wit} witness-replay failures, {b_loc} "
-             f"locality failures, {b_inv} invariant failures over N_B,state = {N_Bs} "
-             f"(N_B = {N_B} independent scenarios).")
-    if not (a_dis or a_f_mis or a_wit or a_inv):
+             f"locality failures, {b_inv} invariant failures, {b_decomp} fresh-composition "
+             f"failures and {b_incremental} incremental-composition failures over "
+             f"N_B,state = {N_Bs} (N_B = {N_B} independent scenarios).")
+    L.append(f"- Device fragments compiled across Part B initializations/updates: {fragment_rebuilds}.")
+    if not (a_dis or a_f_mis or a_wit or a_inv or a_decomp):
         L.append(f"- Optional confidence statement (rule of three, 95%): Part A "
                  f"disagreement rate < {upper95_zero(N_A)} per independent scenario.")
-    if not (b_dis or b_f_mis or b_wit or b_loc or b_inv):
+    if not (b_dis or b_f_mis or b_wit or b_loc or b_inv or b_decomp or b_incremental):
         L.append(f"- Optional confidence statement (rule of three, 95%): Part B "
                  f"failure rate < {upper95_zero(N_B)} per independent scenario "
                  f"(based on N_B, not on the correlated N_B,state).")
@@ -138,7 +149,9 @@ def main():
         L.append(f"Fragment actually exercised (Part A, mutated states): "
                  f"{cov['rules']} non-table-miss rules, "
                  f"{100*cov['rules_dnf']/cov['rules']:.0f}% with extra OR-ed match cubes, "
-                 f"{100*cov['rules_rewrite']/cov['rules']:.0f}% with a non-identity rewrite.")
+                 f"{100*cov['rules_rewrite']/cov['rules']:.0f}% with a non-identity rewrite, "
+                 f"{100*cov.get('rules_general_match', 0)/cov['rules']:.0f}% with general Boolean match ASTs, "
+                 f"and {cov.get('general_rewrite_bits', 0)} general rewrite output bits.")
     s_sum = sum(c["S_size_sum"] for c in cls.values())
     s_raw = sum(c["S_raw_size_sum"] for c in cls.values())
     if s_raw:
@@ -167,6 +180,11 @@ def main():
     if selftest is not None:
         L.append("## Harness self-test (injected DSRVM bugs)\n")
         L.append(f"- detected {selftest['n_detected']}/{selftest['n_mutants']} injected bugs")
+        L.append("")
+    if generalized_selftest is not None:
+        L.append("## General Boolean and device-decomposition self-test\n")
+        L.append(f"- passed: {generalized_selftest.get('all_passed')}")
+        L.append(f"- checks: {generalized_selftest.get('checks', {})}")
         L.append("")
 
     args.out.parent.mkdir(parents=True, exist_ok=True)

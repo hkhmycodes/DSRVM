@@ -44,6 +44,8 @@ while [[ $# -gt 0 ]]; do
     --no-selftest) SELFTEST=0; shift ;;
     --dnf-prob) GEN_ARGS+=(--dnf-prob "$2"); shift 2 ;;
     --rewrite-prob) GEN_ARGS+=(--rewrite-prob "$2"); shift 2 ;;
+    --general-match-prob) GEN_ARGS+=(--general-match-prob "$2"); shift 2 ;;
+    --general-rewrite-prob) GEN_ARGS+=(--general-rewrite-prob "$2"); shift 2 ;;
     -h|--help) sed -n '2,15p' "$0"; exit 0 ;;
     *) echo "unknown option: $1" >&2; exit 2 ;;
   esac
@@ -92,8 +94,11 @@ if [[ "$SELFTEST" -eq 1 ]]; then
   "$PY" selftest.py --out "$OUT_DIR/selftest.json" || FAIL=1
 fi
 
+echo; echo "[5] General Boolean + device-decomposition self-test"
+"$PY" generalized_selftest.py --out "$OUT_DIR/generalized_selftest.json" || FAIL=1
+
 if [[ "$OVS" -eq 1 ]]; then
-  echo; echo "[5] OVS cross-check (supplementary)"
+  echo; echo "[6] OVS cross-check (supplementary)"
   bash supplementary/start_ovs_userspace.sh || true
   "$PY" supplementary/ovs_crosscheck.py --seed "${SEEDS[0]}" \
       --per-class "$OVS_PER_CLASS" --out "$OUT_DIR/ovs.json" || FAIL=1

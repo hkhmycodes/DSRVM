@@ -29,6 +29,8 @@ class Profile:
     dnf_prob: float = 0.25       # P(rule gets extra OR-ed cubes)
     rewrite_prob: float = 0.25   # P(rule gets a non-identity rewrite)
     ovs_subset: bool = False     # restrict to OVS-representable rules
+    general_match_prob: float = 0.0
+    general_rewrite_prob: float = 0.0
 
 
 PROFILE = Profile()
@@ -36,13 +38,22 @@ PROFILE = Profile()
 
 def configure(dnf_prob: Optional[float] = None,
               rewrite_prob: Optional[float] = None,
-              ovs_subset: Optional[bool] = None) -> Profile:
+              ovs_subset: Optional[bool] = None,
+              general_match_prob: Optional[float] = None,
+              general_rewrite_prob: Optional[float] = None) -> Profile:
     """Set the module-wide generation profile (call once, before generating)."""
     if dnf_prob is not None: PROFILE.dnf_prob = dnf_prob
     if rewrite_prob is not None: PROFILE.rewrite_prob = rewrite_prob
     if ovs_subset is not None: PROFILE.ovs_subset = ovs_subset
+    if general_match_prob is not None: PROFILE.general_match_prob = general_match_prob
+    if general_rewrite_prob is not None: PROFILE.general_rewrite_prob = general_rewrite_prob
+    for name in ("dnf_prob", "rewrite_prob", "general_match_prob", "general_rewrite_prob"):
+        value = getattr(PROFILE, name)
+        if not 0.0 <= value <= 1.0: raise ValueError(f"{name} must be in [0,1]")
     if PROFILE.ovs_subset:
         PROFILE.dnf_prob = 0.0
+        PROFILE.general_match_prob = 0.0
+        PROFILE.general_rewrite_prob = 0.0
     return PROFILE
 
 
@@ -53,11 +64,15 @@ def add_cli_args(ap) -> None:
     ap.add_argument("--rewrite-prob", type=float, default=None,
                     help="probability that a rule has a non-identity rewrite "
                          "(default 0.25; 0 = identity rewrites only)")
+    ap.add_argument("--general-match-prob", type=float, default=None)
+    ap.add_argument("--general-rewrite-prob", type=float, default=None)
 
 
 def configure_from_args(args) -> Profile:
     return configure(dnf_prob=getattr(args, "dnf_prob", None),
-                     rewrite_prob=getattr(args, "rewrite_prob", None))
+                     rewrite_prob=getattr(args, "rewrite_prob", None),
+                     general_match_prob=getattr(args, "general_match_prob", None),
+                     general_rewrite_prob=getattr(args, "general_rewrite_prob", None))
 
 
 def random_topology(rng: random.Random, b: int, n_devices: int,
@@ -85,6 +100,21 @@ def random_cube(rng, ctx, min_lits=0, max_lits=3) -> Tuple[Tuple[int, int], ...]
     return tuple(sorted((bit, rng.randint(0, 1)) for bit in bits))
 
 
+def random_bool_expr(rng, ctx, depth=2):
+    """Generate a bounded Boolean AST over header bits."""
+    if depth <= 0:
+        if rng.random() < 0.12: return ("const", rng.randint(0, 1))
+        return ("bit", rng.randrange(ctx.b))
+    op = rng.choice(("and", "or", "xor", "not", "ite"))
+    if op == "not": return ("not", random_bool_expr(rng, ctx, depth - 1))
+    if op == "ite":
+        return ("ite", random_bool_expr(rng, ctx, depth - 1),
+                random_bool_expr(rng, ctx, depth - 1),
+                random_bool_expr(rng, ctx, depth - 1))
+    return (op, random_bool_expr(rng, ctx, depth - 1),
+            random_bool_expr(rng, ctx, depth - 1))
+
+
 def random_match(rng, ctx):
     """Return (match_lits, match_alt)."""
     lits = random_cube(rng, ctx)
@@ -104,24 +134,32 @@ def random_bit_expr(rng, ctx):
 
 
 def random_rewrite(rng, ctx, avoid=()) -> Tuple[Tuple, ...]:
-    """Random rewrite; output positions in `avoid` are always left as identity."""
+    """Generate legacy rewrites plus optional general Boolean output functions."""
     rw = list(identity_rewrite(ctx.b))
     free = [i for i in range(ctx.b) if i not in avoid]
     if free and rng.random() < PROFILE.rewrite_prob:
         for i in rng.sample(free, rng.randint(1, min(2, len(free)))):
             rw[i] = random_bit_expr(rng, ctx)
+    if free and not PROFILE.ovs_subset and rng.random() < PROFILE.general_rewrite_prob:
+        for i in rng.sample(free, rng.randint(1, min(2, len(free)))):
+            rw[i] = random_bool_expr(rng, ctx, depth=2)
     return tuple(rw)
 
 
 def random_rule(rng, ctx, rid, device, port=None, priority=None,
                 avoid=()) -> Rule:
     lits, alt = random_match(rng, ctx)
+    expr = None
+    if not PROFILE.ovs_subset and rng.random() < PROFILE.general_match_prob:
+        expr = random_bool_expr(rng, ctx, depth=2)
+        lits, alt = (), ()
     if port is None:
         port = rng.choice(ctx.ports_of[device]) if ctx.ports_of[device] else DROP
     if priority is None:
         priority = rng.randint(1, 10)
     return Rule(rid=rid, device=device, match_lits=lits, match_alt=alt,
-                rewrite=random_rewrite(rng, ctx, avoid), port=port, priority=priority)
+                rewrite=random_rewrite(rng, ctx, avoid), port=port,
+                priority=priority, match_expr=expr)
 
 
 def random_rules(rng, ctx, per_device=3, start_rid=0, avoid=()) -> Tuple[Rule, ...]:
@@ -562,8 +600,12 @@ def _modified_rule(rng, ctx, r: Rule) -> Optional[Rule]:
                 return with_fields(r, rewrite=tuple(lst))
         else:
             lits, alt = random_match(rng, ctx)
-            if (lits, alt) != (r.match_lits, r.match_alt):
-                return with_fields(r, match_lits=lits, match_alt=alt)
+            expr = None
+            if not PROFILE.ovs_subset and rng.random() < PROFILE.general_match_prob:
+                expr = random_bool_expr(rng, ctx, depth=2)
+                lits, alt = (), ()
+            if (lits, alt, expr) != (r.match_lits, r.match_alt, r.match_expr):
+                return with_fields(r, match_lits=lits, match_alt=alt, match_expr=expr)
     return None
 
 

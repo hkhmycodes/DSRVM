@@ -121,7 +121,7 @@ def run(args):
         for r in mut.rules:
             if r.is_table_miss: continue
             coverage["rules"] += 1
-            coverage["rules_dnf"] += int(not r.is_conjunctive())
+            coverage["rules_dnf"] += int(r.match_expr is None and bool(r.match_alt))
             coverage["rules_rewrite"] += int(
                 r.rewrite != generator.identity_rewrite(ctx.b))
 

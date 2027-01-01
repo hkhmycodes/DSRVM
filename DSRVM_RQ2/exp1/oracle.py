@@ -22,8 +22,42 @@ def _cube_matches(lits, header: int) -> bool:
     return True
 
 
-def _matches(r: Rule, header: int) -> bool:
-    """Procedural match: some cube of the rule is satisfied by the header."""
+def _eval_bool_expr(expr, header: int, b: int) -> int:
+    """Independent recursive evaluator; deliberately does not use Poly."""
+    if isinstance(expr, bool): return int(expr)
+    if isinstance(expr, int):
+        if expr not in (0, 1): raise ValueError(f"Boolean constants must be 0 or 1: {expr}")
+        return expr
+    if not isinstance(expr, (tuple, list)) or not expr:
+        raise ValueError(f"invalid Boolean expression: {expr!r}")
+    op, *args = expr
+    if op == "const" and len(args) == 1 and args[0] in (0, 1, False, True):
+        return int(args[0])
+    if op in ("bit", "var") and len(args) == 1:
+        i = args[0]
+        if not isinstance(i, int) or not 0 <= i < b:
+            raise ValueError(f"bit index out of range: {i!r}")
+        return (header >> i) & 1
+    if op == "not" and len(args) == 1:
+        child = ("bit", args[0]) if isinstance(args[0], int) else args[0]
+        return 1 - _eval_bool_expr(child, header, b)
+    if op in ("and", "or", "xor") and len(args) >= 2:
+        vals = [_eval_bool_expr(x, header, b) for x in args]
+        if op == "and": return int(all(vals))
+        if op == "or": return int(any(vals))
+        out = 0
+        for val in vals: out ^= val
+        return out
+    if op == "ite" and len(args) == 3:
+        branch = args[1] if _eval_bool_expr(args[0], header, b) else args[2]
+        return _eval_bool_expr(branch, header, b)
+    raise ValueError(f"unsupported Boolean expression: {expr!r}")
+
+
+def _matches(r: Rule, header: int, b: int) -> bool:
+    """Independent procedural evaluation for Boolean ASTs and legacy DNF."""
+    if r.match_expr is not None:
+        return bool(_eval_bool_expr(r.match_expr, header, b))
     for cube in r.cubes():
         if _cube_matches(cube, header):
             return True
@@ -33,20 +67,16 @@ def _matches(r: Rule, header: int) -> bool:
 def _apply_rewrite(r: Rule, header: int, b: int) -> int:
     out = 0
     for i, expr in enumerate(r.rewrite):
-        kind = expr[0]
-        if kind == "const": bit = expr[1]
-        elif kind == "var": bit = (header >> expr[1]) & 1
-        elif kind == "not": bit = 1 - ((header >> expr[1]) & 1)
-        else: raise ValueError(expr)
-        if bit: out |= (1 << i)
+        if _eval_bool_expr(expr, header, b):
+            out |= (1 << i)
     return out
 
 
-def select_rule(snap: Snapshot, header: int, device: int) -> Optional[Rule]:
+def select_rule(snap: Snapshot, header: int, device: int, b: Optional[int] = None) -> Optional[Rule]:
     best = None
     for r in snap.rules:
         if r.device != device: continue
-        if not _matches(r, header): continue
+        if not _matches(r, header, b if b is not None else 64): continue
         # Highest priority wins; equal priorities: the LOWER rule id wins
         # (the fixed tie-breaker of the model; dsrvm.effective_matches orders
         # rules by (-priority, rid) to the same effect).
@@ -57,7 +87,7 @@ def select_rule(snap: Snapshot, header: int, device: int) -> Optional[Rule]:
 
 def step(ctx: Context, snap: Snapshot, z: Tuple[int, int]):
     header, device = z
-    r = select_rule(snap, header, device)
+    r = select_rule(snap, header, device, b=ctx.b)
     if r is None:
         raise RuntimeError(f"oracle: no matching rule at z={z} "
                            f"(table-miss missing for device {device})")
