@@ -1,0 +1,3480 @@
+{
+  "experiment": "DSRVM-RQ2-fat-tree-orchestrated",
+  "workload": "fat-tree-k4-b4-s2.workload.json",
+  "workload_sha256": "c6731a673ef25316b7bda49a7e2ce2b43a726ff428c78fd98a4b2924c5bb0eb5",
+  "topology": {
+    "topology": "k-ary-fat-tree",
+    "k": 4,
+    "switches": 20,
+    "edge_switches": 8,
+    "aggregation_switches": 8,
+    "core_switches": 4,
+    "hosts_represented_by_edge_subnets": 16,
+    "undirected_switch_links": 32,
+    "directed_switch_links": 64,
+    "destination_subnets": 8,
+    "seed": 2,
+    "impact_batch_size": 4,
+    "loop_destination_edge": "edge-0-0",
+    "loop_update_order": "ingress-safe: redirect edge-0-1, redirect agg-0-0, then add edge-0-0; restore in inverse dependency order",
+    "forwarding_fragment": "single-table, one next hop, destination-prefix, unchanged headers, fixed links"
+  },
+  "host": {
+    "platform": "Linux-5.15.0-139-generic-x86_64-with-glibc2.31",
+    "python": "3.15.3",
+    "machine": "x86_64",
+    "logical_cpus": 4
+  },
+  "method": {
+    "engines": [
+      "incremental-fec"
+    ],
+    "tracks": [
+      "reach"
+    ],
+    "worker_counts": [
+      1
+    ],
+    "fec_min_savings": [
+      0.2
+    ],
+    "parallelism": "device-local prefix-table workers + packet-class graph/cache workers; coordinator merges slices and commits one verdict per atomic batch",
+    "timing_boundary": "update delivered to post-batch verdict; pool startup reported separately; input parsing excluded",
+    "memory_boundary": "sampled parent plus live process-pool children; sampling interval 10 ms",
+    "independent_validation": "post-timing graph walk over every packet-class transition and every measured source",
+    "diagnostic_audit_metrics": "enabled"
+  },
+  "results": [
+    {
+      "engine": "incremental-fec",
+      "track": "reach",
+      "fec_min_saving": 0.2,
+      "workers": 1,
+      "parallel_backend": "serial",
+      "worker_pool_startup_ms": 0.0,
+      "warmups": 1,
+      "repeats": 5,
+      "initial_construction_ms": {
+        "count": 5,
+        "median": 1.510053,
+        "p95": 1.666158,
+        "p99": 1.666158,
+        "min": 1.491582,
+        "max": 1.666158
+      },
+      "initial_verification_ms": {
+        "count": 5,
+        "median": 0.645898,
+        "p95": 0.852657,
+        "p99": 0.852657,
+        "min": 0.250201,
+        "max": 0.852657
+      },
+      "update_maintenance_ms": {
+        "count": 30,
+        "median": 0.46271450000000003,
+        "p95": 0.528709,
+        "p99": 0.547139,
+        "min": 0.364507,
+        "max": 0.547139
+      },
+      "update_verification_ms": {
+        "count": 30,
+        "median": 0.1929955,
+        "p95": 0.260924,
+        "p99": 0.321351,
+        "min": 0.159783,
+        "max": 0.321351
+      },
+      "update_to_verdict_ms": {
+        "count": 30,
+        "median": 0.656245,
+        "p95": 0.742345,
+        "p99": 0.762106,
+        "min": 0.537344,
+        "max": 0.762106
+      },
+      "peak_parent_rss_kib_sampled": 23920,
+      "peak_worker_rss_kib_sampled": 0,
+      "peak_process_tree_rss_kib_sampled": 23920,
+      "runs": [
+        [
+          {
+            "snapshot": 0,
+            "event": "initial",
+            "event_kind": "initial",
+            "update_count": 0,
+            "rule_count": 152,
+            "packet_classes": 10,
+            "changed_interval_count": 0,
+            "changed_device_count": 0,
+            "safe_source_count": 0,
+            "safe_source_class_pairs": 0,
+            "safe_source_fraction": 0.0,
+            "max_safe_sources_per_interval": 0,
+            "maintenance_ms": 1.6377,
+            "verification_ms": 0.624017,
+            "update_to_verdict_ms": null,
+            "fec_group_count": 48,
+            "fec_membership_count": 160,
+            "mean_memberships_per_fec": 3.3333333333333335,
+            "fec_sparse_mask_count": 0,
+            "fec_dense_mask_count": 0,
+            "fec_packed_mask_count": 48,
+            "fec_mask_payload_bytes": 96,
+            "fec_mask_wrapper_bytes": 0,
+            "fec_fallback_device_count": 4,
+            "fec_fallback_class_assignments": 40,
+            "fec_fallback_bytes": 1420,
+            "fec_successor_index_bytes": 4224,
+            "fec_class_successor_bytes": 480,
+            "fec_structure_bytes": 10076,
+            "fec_min_saving": 0.2
+          },
+          {
+            "snapshot": 1,
+            "event": "impact-drop",
+            "event_kind": "multi-device-blackhole",
+            "update_count": 4,
+            "rule_count": 152,
+            "packet_classes": 10,
+            "changed_interval_count": 4,
+            "changed_device_count": 4,
+            "safe_source_count": 12,
+            "safe_source_class_pairs": 13,
+            "safe_source_fraction": 0.1625,
+            "max_safe_sources_per_interval": 10,
+            "maintenance_ms": 0.392259,
+            "verification_ms": 0.161164,
+            "update_to_verdict_ms": 0.553423,
+            "fec_group_count": 48,
+            "fec_membership_count": 160,
+            "mean_memberships_per_fec": 3.3333333333333335,
+            "fec_sparse_mask_count": 0,
+            "fec_dense_mask_count": 0,
+            "fec_packed_mask_count": 48,
+            "fec_mask_payload_bytes": 96,
+            "fec_mask_wrapper_bytes": 0,
+            "fec_fallback_device_count": 4,
+            "fec_fallback_class_assignments": 40,
+            "fec_fallback_bytes": 1420,
+            "fec_successor_index_bytes": 4224,
+            "fec_class_successor_bytes": 480,
+            "fec_structure_bytes": 10076,
+            "fec_min_saving": 0.2
+          },
+          {
+            "snapshot": 2,
+            "event": "impact-restore",
+            "event_kind": "multi-device-restore",
+            "update_count": 4,
+            "rule_count": 152,
+            "packet_classes": 10,
+            "changed_interval_count": 4,
+            "changed_device_count": 4,
+            "safe_source_count": 12,
+            "safe_source_class_pairs": 13,
+            "safe_source_fraction": 0.1625,
+            "max_safe_sources_per_interval": 10,
+            "maintenance_ms": 0.467165,
+            "verification_ms": 0.175973,
+            "update_to_verdict_ms": 0.643138,
+            "fec_group_count": 48,
+            "fec_membership_count": 160,
+            "mean_memberships_per_fec": 3.3333333333333335,
+            "fec_sparse_mask_count": 0,
+            "fec_dense_mask_count": 0,
+            "fec_packed_mask_count": 48,
+            "fec_mask_payload_bytes": 96,
+            "fec_mask_wrapper_bytes": 0,
+            "fec_fallback_device_count": 4,
+            "fec_fallback_class_assignments": 40,
+            "fec_fallback_bytes": 1420,
+            "fec_successor_index_bytes": 4224,
+            "fec_class_successor_bytes": 480,
+            "fec_structure_bytes": 10076,
+            "fec_min_saving": 0.2
+          },
+          {
+            "snapshot": 3,
+            "event": "loop-insert",
+            "event_kind": "positive-loop-insertion",
+            "update_count": 3,
+            "rule_count": 153,
+            "packet_classes": 10,
+            "changed_interval_count": 1,
+            "changed_device_count": 3,
+            "safe_source_count": 20,
+            "safe_source_class_pairs": 20,
+            "safe_source_fraction": 1.0,
+            "max_safe_sources_per_interval": 20,
+            "maintenance_ms": 0.45863,
+            "verification_ms": 0.260924,
+            "update_to_verdict_ms": 0.719554,
+            "fec_group_count": 48,
+            "fec_membership_count": 160,
+            "mean_memberships_per_fec": 3.3333333333333335,
+            "fec_sparse_mask_count": 0,
+            "fec_dense_mask_count": 0,
+            "fec_packed_mask_count": 48,
+            "fec_mask_payload_bytes": 96,
+            "fec_mask_wrapper_bytes": 0,
+            "fec_fallback_device_count": 4,
+            "fec_fallback_class_assignments": 40,
+            "fec_fallback_bytes": 1420,
+            "fec_successor_index_bytes": 4224,
+            "fec_class_successor_bytes": 480,
+            "fec_structure_bytes": 10076,
+            "fec_min_saving": 0.2
+          },
+          {
+            "snapshot": 4,
+            "event": "unrelated-update",
+            "event_kind": "unrelated-batch-during-loop",
+            "update_count": 4,
+            "rule_count": 153,
+            "packet_classes": 10,
+            "changed_interval_count": 4,
+            "changed_device_count": 4,
+            "safe_source_count": 13,
+            "safe_source_class_pairs": 13,
+            "safe_source_fraction": 0.1625,
+            "max_safe_sources_per_interval": 10,
+            "maintenance_ms": 0.400739,
+            "verification_ms": 0.204481,
+            "update_to_verdict_ms": 0.60522,
+            "fec_group_count": 48,
+            "fec_membership_count": 160,
+            "mean_memberships_per_fec": 3.3333333333333335,
+            "fec_sparse_mask_count": 0,
+            "fec_dense_mask_count": 0,
+            "fec_packed_mask_count": 48,
+            "fec_mask_payload_bytes": 96,
+            "fec_mask_wrapper_bytes": 0,
+            "fec_fallback_device_count": 4,
+            "fec_fallback_class_assignments": 40,
+            "fec_fallback_bytes": 1420,
+            "fec_successor_index_bytes": 4224,
+            "fec_class_successor_bytes": 480,
+            "fec_structure_bytes": 10076,
+            "fec_min_saving": 0.2
+          },
+          {
+            "snapshot": 5,
+            "event": "unrelated-restore",
+            "event_kind": "unrelated-restore-during-loop",
+            "update_count": 4,
+            "rule_count": 153,
+            "packet_classes": 10,
+            "changed_interval_count": 4,
+            "changed_device_count": 4,
+            "safe_source_count": 13,
+            "safe_source_class_pairs": 13,
+            "safe_source_fraction": 0.1625,
+            "max_safe_sources_per_interval": 10,
+            "maintenance_ms": 0.528709,
+            "verification_ms": 0.194748,
+            "update_to_verdict_ms": 0.723457,
+            "fec_group_count": 48,
+            "fec_membership_count": 160,
+            "mean_memberships_per_fec": 3.3333333333333335,
+            "fec_sparse_mask_count": 0,
+            "fec_dense_mask_count": 0,
+            "fec_packed_mask_count": 48,
+            "fec_mask_payload_bytes": 96,
+            "fec_mask_wrapper_bytes": 0,
+            "fec_fallback_device_count": 4,
+            "fec_fallback_class_assignments": 40,
+            "fec_fallback_bytes": 1420,
+            "fec_successor_index_bytes": 4224,
+            "fec_class_successor_bytes": 480,
+            "fec_structure_bytes": 10076,
+            "fec_min_saving": 0.2
+          },
+          {
+            "snapshot": 6,
+            "event": "loop-remove",
+            "event_kind": "positive-loop-removal",
+            "update_count": 3,
+            "rule_count": 152,
+            "packet_classes": 10,
+            "changed_interval_count": 1,
+            "changed_device_count": 3,
+            "safe_source_count": 20,
+            "safe_source_class_pairs": 20,
+            "safe_source_fraction": 1.0,
+            "max_safe_sources_per_interval": 20,
+            "maintenance_ms": 0.364507,
+            "verification_ms": 0.177435,
+            "update_to_verdict_ms": 0.541942,
+            "fec_group_count": 48,
+            "fec_membership_count": 160,
+            "mean_memberships_per_fec": 3.3333333333333335,
+            "fec_sparse_mask_count": 0,
+            "fec_dense_mask_count": 0,
+            "fec_packed_mask_count": 48,
+            "fec_mask_payload_bytes": 96,
+            "fec_mask_wrapper_bytes": 0,
+            "fec_fallback_device_count": 4,
+            "fec_fallback_class_assignments": 40,
+            "fec_fallback_bytes": 1420,
+            "fec_successor_index_bytes": 4224,
+            "fec_class_successor_bytes": 480,
+            "fec_structure_bytes": 10076,
+            "fec_min_saving": 0.2
+          }
+        ],
+        [
+          {
+            "snapshot": 0,
+            "event": "initial",
+            "event_kind": "initial",
+            "update_count": 0,
+            "rule_count": 152,
+            "packet_classes": 10,
+            "changed_interval_count": 0,
+            "changed_device_count": 0,
+            "safe_source_count": 0,
+            "safe_source_class_pairs": 0,
+            "safe_source_fraction": 0.0,
+            "max_safe_sources_per_interval": 0,
+            "maintenance_ms": 1.666158,
+            "verification_ms": 0.250201,
+            "update_to_verdict_ms": null,
+            "fec_group_count": 48,
+            "fec_membership_count": 160,
+            "mean_memberships_per_fec": 3.3333333333333335,
+            "fec_sparse_mask_count": 0,
+            "fec_dense_mask_count": 0,
+            "fec_packed_mask_count": 48,
+            "fec_mask_payload_bytes": 96,
+            "fec_mask_wrapper_bytes": 0,
+            "fec_fallback_device_count": 4,
+            "fec_fallback_class_assignments": 40,
+            "fec_fallback_bytes": 1420,
+            "fec_successor_index_bytes": 4224,
+            "fec_class_successor_bytes": 480,
+            "fec_structure_bytes": 10076,
+            "fec_min_saving": 0.2
+          },
+          {
+            "snapshot": 1,
+            "event": "impact-drop",
+            "event_kind": "multi-device-blackhole",
+            "update_count": 4,
+            "rule_count": 152,
+            "packet_classes": 10,
+            "changed_interval_count": 4,
+            "changed_device_count": 4,
+            "safe_source_count": 12,
+            "safe_source_class_pairs": 13,
+            "safe_source_fraction": 0.1625,
+            "max_safe_sources_per_interval": 10,
+            "maintenance_ms": 0.448411,
+            "verification_ms": 0.163237,
+            "update_to_verdict_ms": 0.611648,
+            "fec_group_count": 48,
+            "fec_membership_count": 160,
+            "mean_memberships_per_fec": 3.3333333333333335,
+            "fec_sparse_mask_count": 0,
+            "fec_dense_mask_count": 0,
+            "fec_packed_mask_count": 48,
+            "fec_mask_payload_bytes": 96,
+            "fec_mask_wrapper_bytes": 0,
+            "fec_fallback_device_count": 4,
+            "fec_fallback_class_assignments": 40,
+            "fec_fallback_bytes": 1420,
+            "fec_successor_index_bytes": 4224,
+            "fec_class_successor_bytes": 480,
+            "fec_structure_bytes": 10076,
+            "fec_min_saving": 0.2
+          },
+          {
+            "snapshot": 2,
+            "event": "impact-restore",
+            "event_kind": "multi-device-restore",
+            "update_count": 4,
+            "rule_count": 152,
+            "packet_classes": 10,
+            "changed_interval_count": 4,
+            "changed_device_count": 4,
+            "safe_source_count": 12,
+            "safe_source_class_pairs": 13,
+            "safe_source_fraction": 0.1625,
+            "max_safe_sources_per_interval": 10,
+            "maintenance_ms": 0.465671,
+            "verification_ms": 0.180839,
+            "update_to_verdict_ms": 0.64651,
+            "fec_group_count": 48,
+            "fec_membership_count": 160,
+            "mean_memberships_per_fec": 3.3333333333333335,
+            "fec_sparse_mask_count": 0,
+            "fec_dense_mask_count": 0,
+            "fec_packed_mask_count": 48,
+            "fec_mask_payload_bytes": 96,
+            "fec_mask_wrapper_bytes": 0,
+            "fec_fallback_device_count": 4,
+            "fec_fallback_class_assignments": 40,
+            "fec_fallback_bytes": 1420,
+            "fec_successor_index_bytes": 4224,
+            "fec_class_successor_bytes": 480,
+            "fec_structure_bytes": 10076,
+            "fec_min_saving": 0.2
+          },
+          {
+            "snapshot": 3,
+            "event": "loop-insert",
+            "event_kind": "positive-loop-insertion",
+            "update_count": 3,
+            "rule_count": 153,
+            "packet_classes": 10,
+            "changed_interval_count": 1,
+            "changed_device_count": 3,
+            "safe_source_count": 20,
+            "safe_source_class_pairs": 20,
+            "safe_source_fraction": 1.0,
+            "max_safe_sources_per_interval": 20,
+            "maintenance_ms": 0.475005,
+            "verification_ms": 0.200362,
+            "update_to_verdict_ms": 0.675367,
+            "fec_group_count": 48,
+            "fec_membership_count": 160,
+            "mean_memberships_per_fec": 3.3333333333333335,
+            "fec_sparse_mask_count": 0,
+            "fec_dense_mask_count": 0,
+            "fec_packed_mask_count": 48,
+            "fec_mask_payload_bytes": 96,
+            "fec_mask_wrapper_bytes": 0,
+            "fec_fallback_device_count": 4,
+            "fec_fallback_class_assignments": 40,
+            "fec_fallback_bytes": 1420,
+            "fec_successor_index_bytes": 4224,
+            "fec_class_successor_bytes": 480,
+            "fec_structure_bytes": 10076,
+            "fec_min_saving": 0.2
+          },
+          {
+            "snapshot": 4,
+            "event": "unrelated-update",
+            "event_kind": "unrelated-batch-during-loop",
+            "update_count": 4,
+            "rule_count": 153,
+            "packet_classes": 10,
+            "changed_interval_count": 4,
+            "changed_device_count": 4,
+            "safe_source_count": 13,
+            "safe_source_class_pairs": 13,
+            "safe_source_fraction": 0.1625,
+            "max_safe_sources_per_interval": 10,
+            "maintenance_ms": 0.428793,
+            "verification_ms": 0.204991,
+            "update_to_verdict_ms": 0.633784,
+            "fec_group_count": 48,
+            "fec_membership_count": 160,
+            "mean_memberships_per_fec": 3.3333333333333335,
+            "fec_sparse_mask_count": 0,
+            "fec_dense_mask_count": 0,
+            "fec_packed_mask_count": 48,
+            "fec_mask_payload_bytes": 96,
+            "fec_mask_wrapper_bytes": 0,
+            "fec_fallback_device_count": 4,
+            "fec_fallback_class_assignments": 40,
+            "fec_fallback_bytes": 1420,
+            "fec_successor_index_bytes": 4224,
+            "fec_class_successor_bytes": 480,
+            "fec_structure_bytes": 10076,
+            "fec_min_saving": 0.2
+          },
+          {
+            "snapshot": 5,
+            "event": "unrelated-restore",
+            "event_kind": "unrelated-restore-during-loop",
+            "update_count": 4,
+            "rule_count": 153,
+            "packet_classes": 10,
+            "changed_interval_count": 4,
+            "changed_device_count": 4,
+            "safe_source_count": 13,
+            "safe_source_class_pairs": 13,
+            "safe_source_fraction": 0.1625,
+            "max_safe_sources_per_interval": 10,
+            "maintenance_ms": 0.476051,
+            "verification_ms": 0.190968,
+            "update_to_verdict_ms": 0.667019,
+            "fec_group_count": 48,
+            "fec_membership_count": 160,
+            "mean_memberships_per_fec": 3.3333333333333335,
+            "fec_sparse_mask_count": 0,
+            "fec_dense_mask_count": 0,
+            "fec_packed_mask_count": 48,
+            "fec_mask_payload_bytes": 96,
+            "fec_mask_wrapper_bytes": 0,
+            "fec_fallback_device_count": 4,
+            "fec_fallback_class_assignments": 40,
+            "fec_fallback_bytes": 1420,
+            "fec_successor_index_bytes": 4224,
+            "fec_class_successor_bytes": 480,
+            "fec_structure_bytes": 10076,
+            "fec_min_saving": 0.2
+          },
+          {
+            "snapshot": 6,
+            "event": "loop-remove",
+            "event_kind": "positive-loop-removal",
+            "update_count": 3,
+            "rule_count": 152,
+            "packet_classes": 10,
+            "changed_interval_count": 1,
+            "changed_device_count": 3,
+            "safe_source_count": 20,
+            "safe_source_class_pairs": 20,
+            "safe_source_fraction": 1.0,
+            "max_safe_sources_per_interval": 20,
+            "maintenance_ms": 0.381,
+            "verification_ms": 0.252925,
+            "update_to_verdict_ms": 0.633925,
+            "fec_group_count": 48,
+            "fec_membership_count": 160,
+            "mean_memberships_per_fec": 3.3333333333333335,
+            "fec_sparse_mask_count": 0,
+            "fec_dense_mask_count": 0,
+            "fec_packed_mask_count": 48,
+            "fec_mask_payload_bytes": 96,
+            "fec_mask_wrapper_bytes": 0,
+            "fec_fallback_device_count": 4,
+            "fec_fallback_class_assignments": 40,
+            "fec_fallback_bytes": 1420,
+            "fec_successor_index_bytes": 4224,
+            "fec_class_successor_bytes": 480,
+            "fec_structure_bytes": 10076,
+            "fec_min_saving": 0.2
+          }
+        ],
+        [
+          {
+            "snapshot": 0,
+            "event": "initial",
+            "event_kind": "initial",
+            "update_count": 0,
+            "rule_count": 152,
+            "packet_classes": 10,
+            "changed_interval_count": 0,
+            "changed_device_count": 0,
+            "safe_source_count": 0,
+            "safe_source_class_pairs": 0,
+            "safe_source_fraction": 0.0,
+            "max_safe_sources_per_interval": 0,
+            "maintenance_ms": 1.501756,
+            "verification_ms": 0.852657,
+            "update_to_verdict_ms": null,
+            "fec_group_count": 48,
+            "fec_membership_count": 160,
+            "mean_memberships_per_fec": 3.3333333333333335,
+            "fec_sparse_mask_count": 0,
+            "fec_dense_mask_count": 0,
+            "fec_packed_mask_count": 48,
+            "fec_mask_payload_bytes": 96,
+            "fec_mask_wrapper_bytes": 0,
+            "fec_fallback_device_count": 4,
+            "fec_fallback_class_assignments": 40,
+            "fec_fallback_bytes": 1420,
+            "fec_successor_index_bytes": 4224,
+            "fec_class_successor_bytes": 480,
+            "fec_structure_bytes": 10076,
+            "fec_min_saving": 0.2
+          },
+          {
+            "snapshot": 1,
+            "event": "impact-drop",
+            "event_kind": "multi-device-blackhole",
+            "update_count": 4,
+            "rule_count": 152,
+            "packet_classes": 10,
+            "changed_interval_count": 4,
+            "changed_device_count": 4,
+            "safe_source_count": 12,
+            "safe_source_class_pairs": 13,
+            "safe_source_fraction": 0.1625,
+            "max_safe_sources_per_interval": 10,
+            "maintenance_ms": 0.386466,
+            "verification_ms": 0.163158,
+            "update_to_verdict_ms": 0.549624,
+            "fec_group_count": 48,
+            "fec_membership_count": 160,
+            "mean_memberships_per_fec": 3.3333333333333335,
+            "fec_sparse_mask_count": 0,
+            "fec_dense_mask_count": 0,
+            "fec_packed_mask_count": 48,
+            "fec_mask_payload_bytes": 96,
+            "fec_mask_wrapper_bytes": 0,
+            "fec_fallback_device_count": 4,
+            "fec_fallback_class_assignments": 40,
+            "fec_fallback_bytes": 1420,
+            "fec_successor_index_bytes": 4224,
+            "fec_class_successor_bytes": 480,
+            "fec_structure_bytes": 10076,
+            "fec_min_saving": 0.2
+          },
+          {
+            "snapshot": 2,
+            "event": "impact-restore",
+            "event_kind": "multi-device-restore",
+            "update_count": 4,
+            "rule_count": 152,
+            "packet_classes": 10,
+            "changed_interval_count": 4,
+            "changed_device_count": 4,
+            "safe_source_count": 12,
+            "safe_source_class_pairs": 13,
+            "safe_source_fraction": 0.1625,
+            "max_safe_sources_per_interval": 10,
+            "maintenance_ms": 0.498221,
+            "verification_ms": 0.180103,
+            "update_to_verdict_ms": 0.678324,
+            "fec_group_count": 48,
+            "fec_membership_count": 160,
+            "mean_memberships_per_fec": 3.3333333333333335,
+            "fec_sparse_mask_count": 0,
+            "fec_dense_mask_count": 0,
+            "fec_packed_mask_count": 48,
+            "fec_mask_payload_bytes": 96,
+            "fec_mask_wrapper_bytes": 0,
+            "fec_fallback_device_count": 4,
+            "fec_fallback_class_assignments": 40,
+            "fec_fallback_bytes": 1420,
+            "fec_successor_index_bytes": 4224,
+            "fec_class_successor_bytes": 480,
+            "fec_structure_bytes": 10076,
+            "fec_min_saving": 0.2
+          },
+          {
+            "snapshot": 3,
+            "event": "loop-insert",
+            "event_kind": "positive-loop-insertion",
+            "update_count": 3,
+            "rule_count": 153,
+            "packet_classes": 10,
+            "changed_interval_count": 1,
+            "changed_device_count": 3,
+            "safe_source_count": 20,
+            "safe_source_class_pairs": 20,
+            "safe_source_fraction": 1.0,
+            "max_safe_sources_per_interval": 20,
+            "maintenance_ms": 0.459758,
+            "verification_ms": 0.2301,
+            "update_to_verdict_ms": 0.689858,
+            "fec_group_count": 48,
+            "fec_membership_count": 160,
+            "mean_memberships_per_fec": 3.3333333333333335,
+            "fec_sparse_mask_count": 0,
+            "fec_dense_mask_count": 0,
+            "fec_packed_mask_count": 48,
+            "fec_mask_payload_bytes": 96,
+            "fec_mask_wrapper_bytes": 0,
+            "fec_fallback_device_count": 4,
+            "fec_fallback_class_assignments": 40,
+            "fec_fallback_bytes": 1420,
+            "fec_successor_index_bytes": 4224,
+            "fec_class_successor_bytes": 480,
+            "fec_structure_bytes": 10076,
+            "fec_min_saving": 0.2
+          },
+          {
+            "snapshot": 4,
+            "event": "unrelated-update",
+            "event_kind": "unrelated-batch-during-loop",
+            "update_count": 4,
+            "rule_count": 153,
+            "packet_classes": 10,
+            "changed_interval_count": 4,
+            "changed_device_count": 4,
+            "safe_source_count": 13,
+            "safe_source_class_pairs": 13,
+            "safe_source_fraction": 0.1625,
+            "max_safe_sources_per_interval": 10,
+            "maintenance_ms": 0.468948,
+            "verification_ms": 0.181476,
+            "update_to_verdict_ms": 0.650424,
+            "fec_group_count": 48,
+            "fec_membership_count": 160,
+            "mean_memberships_per_fec": 3.3333333333333335,
+            "fec_sparse_mask_count": 0,
+            "fec_dense_mask_count": 0,
+            "fec_packed_mask_count": 48,
+            "fec_mask_payload_bytes": 96,
+            "fec_mask_wrapper_bytes": 0,
+            "fec_fallback_device_count": 4,
+            "fec_fallback_class_assignments": 40,
+            "fec_fallback_bytes": 1420,
+            "fec_successor_index_bytes": 4224,
+            "fec_class_successor_bytes": 480,
+            "fec_structure_bytes": 10076,
+            "fec_min_saving": 0.2
+          },
+          {
+            "snapshot": 5,
+            "event": "unrelated-restore",
+            "event_kind": "unrelated-restore-during-loop",
+            "update_count": 4,
+            "rule_count": 153,
+            "packet_classes": 10,
+            "changed_interval_count": 4,
+            "changed_device_count": 4,
+            "safe_source_count": 13,
+            "safe_source_class_pairs": 13,
+            "safe_source_fraction": 0.1625,
+            "max_safe_sources_per_interval": 10,
+            "maintenance_ms": 0.547139,
+            "verification_ms": 0.195206,
+            "update_to_verdict_ms": 0.742345,
+            "fec_group_count": 48,
+            "fec_membership_count": 160,
+            "mean_memberships_per_fec": 3.3333333333333335,
+            "fec_sparse_mask_count": 0,
+            "fec_dense_mask_count": 0,
+            "fec_packed_mask_count": 48,
+            "fec_mask_payload_bytes": 96,
+            "fec_mask_wrapper_bytes": 0,
+            "fec_fallback_device_count": 4,
+            "fec_fallback_class_assignments": 40,
+            "fec_fallback_bytes": 1420,
+            "fec_successor_index_bytes": 4224,
+            "fec_class_successor_bytes": 480,
+            "fec_structure_bytes": 10076,
+            "fec_min_saving": 0.2
+          },
+          {
+            "snapshot": 6,
+            "event": "loop-remove",
+            "event_kind": "positive-loop-removal",
+            "update_count": 3,
+            "rule_count": 152,
+            "packet_classes": 10,
+            "changed_interval_count": 1,
+            "changed_device_count": 3,
+            "safe_source_count": 20,
+            "safe_source_class_pairs": 20,
+            "safe_source_fraction": 1.0,
+            "max_safe_sources_per_interval": 20,
+            "maintenance_ms": 0.38525,
+            "verification_ms": 0.321351,
+            "update_to_verdict_ms": 0.706601,
+            "fec_group_count": 48,
+            "fec_membership_count": 160,
+            "mean_memberships_per_fec": 3.3333333333333335,
+            "fec_sparse_mask_count": 0,
+            "fec_dense_mask_count": 0,
+            "fec_packed_mask_count": 48,
+            "fec_mask_payload_bytes": 96,
+            "fec_mask_wrapper_bytes": 0,
+            "fec_fallback_device_count": 4,
+            "fec_fallback_class_assignments": 40,
+            "fec_fallback_bytes": 1420,
+            "fec_successor_index_bytes": 4224,
+            "fec_class_successor_bytes": 480,
+            "fec_structure_bytes": 10076,
+            "fec_min_saving": 0.2
+          }
+        ],
+        [
+          {
+            "snapshot": 0,
+            "event": "initial",
+            "event_kind": "initial",
+            "update_count": 0,
+            "rule_count": 152,
+            "packet_classes": 10,
+            "changed_interval_count": 0,
+            "changed_device_count": 0,
+            "safe_source_count": 0,
+            "safe_source_class_pairs": 0,
+            "safe_source_fraction": 0.0,
+            "max_safe_sources_per_interval": 0,
+            "maintenance_ms": 1.491582,
+            "verification_ms": 0.758398,
+            "update_to_verdict_ms": null,
+            "fec_group_count": 48,
+            "fec_membership_count": 160,
+            "mean_memberships_per_fec": 3.3333333333333335,
+            "fec_sparse_mask_count": 0,
+            "fec_dense_mask_count": 0,
+            "fec_packed_mask_count": 48,
+            "fec_mask_payload_bytes": 96,
+            "fec_mask_wrapper_bytes": 0,
+            "fec_fallback_device_count": 4,
+            "fec_fallback_class_assignments": 40,
+            "fec_fallback_bytes": 1420,
+            "fec_successor_index_bytes": 4224,
+            "fec_class_successor_bytes": 480,
+            "fec_structure_bytes": 10076,
+            "fec_min_saving": 0.2
+          },
+          {
+            "snapshot": 1,
+            "event": "impact-drop",
+            "event_kind": "multi-device-blackhole",
+            "update_count": 4,
+            "rule_count": 152,
+            "packet_classes": 10,
+            "changed_interval_count": 4,
+            "changed_device_count": 4,
+            "safe_source_count": 12,
+            "safe_source_class_pairs": 13,
+            "safe_source_fraction": 0.1625,
+            "max_safe_sources_per_interval": 10,
+            "maintenance_ms": 0.377561,
+            "verification_ms": 0.159783,
+            "update_to_verdict_ms": 0.537344,
+            "fec_group_count": 48,
+            "fec_membership_count": 160,
+            "mean_memberships_per_fec": 3.3333333333333335,
+            "fec_sparse_mask_count": 0,
+            "fec_dense_mask_count": 0,
+            "fec_packed_mask_count": 48,
+            "fec_mask_payload_bytes": 96,
+            "fec_mask_wrapper_bytes": 0,
+            "fec_fallback_device_count": 4,
+            "fec_fallback_class_assignments": 40,
+            "fec_fallback_bytes": 1420,
+            "fec_successor_index_bytes": 4224,
+            "fec_class_successor_bytes": 480,
+            "fec_structure_bytes": 10076,
+            "fec_min_saving": 0.2
+          },
+          {
+            "snapshot": 2,
+            "event": "impact-restore",
+            "event_kind": "multi-device-restore",
+            "update_count": 4,
+            "rule_count": 152,
+            "packet_classes": 10,
+            "changed_interval_count": 4,
+            "changed_device_count": 4,
+            "safe_source_count": 12,
+            "safe_source_class_pairs": 13,
+            "safe_source_fraction": 0.1625,
+            "max_safe_sources_per_interval": 10,
+            "maintenance_ms": 0.525644,
+            "verification_ms": 0.176105,
+            "update_to_verdict_ms": 0.701749,
+            "fec_group_count": 48,
+            "fec_membership_count": 160,
+            "mean_memberships_per_fec": 3.3333333333333335,
+            "fec_sparse_mask_count": 0,
+            "fec_dense_mask_count": 0,
+            "fec_packed_mask_count": 48,
+            "fec_mask_payload_bytes": 96,
+            "fec_mask_wrapper_bytes": 0,
+            "fec_fallback_device_count": 4,
+            "fec_fallback_class_assignments": 40,
+            "fec_fallback_bytes": 1420,
+            "fec_successor_index_bytes": 4224,
+            "fec_class_successor_bytes": 480,
+            "fec_structure_bytes": 10076,
+            "fec_min_saving": 0.2
+          },
+          {
+            "snapshot": 3,
+            "event": "loop-insert",
+            "event_kind": "positive-loop-insertion",
+            "update_count": 3,
+            "rule_count": 153,
+            "packet_classes": 10,
+            "changed_interval_count": 1,
+            "changed_device_count": 3,
+            "safe_source_count": 20,
+            "safe_source_class_pairs": 20,
+            "safe_source_fraction": 1.0,
+            "max_safe_sources_per_interval": 20,
+            "maintenance_ms": 0.438461,
+            "verification_ms": 0.231768,
+            "update_to_verdict_ms": 0.670229,
+            "fec_group_count": 48,
+            "fec_membership_count": 160,
+            "mean_memberships_per_fec": 3.3333333333333335,
+            "fec_sparse_mask_count": 0,
+            "fec_dense_mask_count": 0,
+            "fec_packed_mask_count": 48,
+            "fec_mask_payload_bytes": 96,
+            "fec_mask_wrapper_bytes": 0,
+            "fec_fallback_device_count": 4,
+            "fec_fallback_class_assignments": 40,
+            "fec_fallback_bytes": 1420,
+            "fec_successor_index_bytes": 4224,
+            "fec_class_successor_bytes": 480,
+            "fec_structure_bytes": 10076,
+            "fec_min_saving": 0.2
+          },
+          {
+            "snapshot": 4,
+            "event": "unrelated-update",
+            "event_kind": "unrelated-batch-during-loop",
+            "update_count": 4,
+            "rule_count": 153,
+            "packet_classes": 10,
+            "changed_interval_count": 4,
+            "changed_device_count": 4,
+            "safe_source_count": 13,
+            "safe_source_class_pairs": 13,
+            "safe_source_fraction": 0.1625,
+            "max_safe_sources_per_interval": 10,
+            "maintenance_ms": 0.472892,
+            "verification_ms": 0.176787,
+            "update_to_verdict_ms": 0.649679,
+            "fec_group_count": 48,
+            "fec_membership_count": 160,
+            "mean_memberships_per_fec": 3.3333333333333335,
+            "fec_sparse_mask_count": 0,
+            "fec_dense_mask_count": 0,
+            "fec_packed_mask_count": 48,
+            "fec_mask_payload_bytes": 96,
+            "fec_mask_wrapper_bytes": 0,
+            "fec_fallback_device_count": 4,
+            "fec_fallback_class_assignments": 40,
+            "fec_fallback_bytes": 1420,
+            "fec_successor_index_bytes": 4224,
+            "fec_class_successor_bytes": 480,
+            "fec_structure_bytes": 10076,
+            "fec_min_saving": 0.2
+          },
+          {
+            "snapshot": 5,
+            "event": "unrelated-restore",
+            "event_kind": "unrelated-restore-during-loop",
+            "update_count": 4,
+            "rule_count": 153,
+            "packet_classes": 10,
+            "changed_interval_count": 4,
+            "changed_device_count": 4,
+            "safe_source_count": 13,
+            "safe_source_class_pairs": 13,
+            "safe_source_fraction": 0.1625,
+            "max_safe_sources_per_interval": 10,
+            "maintenance_ms": 0.504642,
+            "verification_ms": 0.257464,
+            "update_to_verdict_ms": 0.762106,
+            "fec_group_count": 48,
+            "fec_membership_count": 160,
+            "mean_memberships_per_fec": 3.3333333333333335,
+            "fec_sparse_mask_count": 0,
+            "fec_dense_mask_count": 0,
+            "fec_packed_mask_count": 48,
+            "fec_mask_payload_bytes": 96,
+            "fec_mask_wrapper_bytes": 0,
+            "fec_fallback_device_count": 4,
+            "fec_fallback_class_assignments": 40,
+            "fec_fallback_bytes": 1420,
+            "fec_successor_index_bytes": 4224,
+            "fec_class_successor_bytes": 480,
+            "fec_structure_bytes": 10076,
+            "fec_min_saving": 0.2
+          },
+          {
+            "snapshot": 6,
+            "event": "loop-remove",
+            "event_kind": "positive-loop-removal",
+            "update_count": 3,
+            "rule_count": 152,
+            "packet_classes": 10,
+            "changed_interval_count": 1,
+            "changed_device_count": 3,
+            "safe_source_count": 20,
+            "safe_source_class_pairs": 20,
+            "safe_source_fraction": 1.0,
+            "max_safe_sources_per_interval": 20,
+            "maintenance_ms": 0.483676,
+            "verification_ms": 0.17839,
+            "update_to_verdict_ms": 0.662066,
+            "fec_group_count": 48,
+            "fec_membership_count": 160,
+            "mean_memberships_per_fec": 3.3333333333333335,
+            "fec_sparse_mask_count": 0,
+            "fec_dense_mask_count": 0,
+            "fec_packed_mask_count": 48,
+            "fec_mask_payload_bytes": 96,
+            "fec_mask_wrapper_bytes": 0,
+            "fec_fallback_device_count": 4,
+            "fec_fallback_class_assignments": 40,
+            "fec_fallback_bytes": 1420,
+            "fec_successor_index_bytes": 4224,
+            "fec_class_successor_bytes": 480,
+            "fec_structure_bytes": 10076,
+            "fec_min_saving": 0.2
+          }
+        ],
+        [
+          {
+            "snapshot": 0,
+            "event": "initial",
+            "event_kind": "initial",
+            "update_count": 0,
+            "rule_count": 152,
+            "packet_classes": 10,
+            "changed_interval_count": 0,
+            "changed_device_count": 0,
+            "safe_source_count": 0,
+            "safe_source_class_pairs": 0,
+            "safe_source_fraction": 0.0,
+            "max_safe_sources_per_interval": 0,
+            "maintenance_ms": 1.510053,
+            "verification_ms": 0.645898,
+            "update_to_verdict_ms": null,
+            "fec_group_count": 48,
+            "fec_membership_count": 160,
+            "mean_memberships_per_fec": 3.3333333333333335,
+            "fec_sparse_mask_count": 0,
+            "fec_dense_mask_count": 0,
+            "fec_packed_mask_count": 48,
+            "fec_mask_payload_bytes": 96,
+            "fec_mask_wrapper_bytes": 0,
+            "fec_fallback_device_count": 4,
+            "fec_fallback_class_assignments": 40,
+            "fec_fallback_bytes": 1420,
+            "fec_successor_index_bytes": 4224,
+            "fec_class_successor_bytes": 480,
+            "fec_structure_bytes": 10076,
+            "fec_min_saving": 0.2
+          },
+          {
+            "snapshot": 1,
+            "event": "impact-drop",
+            "event_kind": "multi-device-blackhole",
+            "update_count": 4,
+            "rule_count": 152,
+            "packet_classes": 10,
+            "changed_interval_count": 4,
+            "changed_device_count": 4,
+            "safe_source_count": 12,
+            "safe_source_class_pairs": 13,
+            "safe_source_fraction": 0.1625,
+            "max_safe_sources_per_interval": 10,
+            "maintenance_ms": 0.417838,
+            "verification_ms": 0.224331,
+            "update_to_verdict_ms": 0.642169,
+            "fec_group_count": 48,
+            "fec_membership_count": 160,
+            "mean_memberships_per_fec": 3.3333333333333335,
+            "fec_sparse_mask_count": 0,
+            "fec_dense_mask_count": 0,
+            "fec_packed_mask_count": 48,
+            "fec_mask_payload_bytes": 96,
+            "fec_mask_wrapper_bytes": 0,
+            "fec_fallback_device_count": 4,
+            "fec_fallback_class_assignments": 40,
+            "fec_fallback_bytes": 1420,
+            "fec_successor_index_bytes": 4224,
+            "fec_class_successor_bytes": 480,
+            "fec_structure_bytes": 10076,
+            "fec_min_saving": 0.2
+          },
+          {
+            "snapshot": 2,
+            "event": "impact-restore",
+            "event_kind": "multi-device-restore",
+            "update_count": 4,
+            "rule_count": 152,
+            "packet_classes": 10,
+            "changed_interval_count": 4,
+            "changed_device_count": 4,
+            "safe_source_count": 12,
+            "safe_source_class_pairs": 13,
+            "safe_source_fraction": 0.1625,
+            "max_safe_sources_per_interval": 10,
+            "maintenance_ms": 0.485696,
+            "verification_ms": 0.209245,
+            "update_to_verdict_ms": 0.694941,
+            "fec_group_count": 48,
+            "fec_membership_count": 160,
+            "mean_memberships_per_fec": 3.3333333333333335,
+            "fec_sparse_mask_count": 0,
+            "fec_dense_mask_count": 0,
+            "fec_packed_mask_count": 48,
+            "fec_mask_payload_bytes": 96,
+            "fec_mask_wrapper_bytes": 0,
+            "fec_fallback_device_count": 4,
+            "fec_fallback_class_assignments": 40,
+            "fec_fallback_bytes": 1420,
+            "fec_successor_index_bytes": 4224,
+            "fec_class_successor_bytes": 480,
+            "fec_structure_bytes": 10076,
+            "fec_min_saving": 0.2
+          },
+          {
+            "snapshot": 3,
+            "event": "loop-insert",
+            "event_kind": "positive-loop-insertion",
+            "update_count": 3,
+            "rule_count": 153,
+            "packet_classes": 10,
+            "changed_interval_count": 1,
+            "changed_device_count": 3,
+            "safe_source_count": 20,
+            "safe_source_class_pairs": 20,
+            "safe_source_fraction": 1.0,
+            "max_safe_sources_per_interval": 20,
+            "maintenance_ms": 0.489761,
+            "verification_ms": 0.206867,
+            "update_to_verdict_ms": 0.696628,
+            "fec_group_count": 48,
+            "fec_membership_count": 160,
+            "mean_memberships_per_fec": 3.3333333333333335,
+            "fec_sparse_mask_count": 0,
+            "fec_dense_mask_count": 0,
+            "fec_packed_mask_count": 48,
+            "fec_mask_payload_bytes": 96,
+            "fec_mask_wrapper_bytes": 0,
+            "fec_fallback_device_count": 4,
+            "fec_fallback_class_assignments": 40,
+            "fec_fallback_bytes": 1420,
+            "fec_successor_index_bytes": 4224,
+            "fec_class_successor_bytes": 480,
+            "fec_structure_bytes": 10076,
+            "fec_min_saving": 0.2
+          },
+          {
+            "snapshot": 4,
+            "event": "unrelated-update",
+            "event_kind": "unrelated-batch-during-loop",
+            "update_count": 4,
+            "rule_count": 153,
+            "packet_classes": 10,
+            "changed_interval_count": 4,
+            "changed_device_count": 4,
+            "safe_source_count": 13,
+            "safe_source_class_pairs": 13,
+            "safe_source_fraction": 0.1625,
+            "max_safe_sources_per_interval": 10,
+            "maintenance_ms": 0.439078,
+            "verification_ms": 0.191243,
+            "update_to_verdict_ms": 0.630321,
+            "fec_group_count": 48,
+            "fec_membership_count": 160,
+            "mean_memberships_per_fec": 3.3333333333333335,
+            "fec_sparse_mask_count": 0,
+            "fec_dense_mask_count": 0,
+            "fec_packed_mask_count": 48,
+            "fec_mask_payload_bytes": 96,
+            "fec_mask_wrapper_bytes": 0,
+            "fec_fallback_device_count": 4,
+            "fec_fallback_class_assignments": 40,
+            "fec_fallback_bytes": 1420,
+            "fec_successor_index_bytes": 4224,
+            "fec_class_successor_bytes": 480,
+            "fec_structure_bytes": 10076,
+            "fec_min_saving": 0.2
+          },
+          {
+            "snapshot": 5,
+            "event": "unrelated-restore",
+            "event_kind": "unrelated-restore-during-loop",
+            "update_count": 4,
+            "rule_count": 153,
+            "packet_classes": 10,
+            "changed_interval_count": 4,
+            "changed_device_count": 4,
+            "safe_source_count": 13,
+            "safe_source_class_pairs": 13,
+            "safe_source_fraction": 0.1625,
+            "max_safe_sources_per_interval": 10,
+            "maintenance_ms": 0.508585,
+            "verification_ms": 0.195336,
+            "update_to_verdict_ms": 0.703921,
+            "fec_group_count": 48,
+            "fec_membership_count": 160,
+            "mean_memberships_per_fec": 3.3333333333333335,
+            "fec_sparse_mask_count": 0,
+            "fec_dense_mask_count": 0,
+            "fec_packed_mask_count": 48,
+            "fec_mask_payload_bytes": 96,
+            "fec_mask_wrapper_bytes": 0,
+            "fec_fallback_device_count": 4,
+            "fec_fallback_class_assignments": 40,
+            "fec_fallback_bytes": 1420,
+            "fec_successor_index_bytes": 4224,
+            "fec_class_successor_bytes": 480,
+            "fec_structure_bytes": 10076,
+            "fec_min_saving": 0.2
+          },
+          {
+            "snapshot": 6,
+            "event": "loop-remove",
+            "event_kind": "positive-loop-removal",
+            "update_count": 3,
+            "rule_count": 152,
+            "packet_classes": 10,
+            "changed_interval_count": 1,
+            "changed_device_count": 3,
+            "safe_source_count": 20,
+            "safe_source_class_pairs": 20,
+            "safe_source_fraction": 1.0,
+            "max_safe_sources_per_interval": 20,
+            "maintenance_ms": 0.426489,
+            "verification_ms": 0.179089,
+            "update_to_verdict_ms": 0.605578,
+            "fec_group_count": 48,
+            "fec_membership_count": 160,
+            "mean_memberships_per_fec": 3.3333333333333335,
+            "fec_sparse_mask_count": 0,
+            "fec_dense_mask_count": 0,
+            "fec_packed_mask_count": 48,
+            "fec_mask_payload_bytes": 96,
+            "fec_mask_wrapper_bytes": 0,
+            "fec_fallback_device_count": 4,
+            "fec_fallback_class_assignments": 40,
+            "fec_fallback_bytes": 1420,
+            "fec_successor_index_bytes": 4224,
+            "fec_class_successor_bytes": 480,
+            "fec_structure_bytes": 10076,
+            "fec_min_saving": 0.2
+          }
+        ]
+      ],
+      "verdicts": [
+        [
+          {
+            "start": 0,
+            "end_exclusive": 167772160,
+            "observations": []
+          },
+          {
+            "start": 167772160,
+            "end_exclusive": 167772416,
+            "observations": [
+              [
+                "edge-0-1",
+                "edge-0-0"
+              ],
+              [
+                "edge-1-0",
+                "edge-0-0"
+              ],
+              [
+                "edge-1-1",
+                "edge-0-0"
+              ],
+              [
+                "edge-2-0",
+                "edge-0-0"
+              ],
+              [
+                "edge-2-1",
+                "edge-0-0"
+              ],
+              [
+                "edge-3-0",
+                "edge-0-0"
+              ],
+              [
+                "edge-3-1",
+                "edge-0-0"
+              ]
+            ]
+          },
+          {
+            "start": 167772416,
+            "end_exclusive": 167772672,
+            "observations": [
+              [
+                "edge-0-0",
+                "edge-0-1"
+              ],
+              [
+                "edge-1-0",
+                "edge-0-1"
+              ],
+              [
+                "edge-1-1",
+                "edge-0-1"
+              ],
+              [
+                "edge-2-0",
+                "edge-0-1"
+              ],
+              [
+                "edge-2-1",
+                "edge-0-1"
+              ],
+              [
+                "edge-3-0",
+                "edge-0-1"
+              ],
+              [
+                "edge-3-1",
+                "edge-0-1"
+              ]
+            ]
+          },
+          {
+            "start": 167772672,
+            "end_exclusive": 167772928,
+            "observations": [
+              [
+                "edge-0-0",
+                "edge-1-0"
+              ],
+              [
+                "edge-0-1",
+                "edge-1-0"
+              ],
+              [
+                "edge-1-1",
+                "edge-1-0"
+              ],
+              [
+                "edge-2-0",
+                "edge-1-0"
+              ],
+              [
+                "edge-2-1",
+                "edge-1-0"
+              ],
+              [
+                "edge-3-0",
+                "edge-1-0"
+              ],
+              [
+                "edge-3-1",
+                "edge-1-0"
+              ]
+            ]
+          },
+          {
+            "start": 167772928,
+            "end_exclusive": 167773184,
+            "observations": [
+              [
+                "edge-0-0",
+                "edge-1-1"
+              ],
+              [
+                "edge-0-1",
+                "edge-1-1"
+              ],
+              [
+                "edge-1-0",
+                "edge-1-1"
+              ],
+              [
+                "edge-2-0",
+                "edge-1-1"
+              ],
+              [
+                "edge-2-1",
+                "edge-1-1"
+              ],
+              [
+                "edge-3-0",
+                "edge-1-1"
+              ],
+              [
+                "edge-3-1",
+                "edge-1-1"
+              ]
+            ]
+          },
+          {
+            "start": 167773184,
+            "end_exclusive": 167773440,
+            "observations": [
+              [
+                "edge-0-0",
+                "edge-2-0"
+              ],
+              [
+                "edge-0-1",
+                "edge-2-0"
+              ],
+              [
+                "edge-1-0",
+                "edge-2-0"
+              ],
+              [
+                "edge-1-1",
+                "edge-2-0"
+              ],
+              [
+                "edge-2-1",
+                "edge-2-0"
+              ],
+              [
+                "edge-3-0",
+                "edge-2-0"
+              ],
+              [
+                "edge-3-1",
+                "edge-2-0"
+              ]
+            ]
+          },
+          {
+            "start": 167773440,
+            "end_exclusive": 167773696,
+            "observations": [
+              [
+                "edge-0-0",
+                "edge-2-1"
+              ],
+              [
+                "edge-0-1",
+                "edge-2-1"
+              ],
+              [
+                "edge-1-0",
+                "edge-2-1"
+              ],
+              [
+                "edge-1-1",
+                "edge-2-1"
+              ],
+              [
+                "edge-2-0",
+                "edge-2-1"
+              ],
+              [
+                "edge-3-0",
+                "edge-2-1"
+              ],
+              [
+                "edge-3-1",
+                "edge-2-1"
+              ]
+            ]
+          },
+          {
+            "start": 167773696,
+            "end_exclusive": 167773952,
+            "observations": [
+              [
+                "edge-0-0",
+                "edge-3-0"
+              ],
+              [
+                "edge-0-1",
+                "edge-3-0"
+              ],
+              [
+                "edge-1-0",
+                "edge-3-0"
+              ],
+              [
+                "edge-1-1",
+                "edge-3-0"
+              ],
+              [
+                "edge-2-0",
+                "edge-3-0"
+              ],
+              [
+                "edge-2-1",
+                "edge-3-0"
+              ],
+              [
+                "edge-3-1",
+                "edge-3-0"
+              ]
+            ]
+          },
+          {
+            "start": 167773952,
+            "end_exclusive": 167774208,
+            "observations": [
+              [
+                "edge-0-0",
+                "edge-3-1"
+              ],
+              [
+                "edge-0-1",
+                "edge-3-1"
+              ],
+              [
+                "edge-1-0",
+                "edge-3-1"
+              ],
+              [
+                "edge-1-1",
+                "edge-3-1"
+              ],
+              [
+                "edge-2-0",
+                "edge-3-1"
+              ],
+              [
+                "edge-2-1",
+                "edge-3-1"
+              ],
+              [
+                "edge-3-0",
+                "edge-3-1"
+              ]
+            ]
+          },
+          {
+            "start": 167774208,
+            "end_exclusive": 4294967296,
+            "observations": []
+          }
+        ],
+        [
+          {
+            "start": 0,
+            "end_exclusive": 167772160,
+            "observations": []
+          },
+          {
+            "start": 167772160,
+            "end_exclusive": 167772416,
+            "observations": [
+              [
+                "edge-0-1",
+                "edge-0-0"
+              ],
+              [
+                "edge-1-0",
+                "edge-0-0"
+              ],
+              [
+                "edge-1-1",
+                "edge-0-0"
+              ],
+              [
+                "edge-2-0",
+                "edge-0-0"
+              ],
+              [
+                "edge-2-1",
+                "edge-0-0"
+              ],
+              [
+                "edge-3-0",
+                "edge-0-0"
+              ],
+              [
+                "edge-3-1",
+                "edge-0-0"
+              ]
+            ]
+          },
+          {
+            "start": 167772416,
+            "end_exclusive": 167772672,
+            "observations": [
+              [
+                "edge-0-0",
+                "edge-0-1"
+              ],
+              [
+                "edge-1-0",
+                "edge-0-1"
+              ],
+              [
+                "edge-1-1",
+                "edge-0-1"
+              ],
+              [
+                "edge-2-0",
+                "edge-0-1"
+              ],
+              [
+                "edge-2-1",
+                "edge-0-1"
+              ],
+              [
+                "edge-3-0",
+                "edge-0-1"
+              ],
+              [
+                "edge-3-1",
+                "edge-0-1"
+              ]
+            ]
+          },
+          {
+            "start": 167772672,
+            "end_exclusive": 167772928,
+            "observations": [
+              [
+                "edge-0-0",
+                "edge-1-0"
+              ],
+              [
+                "edge-0-1",
+                "edge-1-0"
+              ],
+              [
+                "edge-1-1",
+                "edge-1-0"
+              ],
+              [
+                "edge-2-0",
+                "edge-1-0"
+              ],
+              [
+                "edge-2-1",
+                "edge-1-0"
+              ],
+              [
+                "edge-3-0",
+                "edge-1-0"
+              ],
+              [
+                "edge-3-1",
+                "edge-1-0"
+              ]
+            ]
+          },
+          {
+            "start": 167772928,
+            "end_exclusive": 167773184,
+            "observations": [
+              [
+                "edge-0-0",
+                "edge-1-1"
+              ],
+              [
+                "edge-0-1",
+                "edge-1-1"
+              ],
+              [
+                "edge-1-0",
+                "edge-1-1"
+              ],
+              [
+                "edge-2-0",
+                "edge-1-1"
+              ],
+              [
+                "edge-2-1",
+                "edge-1-1"
+              ],
+              [
+                "edge-3-0",
+                "edge-1-1"
+              ],
+              [
+                "edge-3-1",
+                "edge-1-1"
+              ]
+            ]
+          },
+          {
+            "start": 167773184,
+            "end_exclusive": 167773440,
+            "observations": [
+              [
+                "edge-0-0",
+                "edge-2-0"
+              ],
+              [
+                "edge-0-1",
+                "edge-2-0"
+              ],
+              [
+                "edge-1-0",
+                "edge-2-0"
+              ],
+              [
+                "edge-1-1",
+                "edge-2-0"
+              ],
+              [
+                "edge-2-1",
+                "edge-2-0"
+              ],
+              [
+                "edge-3-0",
+                "edge-2-0"
+              ],
+              [
+                "edge-3-1",
+                "edge-2-0"
+              ]
+            ]
+          },
+          {
+            "start": 167773440,
+            "end_exclusive": 167773696,
+            "observations": [
+              [
+                "edge-0-0",
+                "edge-2-1"
+              ],
+              [
+                "edge-0-1",
+                "edge-2-1"
+              ],
+              [
+                "edge-1-0",
+                "edge-2-1"
+              ],
+              [
+                "edge-1-1",
+                "edge-2-1"
+              ],
+              [
+                "edge-2-0",
+                "edge-2-1"
+              ],
+              [
+                "edge-3-0",
+                "edge-2-1"
+              ]
+            ]
+          },
+          {
+            "start": 167773696,
+            "end_exclusive": 167773952,
+            "observations": [
+              [
+                "edge-3-1",
+                "edge-3-0"
+              ]
+            ]
+          },
+          {
+            "start": 167773952,
+            "end_exclusive": 167774208,
+            "observations": [
+              [
+                "edge-0-1",
+                "edge-3-1"
+              ],
+              [
+                "edge-1-0",
+                "edge-3-1"
+              ],
+              [
+                "edge-1-1",
+                "edge-3-1"
+              ],
+              [
+                "edge-2-0",
+                "edge-3-1"
+              ],
+              [
+                "edge-2-1",
+                "edge-3-1"
+              ],
+              [
+                "edge-3-0",
+                "edge-3-1"
+              ]
+            ]
+          },
+          {
+            "start": 167774208,
+            "end_exclusive": 4294967296,
+            "observations": []
+          }
+        ],
+        [
+          {
+            "start": 0,
+            "end_exclusive": 167772160,
+            "observations": []
+          },
+          {
+            "start": 167772160,
+            "end_exclusive": 167772416,
+            "observations": [
+              [
+                "edge-0-1",
+                "edge-0-0"
+              ],
+              [
+                "edge-1-0",
+                "edge-0-0"
+              ],
+              [
+                "edge-1-1",
+                "edge-0-0"
+              ],
+              [
+                "edge-2-0",
+                "edge-0-0"
+              ],
+              [
+                "edge-2-1",
+                "edge-0-0"
+              ],
+              [
+                "edge-3-0",
+                "edge-0-0"
+              ],
+              [
+                "edge-3-1",
+                "edge-0-0"
+              ]
+            ]
+          },
+          {
+            "start": 167772416,
+            "end_exclusive": 167772672,
+            "observations": [
+              [
+                "edge-0-0",
+                "edge-0-1"
+              ],
+              [
+                "edge-1-0",
+                "edge-0-1"
+              ],
+              [
+                "edge-1-1",
+                "edge-0-1"
+              ],
+              [
+                "edge-2-0",
+                "edge-0-1"
+              ],
+              [
+                "edge-2-1",
+                "edge-0-1"
+              ],
+              [
+                "edge-3-0",
+                "edge-0-1"
+              ],
+              [
+                "edge-3-1",
+                "edge-0-1"
+              ]
+            ]
+          },
+          {
+            "start": 167772672,
+            "end_exclusive": 167772928,
+            "observations": [
+              [
+                "edge-0-0",
+                "edge-1-0"
+              ],
+              [
+                "edge-0-1",
+                "edge-1-0"
+              ],
+              [
+                "edge-1-1",
+                "edge-1-0"
+              ],
+              [
+                "edge-2-0",
+                "edge-1-0"
+              ],
+              [
+                "edge-2-1",
+                "edge-1-0"
+              ],
+              [
+                "edge-3-0",
+                "edge-1-0"
+              ],
+              [
+                "edge-3-1",
+                "edge-1-0"
+              ]
+            ]
+          },
+          {
+            "start": 167772928,
+            "end_exclusive": 167773184,
+            "observations": [
+              [
+                "edge-0-0",
+                "edge-1-1"
+              ],
+              [
+                "edge-0-1",
+                "edge-1-1"
+              ],
+              [
+                "edge-1-0",
+                "edge-1-1"
+              ],
+              [
+                "edge-2-0",
+                "edge-1-1"
+              ],
+              [
+                "edge-2-1",
+                "edge-1-1"
+              ],
+              [
+                "edge-3-0",
+                "edge-1-1"
+              ],
+              [
+                "edge-3-1",
+                "edge-1-1"
+              ]
+            ]
+          },
+          {
+            "start": 167773184,
+            "end_exclusive": 167773440,
+            "observations": [
+              [
+                "edge-0-0",
+                "edge-2-0"
+              ],
+              [
+                "edge-0-1",
+                "edge-2-0"
+              ],
+              [
+                "edge-1-0",
+                "edge-2-0"
+              ],
+              [
+                "edge-1-1",
+                "edge-2-0"
+              ],
+              [
+                "edge-2-1",
+                "edge-2-0"
+              ],
+              [
+                "edge-3-0",
+                "edge-2-0"
+              ],
+              [
+                "edge-3-1",
+                "edge-2-0"
+              ]
+            ]
+          },
+          {
+            "start": 167773440,
+            "end_exclusive": 167773696,
+            "observations": [
+              [
+                "edge-0-0",
+                "edge-2-1"
+              ],
+              [
+                "edge-0-1",
+                "edge-2-1"
+              ],
+              [
+                "edge-1-0",
+                "edge-2-1"
+              ],
+              [
+                "edge-1-1",
+                "edge-2-1"
+              ],
+              [
+                "edge-2-0",
+                "edge-2-1"
+              ],
+              [
+                "edge-3-0",
+                "edge-2-1"
+              ],
+              [
+                "edge-3-1",
+                "edge-2-1"
+              ]
+            ]
+          },
+          {
+            "start": 167773696,
+            "end_exclusive": 167773952,
+            "observations": [
+              [
+                "edge-0-0",
+                "edge-3-0"
+              ],
+              [
+                "edge-0-1",
+                "edge-3-0"
+              ],
+              [
+                "edge-1-0",
+                "edge-3-0"
+              ],
+              [
+                "edge-1-1",
+                "edge-3-0"
+              ],
+              [
+                "edge-2-0",
+                "edge-3-0"
+              ],
+              [
+                "edge-2-1",
+                "edge-3-0"
+              ],
+              [
+                "edge-3-1",
+                "edge-3-0"
+              ]
+            ]
+          },
+          {
+            "start": 167773952,
+            "end_exclusive": 167774208,
+            "observations": [
+              [
+                "edge-0-0",
+                "edge-3-1"
+              ],
+              [
+                "edge-0-1",
+                "edge-3-1"
+              ],
+              [
+                "edge-1-0",
+                "edge-3-1"
+              ],
+              [
+                "edge-1-1",
+                "edge-3-1"
+              ],
+              [
+                "edge-2-0",
+                "edge-3-1"
+              ],
+              [
+                "edge-2-1",
+                "edge-3-1"
+              ],
+              [
+                "edge-3-0",
+                "edge-3-1"
+              ]
+            ]
+          },
+          {
+            "start": 167774208,
+            "end_exclusive": 4294967296,
+            "observations": []
+          }
+        ],
+        [
+          {
+            "start": 0,
+            "end_exclusive": 167772160,
+            "observations": []
+          },
+          {
+            "start": 167772160,
+            "end_exclusive": 167772416,
+            "observations": [
+              [
+                "edge-0-0",
+                "edge-0-1"
+              ],
+              [
+                "edge-0-1",
+                "edge-0-0"
+              ],
+              [
+                "edge-1-0",
+                "edge-0-0"
+              ],
+              [
+                "edge-1-0",
+                "edge-0-1"
+              ],
+              [
+                "edge-1-1",
+                "edge-0-0"
+              ],
+              [
+                "edge-1-1",
+                "edge-0-1"
+              ],
+              [
+                "edge-2-0",
+                "edge-0-0"
+              ],
+              [
+                "edge-2-0",
+                "edge-0-1"
+              ],
+              [
+                "edge-2-1",
+                "edge-0-0"
+              ],
+              [
+                "edge-2-1",
+                "edge-0-1"
+              ],
+              [
+                "edge-3-0",
+                "edge-0-0"
+              ],
+              [
+                "edge-3-0",
+                "edge-0-1"
+              ],
+              [
+                "edge-3-1",
+                "edge-0-0"
+              ],
+              [
+                "edge-3-1",
+                "edge-0-1"
+              ]
+            ]
+          },
+          {
+            "start": 167772416,
+            "end_exclusive": 167772672,
+            "observations": [
+              [
+                "edge-0-0",
+                "edge-0-1"
+              ],
+              [
+                "edge-1-0",
+                "edge-0-1"
+              ],
+              [
+                "edge-1-1",
+                "edge-0-1"
+              ],
+              [
+                "edge-2-0",
+                "edge-0-1"
+              ],
+              [
+                "edge-2-1",
+                "edge-0-1"
+              ],
+              [
+                "edge-3-0",
+                "edge-0-1"
+              ],
+              [
+                "edge-3-1",
+                "edge-0-1"
+              ]
+            ]
+          },
+          {
+            "start": 167772672,
+            "end_exclusive": 167772928,
+            "observations": [
+              [
+                "edge-0-0",
+                "edge-1-0"
+              ],
+              [
+                "edge-0-1",
+                "edge-1-0"
+              ],
+              [
+                "edge-1-1",
+                "edge-1-0"
+              ],
+              [
+                "edge-2-0",
+                "edge-1-0"
+              ],
+              [
+                "edge-2-1",
+                "edge-1-0"
+              ],
+              [
+                "edge-3-0",
+                "edge-1-0"
+              ],
+              [
+                "edge-3-1",
+                "edge-1-0"
+              ]
+            ]
+          },
+          {
+            "start": 167772928,
+            "end_exclusive": 167773184,
+            "observations": [
+              [
+                "edge-0-0",
+                "edge-1-1"
+              ],
+              [
+                "edge-0-1",
+                "edge-1-1"
+              ],
+              [
+                "edge-1-0",
+                "edge-1-1"
+              ],
+              [
+                "edge-2-0",
+                "edge-1-1"
+              ],
+              [
+                "edge-2-1",
+                "edge-1-1"
+              ],
+              [
+                "edge-3-0",
+                "edge-1-1"
+              ],
+              [
+                "edge-3-1",
+                "edge-1-1"
+              ]
+            ]
+          },
+          {
+            "start": 167773184,
+            "end_exclusive": 167773440,
+            "observations": [
+              [
+                "edge-0-0",
+                "edge-2-0"
+              ],
+              [
+                "edge-0-1",
+                "edge-2-0"
+              ],
+              [
+                "edge-1-0",
+                "edge-2-0"
+              ],
+              [
+                "edge-1-1",
+                "edge-2-0"
+              ],
+              [
+                "edge-2-1",
+                "edge-2-0"
+              ],
+              [
+                "edge-3-0",
+                "edge-2-0"
+              ],
+              [
+                "edge-3-1",
+                "edge-2-0"
+              ]
+            ]
+          },
+          {
+            "start": 167773440,
+            "end_exclusive": 167773696,
+            "observations": [
+              [
+                "edge-0-0",
+                "edge-2-1"
+              ],
+              [
+                "edge-0-1",
+                "edge-2-1"
+              ],
+              [
+                "edge-1-0",
+                "edge-2-1"
+              ],
+              [
+                "edge-1-1",
+                "edge-2-1"
+              ],
+              [
+                "edge-2-0",
+                "edge-2-1"
+              ],
+              [
+                "edge-3-0",
+                "edge-2-1"
+              ],
+              [
+                "edge-3-1",
+                "edge-2-1"
+              ]
+            ]
+          },
+          {
+            "start": 167773696,
+            "end_exclusive": 167773952,
+            "observations": [
+              [
+                "edge-0-0",
+                "edge-3-0"
+              ],
+              [
+                "edge-0-1",
+                "edge-3-0"
+              ],
+              [
+                "edge-1-0",
+                "edge-3-0"
+              ],
+              [
+                "edge-1-1",
+                "edge-3-0"
+              ],
+              [
+                "edge-2-0",
+                "edge-3-0"
+              ],
+              [
+                "edge-2-1",
+                "edge-3-0"
+              ],
+              [
+                "edge-3-1",
+                "edge-3-0"
+              ]
+            ]
+          },
+          {
+            "start": 167773952,
+            "end_exclusive": 167774208,
+            "observations": [
+              [
+                "edge-0-0",
+                "edge-3-1"
+              ],
+              [
+                "edge-0-1",
+                "edge-3-1"
+              ],
+              [
+                "edge-1-0",
+                "edge-3-1"
+              ],
+              [
+                "edge-1-1",
+                "edge-3-1"
+              ],
+              [
+                "edge-2-0",
+                "edge-3-1"
+              ],
+              [
+                "edge-2-1",
+                "edge-3-1"
+              ],
+              [
+                "edge-3-0",
+                "edge-3-1"
+              ]
+            ]
+          },
+          {
+            "start": 167774208,
+            "end_exclusive": 4294967296,
+            "observations": []
+          }
+        ],
+        [
+          {
+            "start": 0,
+            "end_exclusive": 167772160,
+            "observations": []
+          },
+          {
+            "start": 167772160,
+            "end_exclusive": 167772416,
+            "observations": [
+              [
+                "edge-0-0",
+                "edge-0-1"
+              ],
+              [
+                "edge-0-1",
+                "edge-0-0"
+              ],
+              [
+                "edge-1-0",
+                "edge-0-0"
+              ],
+              [
+                "edge-1-0",
+                "edge-0-1"
+              ],
+              [
+                "edge-1-1",
+                "edge-0-0"
+              ],
+              [
+                "edge-1-1",
+                "edge-0-1"
+              ],
+              [
+                "edge-2-0",
+                "edge-0-0"
+              ],
+              [
+                "edge-2-0",
+                "edge-0-1"
+              ],
+              [
+                "edge-2-1",
+                "edge-0-0"
+              ],
+              [
+                "edge-2-1",
+                "edge-0-1"
+              ],
+              [
+                "edge-3-0",
+                "edge-0-0"
+              ],
+              [
+                "edge-3-0",
+                "edge-0-1"
+              ],
+              [
+                "edge-3-1",
+                "edge-0-0"
+              ],
+              [
+                "edge-3-1",
+                "edge-0-1"
+              ]
+            ]
+          },
+          {
+            "start": 167772416,
+            "end_exclusive": 167772672,
+            "observations": [
+              [
+                "edge-0-0",
+                "edge-0-1"
+              ]
+            ]
+          },
+          {
+            "start": 167772672,
+            "end_exclusive": 167772928,
+            "observations": [
+              [
+                "edge-0-0",
+                "edge-1-0"
+              ],
+              [
+                "edge-0-1",
+                "edge-1-0"
+              ],
+              [
+                "edge-1-1",
+                "edge-1-0"
+              ],
+              [
+                "edge-2-0",
+                "edge-1-0"
+              ],
+              [
+                "edge-2-1",
+                "edge-1-0"
+              ],
+              [
+                "edge-3-0",
+                "edge-1-0"
+              ],
+              [
+                "edge-3-1",
+                "edge-1-0"
+              ]
+            ]
+          },
+          {
+            "start": 167772928,
+            "end_exclusive": 167773184,
+            "observations": [
+              [
+                "edge-0-0",
+                "edge-1-1"
+              ],
+              [
+                "edge-0-1",
+                "edge-1-1"
+              ],
+              [
+                "edge-1-0",
+                "edge-1-1"
+              ],
+              [
+                "edge-2-0",
+                "edge-1-1"
+              ],
+              [
+                "edge-2-1",
+                "edge-1-1"
+              ],
+              [
+                "edge-3-0",
+                "edge-1-1"
+              ],
+              [
+                "edge-3-1",
+                "edge-1-1"
+              ]
+            ]
+          },
+          {
+            "start": 167773184,
+            "end_exclusive": 167773440,
+            "observations": [
+              [
+                "edge-0-0",
+                "edge-2-0"
+              ],
+              [
+                "edge-0-1",
+                "edge-2-0"
+              ],
+              [
+                "edge-1-0",
+                "edge-2-0"
+              ],
+              [
+                "edge-1-1",
+                "edge-2-0"
+              ],
+              [
+                "edge-2-1",
+                "edge-2-0"
+              ],
+              [
+                "edge-3-0",
+                "edge-2-0"
+              ],
+              [
+                "edge-3-1",
+                "edge-2-0"
+              ]
+            ]
+          },
+          {
+            "start": 167773440,
+            "end_exclusive": 167773696,
+            "observations": [
+              [
+                "edge-0-0",
+                "edge-2-1"
+              ],
+              [
+                "edge-1-0",
+                "edge-2-1"
+              ],
+              [
+                "edge-1-1",
+                "edge-2-1"
+              ],
+              [
+                "edge-2-0",
+                "edge-2-1"
+              ],
+              [
+                "edge-3-0",
+                "edge-2-1"
+              ],
+              [
+                "edge-3-1",
+                "edge-2-1"
+              ]
+            ]
+          },
+          {
+            "start": 167773696,
+            "end_exclusive": 167773952,
+            "observations": [
+              [
+                "edge-0-0",
+                "edge-3-0"
+              ],
+              [
+                "edge-0-1",
+                "edge-3-0"
+              ],
+              [
+                "edge-1-0",
+                "edge-3-0"
+              ],
+              [
+                "edge-1-1",
+                "edge-3-0"
+              ],
+              [
+                "edge-2-0",
+                "edge-3-0"
+              ],
+              [
+                "edge-2-1",
+                "edge-3-0"
+              ],
+              [
+                "edge-3-1",
+                "edge-3-0"
+              ]
+            ]
+          },
+          {
+            "start": 167773952,
+            "end_exclusive": 167774208,
+            "observations": [
+              [
+                "edge-0-1",
+                "edge-3-1"
+              ],
+              [
+                "edge-1-0",
+                "edge-3-1"
+              ],
+              [
+                "edge-1-1",
+                "edge-3-1"
+              ],
+              [
+                "edge-2-0",
+                "edge-3-1"
+              ],
+              [
+                "edge-2-1",
+                "edge-3-1"
+              ],
+              [
+                "edge-3-0",
+                "edge-3-1"
+              ]
+            ]
+          },
+          {
+            "start": 167774208,
+            "end_exclusive": 4294967296,
+            "observations": []
+          }
+        ],
+        [
+          {
+            "start": 0,
+            "end_exclusive": 167772160,
+            "observations": []
+          },
+          {
+            "start": 167772160,
+            "end_exclusive": 167772416,
+            "observations": [
+              [
+                "edge-0-0",
+                "edge-0-1"
+              ],
+              [
+                "edge-0-1",
+                "edge-0-0"
+              ],
+              [
+                "edge-1-0",
+                "edge-0-0"
+              ],
+              [
+                "edge-1-0",
+                "edge-0-1"
+              ],
+              [
+                "edge-1-1",
+                "edge-0-0"
+              ],
+              [
+                "edge-1-1",
+                "edge-0-1"
+              ],
+              [
+                "edge-2-0",
+                "edge-0-0"
+              ],
+              [
+                "edge-2-0",
+                "edge-0-1"
+              ],
+              [
+                "edge-2-1",
+                "edge-0-0"
+              ],
+              [
+                "edge-2-1",
+                "edge-0-1"
+              ],
+              [
+                "edge-3-0",
+                "edge-0-0"
+              ],
+              [
+                "edge-3-0",
+                "edge-0-1"
+              ],
+              [
+                "edge-3-1",
+                "edge-0-0"
+              ],
+              [
+                "edge-3-1",
+                "edge-0-1"
+              ]
+            ]
+          },
+          {
+            "start": 167772416,
+            "end_exclusive": 167772672,
+            "observations": [
+              [
+                "edge-0-0",
+                "edge-0-1"
+              ],
+              [
+                "edge-1-0",
+                "edge-0-1"
+              ],
+              [
+                "edge-1-1",
+                "edge-0-1"
+              ],
+              [
+                "edge-2-0",
+                "edge-0-1"
+              ],
+              [
+                "edge-2-1",
+                "edge-0-1"
+              ],
+              [
+                "edge-3-0",
+                "edge-0-1"
+              ],
+              [
+                "edge-3-1",
+                "edge-0-1"
+              ]
+            ]
+          },
+          {
+            "start": 167772672,
+            "end_exclusive": 167772928,
+            "observations": [
+              [
+                "edge-0-0",
+                "edge-1-0"
+              ],
+              [
+                "edge-0-1",
+                "edge-1-0"
+              ],
+              [
+                "edge-1-1",
+                "edge-1-0"
+              ],
+              [
+                "edge-2-0",
+                "edge-1-0"
+              ],
+              [
+                "edge-2-1",
+                "edge-1-0"
+              ],
+              [
+                "edge-3-0",
+                "edge-1-0"
+              ],
+              [
+                "edge-3-1",
+                "edge-1-0"
+              ]
+            ]
+          },
+          {
+            "start": 167772928,
+            "end_exclusive": 167773184,
+            "observations": [
+              [
+                "edge-0-0",
+                "edge-1-1"
+              ],
+              [
+                "edge-0-1",
+                "edge-1-1"
+              ],
+              [
+                "edge-1-0",
+                "edge-1-1"
+              ],
+              [
+                "edge-2-0",
+                "edge-1-1"
+              ],
+              [
+                "edge-2-1",
+                "edge-1-1"
+              ],
+              [
+                "edge-3-0",
+                "edge-1-1"
+              ],
+              [
+                "edge-3-1",
+                "edge-1-1"
+              ]
+            ]
+          },
+          {
+            "start": 167773184,
+            "end_exclusive": 167773440,
+            "observations": [
+              [
+                "edge-0-0",
+                "edge-2-0"
+              ],
+              [
+                "edge-0-1",
+                "edge-2-0"
+              ],
+              [
+                "edge-1-0",
+                "edge-2-0"
+              ],
+              [
+                "edge-1-1",
+                "edge-2-0"
+              ],
+              [
+                "edge-2-1",
+                "edge-2-0"
+              ],
+              [
+                "edge-3-0",
+                "edge-2-0"
+              ],
+              [
+                "edge-3-1",
+                "edge-2-0"
+              ]
+            ]
+          },
+          {
+            "start": 167773440,
+            "end_exclusive": 167773696,
+            "observations": [
+              [
+                "edge-0-0",
+                "edge-2-1"
+              ],
+              [
+                "edge-0-1",
+                "edge-2-1"
+              ],
+              [
+                "edge-1-0",
+                "edge-2-1"
+              ],
+              [
+                "edge-1-1",
+                "edge-2-1"
+              ],
+              [
+                "edge-2-0",
+                "edge-2-1"
+              ],
+              [
+                "edge-3-0",
+                "edge-2-1"
+              ],
+              [
+                "edge-3-1",
+                "edge-2-1"
+              ]
+            ]
+          },
+          {
+            "start": 167773696,
+            "end_exclusive": 167773952,
+            "observations": [
+              [
+                "edge-0-0",
+                "edge-3-0"
+              ],
+              [
+                "edge-0-1",
+                "edge-3-0"
+              ],
+              [
+                "edge-1-0",
+                "edge-3-0"
+              ],
+              [
+                "edge-1-1",
+                "edge-3-0"
+              ],
+              [
+                "edge-2-0",
+                "edge-3-0"
+              ],
+              [
+                "edge-2-1",
+                "edge-3-0"
+              ],
+              [
+                "edge-3-1",
+                "edge-3-0"
+              ]
+            ]
+          },
+          {
+            "start": 167773952,
+            "end_exclusive": 167774208,
+            "observations": [
+              [
+                "edge-0-0",
+                "edge-3-1"
+              ],
+              [
+                "edge-0-1",
+                "edge-3-1"
+              ],
+              [
+                "edge-1-0",
+                "edge-3-1"
+              ],
+              [
+                "edge-1-1",
+                "edge-3-1"
+              ],
+              [
+                "edge-2-0",
+                "edge-3-1"
+              ],
+              [
+                "edge-2-1",
+                "edge-3-1"
+              ],
+              [
+                "edge-3-0",
+                "edge-3-1"
+              ]
+            ]
+          },
+          {
+            "start": 167774208,
+            "end_exclusive": 4294967296,
+            "observations": []
+          }
+        ],
+        [
+          {
+            "start": 0,
+            "end_exclusive": 167772160,
+            "observations": []
+          },
+          {
+            "start": 167772160,
+            "end_exclusive": 167772416,
+            "observations": [
+              [
+                "edge-0-1",
+                "edge-0-0"
+              ],
+              [
+                "edge-1-0",
+                "edge-0-0"
+              ],
+              [
+                "edge-1-1",
+                "edge-0-0"
+              ],
+              [
+                "edge-2-0",
+                "edge-0-0"
+              ],
+              [
+                "edge-2-1",
+                "edge-0-0"
+              ],
+              [
+                "edge-3-0",
+                "edge-0-0"
+              ],
+              [
+                "edge-3-1",
+                "edge-0-0"
+              ]
+            ]
+          },
+          {
+            "start": 167772416,
+            "end_exclusive": 167772672,
+            "observations": [
+              [
+                "edge-0-0",
+                "edge-0-1"
+              ],
+              [
+                "edge-1-0",
+                "edge-0-1"
+              ],
+              [
+                "edge-1-1",
+                "edge-0-1"
+              ],
+              [
+                "edge-2-0",
+                "edge-0-1"
+              ],
+              [
+                "edge-2-1",
+                "edge-0-1"
+              ],
+              [
+                "edge-3-0",
+                "edge-0-1"
+              ],
+              [
+                "edge-3-1",
+                "edge-0-1"
+              ]
+            ]
+          },
+          {
+            "start": 167772672,
+            "end_exclusive": 167772928,
+            "observations": [
+              [
+                "edge-0-0",
+                "edge-1-0"
+              ],
+              [
+                "edge-0-1",
+                "edge-1-0"
+              ],
+              [
+                "edge-1-1",
+                "edge-1-0"
+              ],
+              [
+                "edge-2-0",
+                "edge-1-0"
+              ],
+              [
+                "edge-2-1",
+                "edge-1-0"
+              ],
+              [
+                "edge-3-0",
+                "edge-1-0"
+              ],
+              [
+                "edge-3-1",
+                "edge-1-0"
+              ]
+            ]
+          },
+          {
+            "start": 167772928,
+            "end_exclusive": 167773184,
+            "observations": [
+              [
+                "edge-0-0",
+                "edge-1-1"
+              ],
+              [
+                "edge-0-1",
+                "edge-1-1"
+              ],
+              [
+                "edge-1-0",
+                "edge-1-1"
+              ],
+              [
+                "edge-2-0",
+                "edge-1-1"
+              ],
+              [
+                "edge-2-1",
+                "edge-1-1"
+              ],
+              [
+                "edge-3-0",
+                "edge-1-1"
+              ],
+              [
+                "edge-3-1",
+                "edge-1-1"
+              ]
+            ]
+          },
+          {
+            "start": 167773184,
+            "end_exclusive": 167773440,
+            "observations": [
+              [
+                "edge-0-0",
+                "edge-2-0"
+              ],
+              [
+                "edge-0-1",
+                "edge-2-0"
+              ],
+              [
+                "edge-1-0",
+                "edge-2-0"
+              ],
+              [
+                "edge-1-1",
+                "edge-2-0"
+              ],
+              [
+                "edge-2-1",
+                "edge-2-0"
+              ],
+              [
+                "edge-3-0",
+                "edge-2-0"
+              ],
+              [
+                "edge-3-1",
+                "edge-2-0"
+              ]
+            ]
+          },
+          {
+            "start": 167773440,
+            "end_exclusive": 167773696,
+            "observations": [
+              [
+                "edge-0-0",
+                "edge-2-1"
+              ],
+              [
+                "edge-0-1",
+                "edge-2-1"
+              ],
+              [
+                "edge-1-0",
+                "edge-2-1"
+              ],
+              [
+                "edge-1-1",
+                "edge-2-1"
+              ],
+              [
+                "edge-2-0",
+                "edge-2-1"
+              ],
+              [
+                "edge-3-0",
+                "edge-2-1"
+              ],
+              [
+                "edge-3-1",
+                "edge-2-1"
+              ]
+            ]
+          },
+          {
+            "start": 167773696,
+            "end_exclusive": 167773952,
+            "observations": [
+              [
+                "edge-0-0",
+                "edge-3-0"
+              ],
+              [
+                "edge-0-1",
+                "edge-3-0"
+              ],
+              [
+                "edge-1-0",
+                "edge-3-0"
+              ],
+              [
+                "edge-1-1",
+                "edge-3-0"
+              ],
+              [
+                "edge-2-0",
+                "edge-3-0"
+              ],
+              [
+                "edge-2-1",
+                "edge-3-0"
+              ],
+              [
+                "edge-3-1",
+                "edge-3-0"
+              ]
+            ]
+          },
+          {
+            "start": 167773952,
+            "end_exclusive": 167774208,
+            "observations": [
+              [
+                "edge-0-0",
+                "edge-3-1"
+              ],
+              [
+                "edge-0-1",
+                "edge-3-1"
+              ],
+              [
+                "edge-1-0",
+                "edge-3-1"
+              ],
+              [
+                "edge-1-1",
+                "edge-3-1"
+              ],
+              [
+                "edge-2-0",
+                "edge-3-1"
+              ],
+              [
+                "edge-2-1",
+                "edge-3-1"
+              ],
+              [
+                "edge-3-0",
+                "edge-3-1"
+              ]
+            ]
+          },
+          {
+            "start": 167774208,
+            "end_exclusive": 4294967296,
+            "observations": []
+          }
+        ]
+      ],
+      "per_snapshot_counts": [
+        {
+          "snapshot": 0,
+          "event": "initial",
+          "event_kind": "initial",
+          "update_count": 0,
+          "rule_count": 152,
+          "packet_classes": 10,
+          "changed_interval_count": 0,
+          "changed_device_count": 0,
+          "safe_source_count": 0,
+          "safe_source_class_pairs": 0,
+          "safe_source_fraction": 0.0,
+          "max_safe_sources_per_interval": 0
+        },
+        {
+          "snapshot": 1,
+          "event": "impact-drop",
+          "event_kind": "multi-device-blackhole",
+          "update_count": 4,
+          "rule_count": 152,
+          "packet_classes": 10,
+          "changed_interval_count": 4,
+          "changed_device_count": 4,
+          "safe_source_count": 12,
+          "safe_source_class_pairs": 13,
+          "safe_source_fraction": 0.1625,
+          "max_safe_sources_per_interval": 10
+        },
+        {
+          "snapshot": 2,
+          "event": "impact-restore",
+          "event_kind": "multi-device-restore",
+          "update_count": 4,
+          "rule_count": 152,
+          "packet_classes": 10,
+          "changed_interval_count": 4,
+          "changed_device_count": 4,
+          "safe_source_count": 12,
+          "safe_source_class_pairs": 13,
+          "safe_source_fraction": 0.1625,
+          "max_safe_sources_per_interval": 10
+        },
+        {
+          "snapshot": 3,
+          "event": "loop-insert",
+          "event_kind": "positive-loop-insertion",
+          "update_count": 3,
+          "rule_count": 153,
+          "packet_classes": 10,
+          "changed_interval_count": 1,
+          "changed_device_count": 3,
+          "safe_source_count": 20,
+          "safe_source_class_pairs": 20,
+          "safe_source_fraction": 1.0,
+          "max_safe_sources_per_interval": 20
+        },
+        {
+          "snapshot": 4,
+          "event": "unrelated-update",
+          "event_kind": "unrelated-batch-during-loop",
+          "update_count": 4,
+          "rule_count": 153,
+          "packet_classes": 10,
+          "changed_interval_count": 4,
+          "changed_device_count": 4,
+          "safe_source_count": 13,
+          "safe_source_class_pairs": 13,
+          "safe_source_fraction": 0.1625,
+          "max_safe_sources_per_interval": 10
+        },
+        {
+          "snapshot": 5,
+          "event": "unrelated-restore",
+          "event_kind": "unrelated-restore-during-loop",
+          "update_count": 4,
+          "rule_count": 153,
+          "packet_classes": 10,
+          "changed_interval_count": 4,
+          "changed_device_count": 4,
+          "safe_source_count": 13,
+          "safe_source_class_pairs": 13,
+          "safe_source_fraction": 0.1625,
+          "max_safe_sources_per_interval": 10
+        },
+        {
+          "snapshot": 6,
+          "event": "loop-remove",
+          "event_kind": "positive-loop-removal",
+          "update_count": 3,
+          "rule_count": 152,
+          "packet_classes": 10,
+          "changed_interval_count": 1,
+          "changed_device_count": 3,
+          "safe_source_count": 20,
+          "safe_source_class_pairs": 20,
+          "safe_source_fraction": 1.0,
+          "max_safe_sources_per_interval": 20
+        }
+      ],
+      "fec_statistics_by_snapshot": [
+        {
+          "fec_group_count": 48,
+          "fec_membership_count": 160,
+          "mean_memberships_per_fec": 3.3333333333333335,
+          "fec_sparse_mask_count": 0,
+          "fec_dense_mask_count": 0,
+          "fec_packed_mask_count": 48,
+          "fec_mask_payload_bytes": 96,
+          "fec_mask_wrapper_bytes": 0,
+          "fec_fallback_device_count": 4,
+          "fec_fallback_class_assignments": 40,
+          "fec_fallback_bytes": 1420,
+          "fec_successor_index_bytes": 4224,
+          "fec_structure_bytes": 10076,
+          "fec_min_saving": 0.2
+        },
+        {
+          "fec_group_count": 48,
+          "fec_membership_count": 160,
+          "mean_memberships_per_fec": 3.3333333333333335,
+          "fec_sparse_mask_count": 0,
+          "fec_dense_mask_count": 0,
+          "fec_packed_mask_count": 48,
+          "fec_mask_payload_bytes": 96,
+          "fec_mask_wrapper_bytes": 0,
+          "fec_fallback_device_count": 4,
+          "fec_fallback_class_assignments": 40,
+          "fec_fallback_bytes": 1420,
+          "fec_successor_index_bytes": 4224,
+          "fec_structure_bytes": 10076,
+          "fec_min_saving": 0.2
+        },
+        {
+          "fec_group_count": 48,
+          "fec_membership_count": 160,
+          "mean_memberships_per_fec": 3.3333333333333335,
+          "fec_sparse_mask_count": 0,
+          "fec_dense_mask_count": 0,
+          "fec_packed_mask_count": 48,
+          "fec_mask_payload_bytes": 96,
+          "fec_mask_wrapper_bytes": 0,
+          "fec_fallback_device_count": 4,
+          "fec_fallback_class_assignments": 40,
+          "fec_fallback_bytes": 1420,
+          "fec_successor_index_bytes": 4224,
+          "fec_structure_bytes": 10076,
+          "fec_min_saving": 0.2
+        },
+        {
+          "fec_group_count": 48,
+          "fec_membership_count": 160,
+          "mean_memberships_per_fec": 3.3333333333333335,
+          "fec_sparse_mask_count": 0,
+          "fec_dense_mask_count": 0,
+          "fec_packed_mask_count": 48,
+          "fec_mask_payload_bytes": 96,
+          "fec_mask_wrapper_bytes": 0,
+          "fec_fallback_device_count": 4,
+          "fec_fallback_class_assignments": 40,
+          "fec_fallback_bytes": 1420,
+          "fec_successor_index_bytes": 4224,
+          "fec_structure_bytes": 10076,
+          "fec_min_saving": 0.2
+        },
+        {
+          "fec_group_count": 48,
+          "fec_membership_count": 160,
+          "mean_memberships_per_fec": 3.3333333333333335,
+          "fec_sparse_mask_count": 0,
+          "fec_dense_mask_count": 0,
+          "fec_packed_mask_count": 48,
+          "fec_mask_payload_bytes": 96,
+          "fec_mask_wrapper_bytes": 0,
+          "fec_fallback_device_count": 4,
+          "fec_fallback_class_assignments": 40,
+          "fec_fallback_bytes": 1420,
+          "fec_successor_index_bytes": 4224,
+          "fec_structure_bytes": 10076,
+          "fec_min_saving": 0.2
+        },
+        {
+          "fec_group_count": 48,
+          "fec_membership_count": 160,
+          "mean_memberships_per_fec": 3.3333333333333335,
+          "fec_sparse_mask_count": 0,
+          "fec_dense_mask_count": 0,
+          "fec_packed_mask_count": 48,
+          "fec_mask_payload_bytes": 96,
+          "fec_mask_wrapper_bytes": 0,
+          "fec_fallback_device_count": 4,
+          "fec_fallback_class_assignments": 40,
+          "fec_fallback_bytes": 1420,
+          "fec_successor_index_bytes": 4224,
+          "fec_structure_bytes": 10076,
+          "fec_min_saving": 0.2
+        },
+        {
+          "fec_group_count": 48,
+          "fec_membership_count": 160,
+          "mean_memberships_per_fec": 3.3333333333333335,
+          "fec_sparse_mask_count": 0,
+          "fec_dense_mask_count": 0,
+          "fec_packed_mask_count": 48,
+          "fec_mask_payload_bytes": 96,
+          "fec_mask_wrapper_bytes": 0,
+          "fec_fallback_device_count": 4,
+          "fec_fallback_class_assignments": 40,
+          "fec_fallback_bytes": 1420,
+          "fec_successor_index_bytes": 4224,
+          "fec_structure_bytes": 10076,
+          "fec_min_saving": 0.2
+        }
+      ]
+    }
+  ],
+  "run_parameters": {
+    "k": 4,
+    "seed": 2,
+    "batch_size": 4,
+    "workers": [
+      1
+    ],
+    "engines": [
+      "incremental-fec"
+    ],
+    "tracks": [
+      "reach"
+    ],
+    "warmups": 1,
+    "repeats": 5,
+    "fec_min_savings": [
+      0.2
+    ],
+    "workload_json": null,
+    "prefixes_per_edge": 1,
+    "audit_metrics": true
+  }
+}
