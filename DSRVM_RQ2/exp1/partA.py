@@ -138,10 +138,7 @@ def run(args):
             coverage["rules_rewrite"] += int(
                 r.rewrite != generator.identity_rewrite(ctx.b))
             coverage["rules_general_match"] += int(r.match_expr is not None)
-            coverage["general_rewrite_bits"] += sum(
-                1 for expr in r.rewrite
-                if expr[0] not in ("const", "var", "not")
-                or (expr[0] == "not" and not isinstance(expr[1], int)))
+            coverage["general_rewrite_bits"] += generator.general_rewrite_output_bits(r)
 
         rows.append({
             "fault": fault, "b": b, "devices": n_dev,
