@@ -2,7 +2,7 @@
 from __future__ import annotations
 import argparse, json
 from pathlib import Path
-import checks, dsrvm, oracle, invariants
+import checks, dsrvm, oracle, invariants, generator
 from common import Context, Rule, Snapshot, default_link, with_table_miss, with_fields
 
 
@@ -48,6 +48,12 @@ def main():
     checks_run["general_match_and_rewrite_ast"]=True
     checks_run["independent_oracle_and_monolithic_equivalence"]=True
     checks_run["exhaustive_transition_encoding"]=True
+    legacy_rewrite_rule = with_fields(r0, rewrite=generator.identity_rewrite(ctx.b))
+    checks_run["generalized_rewrite_coverage_classifier"] = (
+        generator.general_rewrite_output_bits(legacy_rewrite_rule) == 0
+        and generator.general_rewrite_output_bits(r0) > 0
+        and generator.general_rewrite_output_bits(r1) > 0
+    )
 
     verifier=dsrvm.DeviceVerifier(ctx,snap)
     assert verifier.forwarding()==dsrvm.forwarding(ctx,snap)
