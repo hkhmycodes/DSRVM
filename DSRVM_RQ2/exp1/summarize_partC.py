@@ -40,6 +40,7 @@ def aggregate(results):
     rows = [row for result in results for row in result["results"]]
     faults = sorted({row["fault"] for row in rows})
     monitors = Counter(row["dfa_name"] for row in rows)
+    source_rows = [source for row in rows for source in row["source_checks"]]
     per_fault = {}
     for fault in faults:
         group = [row for row in rows if row["fault"] == fault]
@@ -52,6 +53,9 @@ def aggregate(results):
                 bool(row["dfa_oracle_verdict_agree"]) for row in group),
             "dfa_witness_replayed": sum(
                 bool(row["dfa_witness_replayed"]) for row in group),
+            "source_checks": sum(len(row["source_checks"]) for row in group),
+            "source_acceptance_agree": sum(
+                int(row["source_checks_passed"]) for row in group),
         }
 
     total = len(rows)
@@ -71,6 +75,11 @@ def aggregate(results):
             bool(row["dfa_oracle_verdict_agree"]) for row in rows),
         "dfa_witness_replayed": sum(
             bool(row["dfa_witness_replayed"]) for row in rows),
+        "n_source_checks": len(source_rows),
+        "source_legacy_dfa_equal": sum(
+            bool(source["legacy_dfa_equal"]) for source in source_rows),
+        "source_dfa_reference_equal": sum(
+            bool(source["dfa_reference_equal"]) for source in source_rows),
         "monitor_counts": dict(monitors),
         "per_fault": per_fault,
         "per_seed": [
@@ -127,6 +136,10 @@ def render_report(summary):
             summary["dfa_oracle_verdict_agree"], summary["n_instances"]),
         "| DFA witness replay | {}/{} |".format(
             summary["dfa_witness_replayed"], summary["n_instances"]),
+        "| Per-source legacy/DFA trace acceptance | {}/{} |".format(
+            summary["source_legacy_dfa_equal"], summary["n_source_checks"]),
+        "| Per-source production/reference DFA acceptance | {}/{} |".format(
+            summary["source_dfa_reference_equal"], summary["n_source_checks"]),
         "",
         "## Fault-class coverage",
         "",
