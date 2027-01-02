@@ -42,8 +42,7 @@ def replay_witness(ctx: Context, snap: Snapshot, intent: Intent,
         if not (tuple(o_states) == tuple(states) and o_outcome == outcome
                 and tuple(o_ports) == tuple(ports)):
             return False
-        word = tuple(s[1] for s in o_states) + (o_outcome,)
-        return not intent.trace_pred(word)
+        return not intent.accepts_trace(o_states, o_outcome)
     return False
 
 
