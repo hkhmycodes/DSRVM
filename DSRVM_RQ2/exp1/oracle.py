@@ -118,8 +118,7 @@ def check_local(ctx: Context, snap: Snapshot, intent: Intent):
 def check_traces(ctx: Context, snap: Snapshot, intent: Intent):
     for z0 in intent.S:
         states, ports, outcome = trace(ctx, snap, z0, intent.T)
-        word = tuple(s[1] for s in states) + (outcome,)
-        if not intent.trace_pred(word):
+        if not intent.accepts_trace(states, outcome):
             return Verdict(valid=False, kind="tr", state=z0,
                            trace=(states, ports, outcome),
                            message=f"oracle: trace violation from {z0}")
