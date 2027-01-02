@@ -6,8 +6,16 @@ Run from this directory with:
 from itertools import product
 import unittest
 
+import dsrvm
+import oracle
 from common import (
+    Context,
+    Rule,
+    Snapshot,
     Intent,
+    default_link,
+    identity_rewrite,
+    with_table_miss,
     pred_any,
     pred_blackhole_free,
     pred_loop_free,
@@ -169,6 +177,127 @@ class TestAdditionalDFAProperties(unittest.TestCase):
         for devices, outcome in (rejected_third_visit, rejected_non_reach):
             states = tuple((0, device) for device in devices)
             self.assertFalse(dfa.accepts_trace(states, outcome))
+
+
+class TestNetworkLevelDFAProperties(unittest.TestCase):
+    def _ordered_instance(self, route):
+        # Device IDs: 0=source, 1=waypoint A, 2=waypoint B, 3=target.
+        ctx = Context(
+            b=1,
+            devices=("source", "waypoint_A", "waypoint_B", "target"),
+            ports=(("out",), ("out",), ("out",), ()),
+        )
+        out_ports = [ctx.port_of[(device, "out")] for device in range(3)]
+        physical = {
+            (0, out_ports[0]): route[1],
+            (1, out_ports[1]): route[2],
+            (2, out_ports[2]): route[3],
+        }
+        rules = tuple(
+            Rule(
+                rid=100 + device,
+                device=device,
+                match_lits=(),
+                rewrite=identity_rewrite(ctx.b),
+                port=out_ports[device],
+                priority=100,
+            )
+            for device in range(3)
+        )
+        snap = Snapshot(
+            rules=with_table_miss(ctx, rules),
+            link=default_link(ctx, physical),
+            physical=physical,
+        )
+        intent = Intent(
+            Ctr=(),
+            S=((0, 0),),
+            T=frozenset(((0, 3),)),
+            trace_dfa=dfa_ordered_waypoints(ctx.dsink, first=1, second=2),
+            label="ordered waypoint traversal",
+        )
+        return ctx, snap, intent
+
+    def _bounded_instance(self, allow_only_two_visits):
+        # The two-bit header is a phase counter. Re-entering device 1 with a
+        # different header is a distinct concrete state, so trace loop
+        # detection does not truncate the visit sequence.
+        ctx = Context(
+            b=2,
+            devices=("source", "monitored", "branch", "target"),
+            ports=(("out",), ("out",), ("back", "exit"), ()),
+        )
+        p_source = ctx.port_of[(0, "out")]
+        p_monitor = ctx.port_of[(1, "out")]
+        p_back = ctx.port_of[(2, "back")]
+        p_exit = ctx.port_of[(2, "exit")]
+
+        def fixed_header(value):
+            return tuple(("const", (value >> bit) & 1) for bit in range(2))
+
+        rules = [
+            Rule(200, 0, (), identity_rewrite(2), p_source, 100),
+            Rule(201, 1, ((0, 0), (1, 0)), identity_rewrite(2), p_monitor, 100),
+            Rule(202, 1, ((0, 1), (1, 0)), identity_rewrite(2), p_monitor, 100),
+            Rule(203, 1, ((0, 0), (1, 1)), identity_rewrite(2), p_monitor, 100),
+            # First visit at branch: send header 0 back to the monitored device
+            # while changing the header to 1.
+            Rule(204, 2, ((0, 0), (1, 0)), fixed_header(1), p_back, 100),
+        ]
+        if allow_only_two_visits:
+            # At the second monitored-device visit, leave for the target.
+            rules.extend((
+                Rule(205, 2, ((0, 1), (1, 0)), fixed_header(1), p_exit, 100),
+            ))
+            target_header = 1
+        else:
+            # At the second branch visit, return for a third monitored-device
+            # visit, now with header 2; then leave for the target.
+            rules.extend((
+                Rule(205, 2, ((0, 1), (1, 0)), fixed_header(2), p_back, 100),
+                Rule(206, 2, ((0, 0), (1, 1)), fixed_header(2), p_exit, 100),
+            ))
+            target_header = 2
+
+        physical = {
+            (0, p_source): 1,
+            (1, p_monitor): 2,
+            (2, p_back): 1,
+            (2, p_exit): 3,
+        }
+        snap = Snapshot(
+            rules=with_table_miss(ctx, tuple(rules)),
+            link=default_link(ctx, physical),
+            physical=physical,
+        )
+        intent = Intent(
+            Ctr=(),
+            S=((0, 0),),
+            T=frozenset(((target_header, 3),)),
+            trace_dfa=dfa_bounded_visits(
+                ctx.dsink, monitored_dev=1, max_visits=2),
+            label="bounded monitored-device visits",
+        )
+        return ctx, snap, intent
+
+    def test_ordered_waypoint_through_rq1_verifier(self):
+        for route, expected in (((0, 1, 2, 3), True),
+                                ((0, 2, 1, 3), False)):
+            ctx, snap, intent = self._ordered_instance(route)
+            actual = dsrvm.verify(ctx, snap, intent)
+            reference = oracle.verify(ctx, snap, intent)
+            with self.subTest(route=route):
+                self.assertEqual(actual.valid, expected)
+                self.assertEqual(oracle.compare_verdicts(actual, reference), "")
+
+    def test_bounded_visits_through_rq1_verifier(self):
+        for two_visits, expected in ((True, True), (False, False)):
+            ctx, snap, intent = self._bounded_instance(two_visits)
+            actual = dsrvm.verify(ctx, snap, intent)
+            reference = oracle.verify(ctx, snap, intent)
+            with self.subTest(two_visits=two_visits):
+                self.assertEqual(actual.valid, expected)
+                self.assertEqual(oracle.compare_verdicts(actual, reference), "")
 
 
 class TestTraceMonitorProtocol(unittest.TestCase):
