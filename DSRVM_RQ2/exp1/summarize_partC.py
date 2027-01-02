@@ -96,10 +96,10 @@ def render_report(summary):
         "",
         "**Status:** {}".format("PASS" if summary["pass"] else "FAIL"),
         "",
-        "- Source commit: \`{}\`".format(summary["source_commit"]),
+        "- Source commit: `{}`".format(summary["source_commit"]),
         "- Seeds: {}".format(", ".join(str(x) for x in summary["seeds"])),
         "- Instances: {}".format(summary["n_instances"]),
-        "- Configuration SHA-256: \`{}\`".format(
+        "- Configuration SHA-256: `{}`".format(
             summary["configuration_sha256"]),
         "- This experiment compares legacy Python trace predicates with",
         "  equivalent DFA monitors over the same generated RQ1 instances.",
@@ -112,7 +112,7 @@ def render_report(summary):
     ]
     for row in summary["per_seed"]:
         lines.append(
-            "| {seed} | {instances} | {passed} | {failures} | \`{scenario_records_sha256}\` |"
+            "| {seed} | {instances} | {passed} | {failures} | `{scenario_records_sha256}` |"
             .format(**row)
         )
     lines += [
@@ -158,7 +158,7 @@ def render_report(summary):
         "verdict and concrete witness, the procedural reference agrees with the",
         "DFA result, and the DFA witness replays. The ordered-waypoint and",
         "bounded-visit network fixtures are tested separately by",
-        "\`python dfa_selftest.py\` and the CI workflow.",
+        "`python dfa_selftest.py` and the CI workflow.",
         "",
     ]
     return "\n".join(lines)
