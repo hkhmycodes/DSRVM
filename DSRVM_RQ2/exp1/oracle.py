@@ -115,10 +115,42 @@ def check_local(ctx: Context, snap: Snapshot, intent: Intent):
     return None
 
 
+def trace_accepts_independent(intent: Intent, states, outcome: str) -> bool:
+    """Reference trace-monitor evaluator, deliberately separate from dfa.py.
+
+    It reads the declared DFA table directly one symbol at a time. This keeps
+    the procedural reference from calling the production DFA evaluator.
+    """
+    dfa = intent.trace_dfa
+    if dfa is None:
+        word = tuple(state[1] for state in states) + (outcome,)
+        return bool(intent.trace_pred(word))
+
+    if outcome not in ("reach", "drop", "loop"):
+        raise ValueError("invalid terminal trace outcome {!r}".format(outcome))
+    state = dfa.start_state
+    for trace_state in states:
+        if not isinstance(trace_state, (tuple, list)) or len(trace_state) < 2:
+            raise ValueError("trace states must contain (header, device)")
+        symbol = trace_state[1]
+        if isinstance(symbol, bool) or not isinstance(symbol, int):
+            raise ValueError("trace device symbols must be integer identifiers")
+        if symbol not in dfa.alphabet:
+            raise ValueError("device symbol {!r} is outside the DFA alphabet".format(
+                symbol))
+        state = dfa.transitions[(state, symbol)]
+
+    if outcome not in dfa.alphabet:
+        raise ValueError("terminal symbol {!r} is outside the DFA alphabet".format(
+            outcome))
+    state = dfa.transitions[(state, outcome)]
+    return state in dfa.accepting_states
+
+
 def check_traces(ctx: Context, snap: Snapshot, intent: Intent):
     for z0 in intent.S:
         states, ports, outcome = trace(ctx, snap, z0, intent.T)
-        if not intent.accepts_trace(states, outcome):
+        if not trace_accepts_independent(intent, states, outcome):
             return Verdict(valid=False, kind="tr", state=z0,
                            trace=(states, ports, outcome),
                            message=f"oracle: trace violation from {z0}")
