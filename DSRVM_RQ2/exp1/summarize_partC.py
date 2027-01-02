@@ -191,6 +191,7 @@ def main():
     summary_path = args.out_dir / "summary.json"
     report_path = args.out_dir / "report.md"
     csv_path = args.out_dir / "per_scenario.csv"
+    source_csv_path = args.out_dir / "per_source.csv"
 
     summary_path.write_text(
         json.dumps(summary, indent=2, sort_keys=True), encoding="utf-8")
@@ -202,8 +203,34 @@ def main():
             writer.writeheader()
             writer.writerows(rows)
 
+    source_rows = []
+    for row in rows:
+        for source in row["source_checks"]:
+            source_rows.append({
+                "seed": row["seed"],
+                "instance": row["instance"],
+                "fault": row["fault"],
+                "dfa_name": row["dfa_name"],
+                "source_header": source["source"][0],
+                "source_device": source["source"][1],
+                "state_trace_json": json.dumps(source["state_trace"]),
+                "device_word_json": json.dumps(source["device_word"]),
+                "ports_json": json.dumps(source["ports"]),
+                "outcome": source["outcome"],
+                "legacy_accepts": source["legacy_accepts"],
+                "dfa_accepts": source["dfa_accepts"],
+                "reference_accepts": source["reference_accepts"],
+                "legacy_dfa_equal": source["legacy_dfa_equal"],
+                "dfa_reference_equal": source["dfa_reference_equal"],
+            })
+    if source_rows:
+        with source_csv_path.open("w", newline="", encoding="utf-8") as stream:
+            writer = csv.DictWriter(stream, fieldnames=list(source_rows[0].keys()))
+            writer.writeheader()
+            writer.writerows(source_rows)
+
     checksums = []
-    for output_path in (summary_path, report_path, csv_path):
+    for output_path in (summary_path, report_path, csv_path, source_csv_path):
         if output_path.exists():
             checksums.append("{}  {}".format(
                 sha256_file(output_path), output_path.name))
