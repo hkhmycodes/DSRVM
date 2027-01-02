@@ -112,3 +112,75 @@ def dfa_any(device_ids: Iterable[int]) -> DFA:
         return "accept"
 
     return _make_dfa("any", devices, states, "accept", ("accept",), step)
+
+
+def dfa_ordered_waypoints(device_ids: Iterable[int], first: int,
+                         second: int) -> DFA:
+    """Require first before second, followed by successful reach termination."""
+    devices = _device_alphabet(device_ids)
+    if first not in devices or second not in devices:
+        raise ValueError("both waypoints must be declared device IDs")
+    if first == second:
+        raise ValueError("ordered waypoints must be distinct")
+    states = ("before_first", "after_first", "after_second", "accept", "reject")
+
+    def step(state, symbol):
+        if state == "reject":
+            return "reject"
+        if state == "accept":
+            return "reject"
+        if state == "before_first":
+            if symbol == first:
+                return "after_first"
+            if symbol == second:
+                return "reject"
+            if symbol in devices:
+                return "before_first"
+            return "reject"
+        if state == "after_first":
+            if symbol == second:
+                return "after_second"
+            if symbol in devices:
+                return "after_first"
+            return "reject"
+        if state == "after_second":
+            if symbol in devices:
+                return "after_second"
+            return "accept" if symbol == "reach" else "reject"
+        return "reject"
+
+    return _make_dfa(
+        "ordered_waypoints({},{})".format(first, second),
+        devices, states, "before_first", ("accept",), step)
+
+
+def dfa_bounded_visits(device_ids: Iterable[int], monitored_dev: int,
+                       max_visits: int = 2) -> DFA:
+    """Require successful reach termination and at most max_visits of a device."""
+    devices = _device_alphabet(device_ids)
+    if monitored_dev not in devices:
+        raise ValueError("monitored device is not in the declared trace alphabet")
+    if isinstance(max_visits, bool) or not isinstance(max_visits, int) or max_visits < 0:
+        raise ValueError("max_visits must be a non-negative integer")
+    states = tuple("count_{}".format(i) for i in range(max_visits + 1)) + (
+        "accept", "reject")
+
+    def step(state, symbol):
+        if state == "reject":
+            return "reject"
+        if state == "accept":
+            return "reject"
+        if state.startswith("count_"):
+            count = int(state.split("_", 1)[1])
+            if symbol in devices:
+                if symbol == monitored_dev:
+                    if count >= max_visits:
+                        return "reject"
+                    return "count_{}".format(count + 1)
+                return state
+            return "accept" if symbol == "reach" else "reject"
+        return "reject"
+
+    return _make_dfa(
+        "bounded_visits(device={},max={})".format(monitored_dev, max_visits),
+        devices, states, "count_0", ("accept",), step)
