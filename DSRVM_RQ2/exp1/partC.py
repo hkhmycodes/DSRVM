@@ -82,6 +82,32 @@ def same_witness(left, right):
 def _one_scenario(ctx, mutated, legacy_intent, fault, seed, index):
     dfa_intent = dfa_intent_from_legacy(ctx, legacy_intent)
 
+    # Compare the trace monitor result for every source independently. The
+    # aggregate verifier may stop at its first counterexample, so this check
+    # prevents later-source disagreements from being hidden.
+    source_checks = []
+    for source in legacy_intent.S:
+        states, ports, outcome = oracle.terminal_trace(ctx, mutated, source)
+        legacy_accepts = legacy_intent.accepts_trace(states, outcome)
+        dfa_accepts = dfa_intent.accepts_trace(states, outcome)
+        reference_accepts = oracle.trace_accepts_independent(
+            dfa_intent, states, outcome)
+        source_checks.append({
+            "source": list(source),
+            "device_word": [state[1] for state in states],
+            "ports": list(ports),
+            "outcome": outcome,
+            "legacy_accepts": legacy_accepts,
+            "dfa_accepts": dfa_accepts,
+            "reference_accepts": reference_accepts,
+            "legacy_dfa_equal": legacy_accepts == dfa_accepts,
+            "dfa_reference_equal": dfa_accepts == reference_accepts,
+        })
+    source_acceptance_equal = all(
+        item["legacy_dfa_equal"] and item["dfa_reference_equal"]
+        for item in source_checks
+    )
+
     # Same mutated snapshot, source set, target set, and local constraints.
     legacy_dsrvm = dsrvm.verify(ctx, mutated, legacy_intent)
     dfa_dsrvm = dsrvm.verify(ctx, mutated, dfa_intent)
@@ -119,6 +145,11 @@ def _one_scenario(ctx, mutated, legacy_intent, fault, seed, index):
             for r in mutated.rules
         ),
         "source_count": len(legacy_intent.S),
+        "source_checks": source_checks,
+        "source_acceptance_equal": source_acceptance_equal,
+        "source_checks_passed": sum(
+            item["legacy_dfa_equal"] and item["dfa_reference_equal"]
+            for item in source_checks),
         "legacy_dsrvm_valid": legacy_dsrvm.valid,
         "dfa_dsrvm_valid": dfa_dsrvm.valid,
         "dfa_oracle_valid": dfa_oracle.valid,
@@ -131,6 +162,7 @@ def _one_scenario(ctx, mutated, legacy_intent, fault, seed, index):
             and dfa_oracle_same
             and dfa_witness_replayed
             and expected_outcome
+            and source_acceptance_equal
         ),
         "legacy_verdict": str(legacy_dsrvm),
         "dfa_verdict": str(dfa_dsrvm),
@@ -225,6 +257,7 @@ def run(args):
         "ingress": args.ingress,
         "dnf_prob": generator.PROFILE.dnf_prob,
         "rewrite_prob": generator.PROFILE.rewrite_prob,
+        "ovs_subset": generator.PROFILE.ovs_subset,
         "max_mutation_attempts": args.max_mutation_attempts,
         "generation_attempt_factor": args.generation_attempt_factor,
     }
