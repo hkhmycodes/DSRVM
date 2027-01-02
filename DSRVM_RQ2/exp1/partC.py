@@ -7,10 +7,13 @@ from __future__ import annotations
 
 import argparse
 from collections import Counter
+import hashlib
 import json
+import os
 import platform
 from pathlib import Path
 import random
+import subprocess
 import sys
 
 import checks
@@ -135,6 +138,15 @@ def _one_scenario(ctx, mutated, legacy_intent, fault, seed, index):
     }
 
 
+def _git_head():
+    try:
+        return subprocess.check_output(
+            ["git", "rev-parse", "HEAD"], text=True,
+            stderr=subprocess.DEVNULL).strip()
+    except (OSError, subprocess.CalledProcessError):
+        return os.environ.get("DSRVM_SOURCE_COMMIT")
+
+
 def run(args):
     generator.configure_from_args(args)
     rng = random.Random(args.seed)
@@ -207,19 +219,32 @@ def run(args):
                 row["dfa_witness_replayed"] for row in group),
         }
 
+    configuration = {
+        "per_class_target": args.per_class,
+        "fault_classes": list(fault_classes),
+        "ingress": args.ingress,
+        "dnf_prob": generator.PROFILE.dnf_prob,
+        "rewrite_prob": generator.PROFILE.rewrite_prob,
+        "max_mutation_attempts": args.max_mutation_attempts,
+        "generation_attempt_factor": args.generation_attempt_factor,
+    }
+    configuration_sha256 = hashlib.sha256(
+        json.dumps(configuration, sort_keys=True,
+                   separators=(",", ":")).encode("utf-8")
+    ).hexdigest()
+    rows_sha256 = hashlib.sha256(
+        json.dumps(rows, sort_keys=True,
+                   separators=(",", ":")).encode("utf-8")
+    ).hexdigest()
+
     return {
         "part": "C",
         "title": "DFA-based trace-intent conformance",
         "seed": args.seed,
-        "configuration": {
-            "per_class_target": args.per_class,
-            "fault_classes": list(fault_classes),
-            "ingress": args.ingress,
-            "dnf_prob": generator.PROFILE.dnf_prob,
-            "rewrite_prob": generator.PROFILE.rewrite_prob,
-            "max_mutation_attempts": args.max_mutation_attempts,
-            "generation_attempt_factor": args.generation_attempt_factor,
-        },
+        "source_commit": _git_head(),
+        "configuration": configuration,
+        "configuration_sha256": configuration_sha256,
+        "scenario_records_sha256": rows_sha256,
         "environment": {
             "python": sys.version,
             "python_version": platform.python_version(),
