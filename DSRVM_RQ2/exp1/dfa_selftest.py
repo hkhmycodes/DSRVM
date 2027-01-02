@@ -20,6 +20,7 @@ from dfa import (
     DFAValidationError,
     TraceDFAMonitor,
 )
+from oracle import trace_accepts_independent
 from dfa_properties import (
     dfa_any,
     dfa_blackhole_free,
@@ -104,12 +105,22 @@ class TestBuiltInPredicateEquivalence(unittest.TestCase):
 
     def test_production_and_reference_evaluators_agree(self):
         for dfa, _ in self.dfas:
+            intent = Intent(
+                Ctr=(), S=(), T=frozenset(), trace_dfa=dfa,
+                label="reference-check",
+            )
             for devices, outcome in all_trace_words(self.devices, 3):
                 word = devices + (outcome,)
+                states = tuple((0, device) for device in devices)
                 self.assertEqual(
                     dfa.accepts(word),
                     reference_accepts(dfa, word),
                     (dfa.name, word),
+                )
+                self.assertEqual(
+                    dfa.accepts_trace(states, outcome),
+                    trace_accepts_independent(intent, states, outcome),
+                    (dfa.name, word, "procedural reference"),
                 )
 
     def test_trace_dfa_can_be_attached_to_intent(self):
