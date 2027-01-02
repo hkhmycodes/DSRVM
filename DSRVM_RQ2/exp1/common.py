@@ -14,7 +14,9 @@ validation of the DSRVM implementation on that fragment; see the report header.
 from __future__ import annotations
 
 from dataclasses import dataclass, field, replace
-from typing import Callable, Dict, FrozenSet, List, Sequence, Tuple
+from typing import Callable, Dict, FrozenSet, List, Optional, Sequence, Tuple
+
+from dfa import DFA
 
 DROP = 0
 
@@ -351,9 +353,26 @@ class Intent:
     Ctr: Tuple[Constraint, ...]
     S: Tuple[Tuple[int, int], ...]
     T: FrozenSet[Tuple[int, int]]
-    trace_pred: Callable[[tuple], bool]
+    trace_pred: Optional[Callable[[tuple], bool]] = None
     label: str = "intent"
     meta: dict = field(default_factory=dict)
+    trace_dfa: Optional[DFA] = None
+
+    def __post_init__(self):
+        # Keep the legacy Python-predicate path explicit while permitting the
+        # formal DFA path. An intent must select exactly one trace monitor.
+        if (self.trace_pred is None) == (self.trace_dfa is None):
+            raise ValueError(
+                "an intent must define exactly one of trace_pred or trace_dfa")
+        if self.trace_dfa is not None:
+            self.trace_dfa.validate_trace_alphabet()
+
+    def accepts_trace(self, states, outcome: str) -> bool:
+        """Evaluate a completed trace through its selected monitor."""
+        if self.trace_dfa is not None:
+            return self.trace_dfa.accepts_trace(states, outcome)
+        word = tuple(state[1] for state in states) + (outcome,)
+        return bool(self.trace_pred(word))
 
 
 @dataclass
