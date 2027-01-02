@@ -88,8 +88,10 @@ The runner refuses to overwrite an existing seed file unless
 `ALLOW_OVERWRITE=1` is set deliberately. Each per-seed JSON records the
 source commit, configuration hash, scenario-record hash, environment, and
 per-instance verdict/witness agreement. The summarizer generates
-`summary.json`, `report.md`, `per_scenario.csv`, and `SHA256SUMS.txt`
-under the output directory's `summary/` subdirectory.
+`summary.json`, `report.md`, `per_scenario.csv`, `per_source.csv`,
+and `SHA256SUMS.txt` under the output directory's `summary/` subdirectory.
+The per-source CSV retains each source header/device, full state trace,
+device word, output ports, terminal outcome, and all three acceptance results.
 
 The automated CI run uses only a one-instance-per-fault smoke configuration.
 That smoke verifies the runner and report-generation path; it is not the
