@@ -240,8 +240,7 @@ def check_traces(ctx: Context, snap: Snapshot, intent: Intent,
         f = forwarding(ctx, snap)
     for z0 in intent.S:
         states, ports, outcome = trace_of(ctx, f, z0, intent.T)
-        word = trace_word(ctx, states, outcome)
-        if not intent.trace_pred(word):
+        if not intent.accepts_trace(states, outcome):
             return Verdict(
                 valid=False, kind="tr", state=z0,
                 trace=(states, ports, outcome),
