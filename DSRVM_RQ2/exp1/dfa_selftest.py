@@ -298,7 +298,7 @@ class TestNetworkLevelDFAProperties(unittest.TestCase):
             reference = oracle.verify(ctx, snap, intent)
             with self.subTest(two_visits=two_visits):
                 self.assertEqual(actual.valid, expected)
-                self.assertEqual(oracle.compare_verdicts(actual, reference), "")
+                self.assertEqual(checks.compare_verdicts(actual, reference), "")
 
 
 class TestTraceMonitorProtocol(unittest.TestCase):
