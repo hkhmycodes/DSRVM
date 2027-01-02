@@ -11,7 +11,10 @@ Primary claim, checked pointwise on every state of X:
   the rules get 1-2 extra cubes), i.e. general Boolean predicates in DNF.
 * Rewrites: per-bit `{const, var, not}` (`--rewrite-prob`, default 0.25 of the
   rules get 1-2 non-identity bits).
-* Trace predicates: `{reach, reach_avoid, loop_free, blackhole_free, any}`.
+* Existing Parts A/B use the restricted Python trace predicates
+  `{reach, reach_avoid, loop_free, blackhole_free, any}`. The formal trace
+  model is DFA-based; the new Part C implementation adds an explicit DFA
+  monitor while preserving the legacy predicate path for matched checks.
 * Local constraints: `{not_next_hop, not_port, forbid_header, preserve_bits}`.
 * Equal-priority overlapping rules: the **lower rule id wins** (the model's
   "fixed deterministic tie-breaker"; state this in the paper).
@@ -24,6 +27,9 @@ Primary claim, checked pointwise on every state of X:
 ## Layout
 
     common.py        types, Boolean polynomials (bitmask evaluation), constraints
+    dfa.py           validated complete DFA type and sequential trace monitor
+    dfa_properties.py DFA encodings of built-in predicates and new trace properties
+    dfa_selftest.py  DFA validation, equivalence, and network-level conformance tests
     dsrvm.py         DSRVM: effective matches, forwarding, Phi_t (pointwise), checks
     oracle.py        independent procedural hop-by-hop simulator
     generator.py     topologies, rules, intents, fault mutations, runtime events
@@ -38,6 +44,38 @@ Primary claim, checked pointwise on every state of X:
     supplementary/
         ovs_crosscheck.py        oracle vs Open vSwitch (ofproto/trace)
         start_ovs_userspace.sh   starts OVS with the userspace datapath
+
+## DFA trace intents — RQ1 Part C (implementation in progress)
+
+The formal intent model defines trace properties as deterministic finite
+automata over device identifiers (including the sink) followed by one terminal
+symbol: `reach`, `drop`, or `loop`. Ports and header values remain in the
+trace/witness record but are not symbols in the current DFA alphabet.
+
+The new `dfa.py` module validates a complete deterministic transition table,
+rejects undeclared/missing transitions, and evaluates trace symbols
+sequentially while retaining only the current DFA state. An `Intent` selects
+exactly one monitor: the legacy `trace_pred` callback or a `trace_dfa`.
+Both the DSRVM verifier and the procedural reference support the explicit DFA
+mode; the reference evaluates the transition table independently.
+
+`dfa_properties.py` currently provides DFA equivalents of all five legacy
+trace predicates plus two richer properties: ordered waypoint traversal and
+a bounded number of visits to a designated device. `dfa_selftest.py` checks
+predicate/DFA equivalence, malformed automata, the independent reference
+evaluator, and network-level positive/negative fixtures for the two richer
+properties.
+
+Run the current checks from this directory:
+
+    python dfa_selftest.py
+    python table_miss.py --out /tmp/rq1-table-miss.json
+
+The Part C implementation and tests are being added in stages. These tests are
+not yet the full Part C workload experiment, and no Part C performance claim
+should be drawn from them. The full experiment will retain per-source results,
+configuration hashes, seeds, environment metadata, and a separate output
+directory; it will not be merged into the existing Part A/B denominators.
 
 ## Running
 
