@@ -30,7 +30,7 @@ jobs:
       - name: Compile RQ1 modules
         working-directory: DSRVM_RQ2/exp1
         run: |
-          python -m py_compile dfa.py dfa_properties.py dfa_selftest.py partC.py common.py dsrvm.py oracle.py checks.py
+          python -m py_compile dfa.py dfa_properties.py dfa_selftest.py partC.py summarize_partC.py common.py dsrvm.py oracle.py checks.py
       - name: Run DFA validation and equivalence tests
         working-directory: DSRVM_RQ2/exp1
         run: python dfa_selftest.py
@@ -42,5 +42,9 @@ jobs:
       - name: Smoke-test RQ1 Part C generator and DFA integration
         working-directory: DSRVM_RQ2/exp1
         run: |
-          python partC.py --seed 17 --per-class 1 --max-mutation-attempts 30 --out /tmp/rq1-partC-smoke.json
-          python -c "import json; d=json.load(open('/tmp/rq1-partC-smoke.json')); assert d['pass'] and d['n_failures'] == 0"
+          python partC.py --seed 17 --per-class 1 --max-mutation-attempts 30 --out /tmp/seed-17.json
+          python -c "import json; d=json.load(open('/tmp/seed-17.json')); assert d['pass'] and d['n_failures'] == 0"
+          python summarize_partC.py --input-dir /tmp --seeds 17 --out-dir /tmp/rq1-partC-summary
+          test -s /tmp/rq1-partC-summary/summary.json
+          test -s /tmp/rq1-partC-summary/report.md
+          test -s /tmp/rq1-partC-summary/per_scenario.csv
