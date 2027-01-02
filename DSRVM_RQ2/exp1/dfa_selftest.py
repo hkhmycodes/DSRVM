@@ -6,6 +6,7 @@ Run from this directory with:
 from itertools import product
 import unittest
 
+import checks
 import dsrvm
 import oracle
 from common import (
@@ -288,7 +289,7 @@ class TestNetworkLevelDFAProperties(unittest.TestCase):
             reference = oracle.verify(ctx, snap, intent)
             with self.subTest(route=route):
                 self.assertEqual(actual.valid, expected)
-                self.assertEqual(oracle.compare_verdicts(actual, reference), "")
+                self.assertEqual(checks.compare_verdicts(actual, reference), "")
 
     def test_bounded_visits_through_rq1_verifier(self):
         for two_visits, expected in ((True, True), (False, False)):
