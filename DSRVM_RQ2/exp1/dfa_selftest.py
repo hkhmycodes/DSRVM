@@ -26,6 +26,8 @@ from dfa_properties import (
     dfa_loop_free,
     dfa_reach,
     dfa_reach_avoid,
+    dfa_ordered_waypoints,
+    dfa_bounded_visits,
 )
 
 
@@ -127,6 +129,35 @@ class TestBuiltInPredicateEquivalence(unittest.TestCase):
                 Ctr=(), S=(), T=frozenset(),
                 trace_pred=pred_any(), trace_dfa=dfa_any(self.devices),
             )
+
+
+class TestAdditionalDFAProperties(unittest.TestCase):
+    def setUp(self):
+        self.devices = (0, 1, 2, 3)
+
+    def test_ordered_waypoints_accepts_and_rejects(self):
+        dfa = dfa_ordered_waypoints(self.devices, first=1, second=2)
+        accepted = ((0, 1, 3, 2, 0), "reach")
+        rejected_wrong_order = ((0, 2, 1, 0), "reach")
+        rejected_drop = ((0, 1, 2, 0), "drop")
+        devices, outcome = accepted
+        states = tuple((0, device) for device in devices)
+        self.assertTrue(dfa.accepts_trace(states, outcome))
+        for devices, outcome in (rejected_wrong_order, rejected_drop):
+            states = tuple((0, device) for device in devices)
+            self.assertFalse(dfa.accepts_trace(states, outcome))
+
+    def test_bounded_visits_accepts_and_rejects(self):
+        dfa = dfa_bounded_visits(self.devices, monitored_dev=1, max_visits=2)
+        accepted = ((0, 1, 2, 1, 3), "reach")
+        rejected_third_visit = ((0, 1, 2, 1, 1, 3), "reach")
+        rejected_non_reach = ((0, 1, 2), "drop")
+        devices, outcome = accepted
+        states = tuple((0, device) for device in devices)
+        self.assertTrue(dfa.accepts_trace(states, outcome))
+        for devices, outcome in (rejected_third_visit, rejected_non_reach):
+            states = tuple((0, device) for device in devices)
+            self.assertFalse(dfa.accepts_trace(states, outcome))
 
 
 class TestTraceMonitorProtocol(unittest.TestCase):
