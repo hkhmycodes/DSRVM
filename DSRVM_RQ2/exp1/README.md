@@ -30,6 +30,9 @@ Primary claim, checked pointwise on every state of X:
     dfa.py           validated complete DFA type and sequential trace monitor
     dfa_properties.py DFA encodings of built-in predicates and new trace properties
     dfa_selftest.py  DFA validation, equivalence, and network-level conformance tests
+    partC.py         fault-directed predicate/DFA conformance experiment
+    run_partC.sh     five-seed Part C runner (separate output directory)
+    summarize_partC.py per-seed aggregation, CSV, report, and checksums
     dsrvm.py         DSRVM: effective matches, forwarding, Phi_t (pointwise), checks
     oracle.py        independent procedural hop-by-hop simulator
     generator.py     topologies, rules, intents, fault mutations, runtime events
@@ -71,11 +74,28 @@ Run the current checks from this directory:
     python dfa_selftest.py
     python table_miss.py --out /tmp/rq1-table-miss.json
 
-The Part C implementation and tests are being added in stages. These tests are
-not yet the full Part C workload experiment, and no Part C performance claim
-should be drawn from them. The full experiment will retain per-source results,
-configuration hashes, seeds, environment metadata, and a separate output
-directory; it will not be merged into the existing Part A/B denominators.
+The multi-seed Part C workload runner is separate from the existing
+Part A/B orchestrator. Run the five-seed default experiment with:
+
+    bash run_partC.sh
+
+The defaults are five seeds and 25 accepted instances per fault class. To run
+a smaller reproducibility check, for example:
+
+    SEEDS="1 2" PER_CLASS=5 OUTPUT_DIR=output/partC-smoke bash run_partC.sh
+
+The runner refuses to overwrite an existing seed file unless
+`ALLOW_OVERWRITE=1` is set deliberately. Each per-seed JSON records the
+source commit, configuration hash, scenario-record hash, environment, and
+per-instance verdict/witness agreement. The summarizer generates
+`summary.json`, `report.md`, `per_scenario.csv`, and `SHA256SUMS.txt`
+under the output directory's `summary/` subdirectory.
+
+The automated CI run uses only a one-instance-per-fault smoke configuration.
+That smoke verifies the runner and report-generation path; it is not the
+full experimental result. No DFA performance claim is made by this
+conformance experiment. Part C outputs remain separate from the existing
+Part A/B result directories and denominators.
 
 ## Running
 
