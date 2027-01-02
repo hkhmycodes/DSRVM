@@ -42,7 +42,7 @@ def replay_witness(ctx: Context, snap: Snapshot, intent: Intent,
         if not (tuple(o_states) == tuple(states) and o_outcome == outcome
                 and tuple(o_ports) == tuple(ports)):
             return False
-        return not intent.accepts_trace(o_states, o_outcome)
+        return not oracle.trace_accepts_independent(intent, o_states, o_outcome)
     return False
 
 
