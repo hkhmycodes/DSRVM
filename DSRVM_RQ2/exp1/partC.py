@@ -94,6 +94,7 @@ def _one_scenario(ctx, mutated, legacy_intent, fault, seed, index):
             dfa_intent, states, outcome)
         source_checks.append({
             "source": list(source),
+            "state_trace": [list(state) for state in states],
             "device_word": [state[1] for state in states],
             "ports": list(ports),
             "outcome": outcome,
