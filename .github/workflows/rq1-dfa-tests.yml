@@ -48,3 +48,4 @@ jobs:
           test -s /tmp/rq1-partC-summary/summary.json
           test -s /tmp/rq1-partC-summary/report.md
           test -s /tmp/rq1-partC-summary/per_scenario.csv
+          test -s /tmp/rq1-partC-summary/per_source.csv
